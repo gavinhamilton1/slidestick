@@ -27,7 +27,8 @@ pad_chamfer  = 0.4;
 
 /* [Spring] */
 travel       = 2.5;   // how far the centre pad protrudes when off the glass
-spring_t     = 0.3;   // thickness: one 0.3 layer or two 0.15 layers (force ~ t^3)
+spring_t     = 0.42;  // thickness (force ~ t^3). At 0.08 layers this prints as 0.40 or 0.44.
+                      // Much over 0.5 can lift the outer pads, because the piece is so light
 arm_w        = 2.4;   // leg width
 arm_gap      = 0.6;   // gap between legs
 arms         = 3;
@@ -37,6 +38,8 @@ ring_in_r    = 13.2;  // inside radius of the spring rim
 ring_h       = 3;     // thickness of the rigid rim
 cap_top      = 5;       // solid top; its weight keeps the outer pads down
 pocket_extra = 1.9; // room for the lever to move down
+edge_r       = 2;     // rounding of the cap's top edges, including beside the button
+tip_r        = 2;     // rounding of the two points beside the nose
 
 /* [Trigger] */
 fire_travel  = 2.5;   // height of the FIRE foot above the glass when not pressed
@@ -46,6 +49,7 @@ fire_x       = 18.5;  // foot centre at rest
 fire_d       = 6.5;
 lever_gap    = 0.6;   // gap around the lever
 button_r     = 7;
+button_edge  = 1.2;   // rounding of the lever's own top edges
 
 /* [Centre post: second signal path into the plunger] */
 post_d       = 4.4;   // 0 = no post and a solid plunger
@@ -116,6 +120,16 @@ module pad(h) {
 module hole(d, h, lead) {
     translate([0, 0, -1]) cylinder(d = d, h = h + 1);
     translate([0, 0, -eps]) cylinder(d1 = d + 2*lead, d2 = d, h = lead);
+}
+
+// Extrude with the bed-side edge rounded. It starts at 45 degrees, where a true
+// round would overhang too far to print without supports.
+function inset(z, r) = z < r*(1 - cos(45)) ? r*(2 - sqrt(2)) - z : r - sqrt(r*r - pow(r - z, 2));
+module rounded_extrude(h, r, step = 0.08) {
+    n = ceil(r / step);
+    for (i = [0:n-1]) translate([0, 0, i*r/n]) linear_extrude(r/n + eps)
+        offset(delta = -inset((i + 0.5)*r/n, r)) children();
+    translate([0, 0, r]) linear_extrude(h - r) children();
 }
 
 // ---------- spring ----------
@@ -194,9 +208,13 @@ module swing(a) translate([pivot_x, 0, hinge_t/2]) rotate([0, -a, 0]) translate(
 
 module lever() difference() {
     union() {
-        linear_extrude(cap_top) lever_2d();
+        rounded_extrude(cap_top, button_edge) lever_2d();
+        linear_extrude(button_edge + 1) intersection() { // square where the hinge joins
+            lever_2d();
+            translate([-button_r, -hinge_w/2]) square([4, hinge_w]);
+        }
         // deep nose block: carries the foot and acts as the press stop
-        linear_extrude(cap_h - nose_gap) intersection() {
+        translate([0, 0, button_edge]) linear_extrude(cap_h - nose_gap - button_edge) intersection() {
             lever_2d();
             translate([ring_in_r + 0.9, -20]) square(40);
         }
@@ -216,14 +234,21 @@ module lever() difference() {
 }
 post_shift = 0.45;
 
+// outline of the cap around the lever, with every outward point rounded off
+module frame_2d() offset(r = tip_r) offset(r = -tip_r) difference() {
+    body_2d();
+    offset(r = lever_gap) lever_2d();
+    translate([-ring_in_r, -hinge_w/2 - lever_gap]) square([ring_in_r - 6, hinge_w + 2*lever_gap]);
+}
+
 module frame() {
     difference() {
-        linear_extrude(cap_h) body_2d();
-        translate([0, 0, cap_top]) cylinder(r = ring_in_r, h = pocket_h + 1);
-        translate([0, 0, -1]) linear_extrude(cap_h + 2) {
-            offset(r = lever_gap) lever_2d();
-            translate([-ring_in_r, -hinge_w/2 - lever_gap]) square([ring_in_r - 6, hinge_w + 2*lever_gap]);
+        union() {
+            rounded_extrude(cap_h, edge_r) frame_2d();
+            // keep the hinge's root square, so it stays firmly attached
+            translate([-ring_in_r - 2.5, -hinge_w/2 - lever_gap, 0]) cube([2.5, hinge_w + 2*lever_gap, edge_r + 1]);
         }
+        translate([0, 0, cap_top]) cylinder(r = ring_in_r, h = pocket_h + 1);
     }
     translate([0, 0, cap_h - eps]) {
         linear_extrude(key_h - 0.4) keys_2d();

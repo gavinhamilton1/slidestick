@@ -80,7 +80,8 @@ Printers vary, so if the fit or the feel is off these are the values in the `.sc
 |---|---|
 | `key_fit` | How tightly the two parts join |
 | `hinge_t` | How hard the button is to press |
-| `spring_t` | How strong the centre spring is (one 0.3 mm layer or two 0.15 mm layers) |
+| `spring_t` | How hard the centre pad presses on the glass; force goes up with the cube of the thickness, so change it one layer at a time |
+| `edge_r` | How rounded the top edges of the cap are |
 | `post_gap` | Raise it if the centre plunger sticks |
 
 ### How it works
