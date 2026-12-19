@@ -7,7 +7,7 @@ import {
 } from '../piece';
 import { clearScale, createInput, inputKind, loadScale, saveScale } from './input';
 import { drawDeparture, drawSurface, drawTrials, PadHistory } from './labDraw';
-import { LabelledTest } from './labTest';
+import { GuessTest, LabelledTest } from './labTest';
 import { isNonNegative, load, save } from './storage';
 
 const LAB = CONFIG.lab;
@@ -41,11 +41,19 @@ export function mountTouchLab(root: HTMLElement): () => void {
           <h2>Lift or release</h2>
           <p class="verdict" data-id="verdict" role="status">Hold the Slidestick on the screen, then lift it or let go</p>
           <p data-id="verdictWhy"></p>
+          <div class="row" data-id="mark" hidden>
+            <button data-id="right">Right</button>
+            <button data-id="wrong">Wrong</button>
+          </div>
+          <p data-id="score" hidden></p>
           <canvas class="departure" data-id="departure" aria-label="When each pad left the glass" hidden></canvas>
           <label>Pads this far apart count as a lift <output data-id="spreadValue"></output>
             <input data-id="spread" type="range" step="1" min="${LAB.spreadMinMs}" max="${LAB.spreadMaxMs}" />
           </label>
-          <button data-id="test"></button>
+          <div class="row">
+            <button data-id="test"></button>
+            <button data-id="guess"></button>
+          </div>
           <canvas class="trials" data-id="trials" aria-label="How far apart the pads left in each try" hidden></canvas>
           <div data-id="result" aria-live="polite"></div>
         </section>
@@ -113,6 +121,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
   let calibrator: Calibrator | null = null;
   let calibrationError: string | null = null;
   let test: LabelledTest | null = null;
+  let guess: GuessTest | null = null;
   let trace: Trace | null = null;
   let player: TracePlayer | null = null;
   let replayEndedAt: number | null = null;
@@ -123,14 +132,19 @@ export function mountTouchLab(root: HTMLElement): () => void {
   let losses = 0;
 
   const watcher = new DepartureWatcher(LAB.departure, (d) => {
-    lastDeparture = d;
     // An older report belongs to something else.
-    test?.add(d, lastReport && lastReport.t >= d.order[0]!.t ? lastReport : null);
+    const report = lastReport && lastReport.t >= d.order[0]!.t ? lastReport : null;
     lastReport = null;
+    if (guess?.pending) return; // keep the last guess up until it is marked
+    lastDeparture = d;
+    test?.add(d, report);
+    guess?.add(isLift(d, spread) ? 'lift' : 'release', d, report);
     renderDeparture();
+    if (guess) renderControls();
     if (test?.finished) finishTest(test);
   }, () => {
     lastReport = null;
+    if (guess?.pending) return;
     lastDeparture = null;
     renderDeparture();
     setText($('verdict'), 'Cancelled');
@@ -233,11 +247,18 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (results.length === 0) return;
     drawTrials($<HTMLCanvasElement>('trials'), results, spread);
     const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const both = new Set(results.map((t) => t.label)).size === 2;
     const range = (label: string) => {
       const all = results.filter((t) => t.label === label).map((t) => Math.round(t.departure.spreadMs));
       const lo = Math.min(...all), hi = Math.max(...all);
       return lo === hi ? `${lo} ms` : `${lo} to ${hi} ms`;
     };
+    if (!both) {
+      const p = document.createElement('p');
+      p.textContent = 'Try some lifts and some releases to see whether they can be told apart.';
+      $('result').replaceChildren(p);
+      return;
+    }
     const line = (text: string) => {
       const p = document.createElement('p');
       p.textContent = text;
@@ -300,6 +321,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (source.profile !== profile.id) throw new Error(`Unknown profile ${source.profile}`);
     stopReplay();
     cancelTest();
+    stopGuessing();
     if (recorder.recording) recorder.finish({ ...source });
     calibrator = null;
     trace = source;
@@ -316,9 +338,9 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
   function startTest(): void {
     stopReplay();
+    stopGuessing();
     calibrator = null;
-    $('result').replaceChildren();
-    results = [];
+    clearResults();
     // Every test is recorded, so a good one can be exported as a fixture.
     recorder.begin(performance.now(), touches);
     test = new LabelledTest((t, label) => recorder.mark(t, label));
@@ -329,6 +351,39 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (!test) return;
     test = null;
     trace = finishRecording();
+    renderControls();
+  }
+
+  // ---- guessing ----
+
+  function clearResults(): void {
+    results = [];
+    $('result').replaceChildren();
+    $('score').hidden = true;
+  }
+
+  function startGuessing(): void {
+    stopReplay();
+    cancelTest();
+    calibrator = null;
+    clearResults();
+    recorder.begin(performance.now(), touches);
+    guess = new GuessTest();
+    renderControls();
+  }
+
+  function stopGuessing(): void {
+    if (!guess) return;
+    results = guess.trials;
+    guess = null;
+    trace = finishRecording();
+    renderControls();
+  }
+
+  function markGuess(right: boolean): void {
+    const trial = guess?.mark(right);
+    // We only know what it was now, so date the label from just before it happened.
+    if (trial) recorder.mark(trial.departure.order[0]!.t - 1, trial.label);
     renderControls();
   }
 
@@ -349,11 +404,18 @@ export function mountTouchLab(root: HTMLElement): () => void {
     renderResults();
     setText($('calibrate'), calibrator ? 'Cancel' : 'Calibrate');
     setText($('test'), test ? 'Cancel test' : 'Start test');
+    setText($('guess'), guess ? 'Stop guessing' : 'Guess mine');
+    $('mark').hidden = !guess?.pending;
+    if (guess) {
+      $('score').hidden = false;
+      setText($('score'), guess.score);
+    }
+    spreadInput.disabled = guess !== null; // so every guess is made the same way
     setText($('record'), recorder.recording ? 'Stop' : 'Record');
     setText($('replay'), player ? 'Stop replay' : 'Replay');
     setText($('scale'), `${scale.pxPerMm.toFixed(3)} px per mm, `
       + (scale.calibrated ? 'calibrated' : 'a guess until calibrated'));
-    $<HTMLButtonElement>('record').disabled = test !== null || player !== null;
+    $<HTMLButtonElement>('record').disabled = test !== null || guess !== null || player !== null;
     $<HTMLButtonElement>('export').disabled = trace === null || recorder.recording;
     $<HTMLButtonElement>('replay').disabled = !player && (trace === null || recorder.recording);
     $<HTMLButtonElement>('clearScale').disabled = !scale.calibrated;
@@ -405,12 +467,16 @@ export function mountTouchLab(root: HTMLElement): () => void {
   on('spread', 'input', () => setSpread(Number(spreadInput.value)));
   on('calibrate', 'click', () => {
     cancelTest();
+    stopGuessing();
     calibrationError = null;
     calibrator = calibrator ? null : new Calibrator(profile, CONFIG.piece.calibration);
     renderControls();
   });
   on('clearScale', 'click', () => { clearScale(kind, profile); applyScale(); });
   on('test', 'click', () => { if (test) cancelTest(); else startTest(); });
+  on('guess', 'click', () => { if (guess) stopGuessing(); else startGuessing(); });
+  on('right', 'click', () => markGuess(true));
+  on('wrong', 'click', () => markGuess(false));
   on('record', 'click', () => {
     if (recorder.recording) trace = finishRecording();
     else recorder.begin(performance.now(), touches);
@@ -468,7 +534,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
     const holding = calibrator?.status.phase === 'holding' ? calibrator.status.progress : null;
     const prompt = calibrator ? calibrationError ?? CALIBRATION_HELP.place
-      : test ? test.prompt : player ? 'Replaying' : null;
+      : test ? test.prompt : guess ? guess.prompt : player ? 'Replaying' : null;
     drawSurface(surface, {
       touches, tracker, profile, prompt, holdProgress: holding,
       pxPerMm: player && trace ? trace.pxPerMm : scale.pxPerMm,

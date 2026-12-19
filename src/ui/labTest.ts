@@ -54,3 +54,49 @@ export class LabelledTest {
     this.steadySince = null;
   }
 }
+
+/** Guesses what the user did, then asks whether it was right. */
+export class GuessTest {
+  readonly trials: DepartureTrial[] = [];
+  private readonly guesses: TrialKind[] = [];
+  private waiting: { guess: TrialKind; departure: Departure; report: LossReport | null } | null = null;
+
+  /** There is a guess on screen that the user hasn't marked yet. */
+  get pending(): boolean {
+    return this.waiting !== null;
+  }
+
+  get prompt(): string {
+    if (!this.waiting) return 'Hold the Slidestick on the screen, then lift it or let go';
+    const did = this.waiting.guess === 'lift' ? 'LIFTED it' : 'LET GO';
+    return `I think you ${did}. Tap Right or Wrong`;
+  }
+
+  get score(): string {
+    if (this.trials.length === 0) return 'No guesses marked yet';
+    const of = (label: TrialKind) => {
+      const all = this.trials.map((t, i) => ({ label: t.label, guess: this.guesses[i] }))
+        .filter((t) => t.label === label);
+      return { all: all.length, right: all.filter((t) => t.guess === label).length };
+    };
+    const lift = of('lift'), release = of('release');
+    return `${lift.right + release.right} of ${this.trials.length} right: `
+      + `lifts ${lift.right} of ${lift.all}, releases ${release.right} of ${release.all}`;
+  }
+
+  add(guess: TrialKind, departure: Departure, report: LossReport | null): void {
+    this.waiting ??= { guess, departure, report };
+  }
+
+  /** Returns what the user really did, or null if there was nothing to mark. */
+  mark(right: boolean): DepartureTrial | null {
+    if (!this.waiting) return null;
+    const { guess, departure, report } = this.waiting;
+    const other = guess === 'lift' ? 'release' : 'lift';
+    const trial: DepartureTrial = { label: right ? guess : other, departure, report };
+    this.trials.push(trial);
+    this.guesses.push(guess);
+    this.waiting = null;
+    return trial;
+  }
+}

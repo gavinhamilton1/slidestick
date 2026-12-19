@@ -76,6 +76,55 @@ test('labelled test, export, and replay', async ({ page }) => {
   await expect(status(page)).toHaveText('RELEASED');
 });
 
+test('guessing: it says what you did, and you keep score', async ({ page }) => {
+  await page.goto('/play/?sim=1#lab');
+  await expect(status(page)).toHaveText('TRACKING');
+  const verdict = page.locator('[data-id="verdict"]');
+  const score = page.locator('[data-id="score"]');
+  const right = page.getByRole('button', { name: 'Right', exact: true });
+  const wrong = page.getByRole('button', { name: 'Wrong', exact: true });
+  await page.getByRole('button', { name: 'Guess mine' }).click();
+  await expect(right).toBeHidden();
+
+  const go = async (key: string) => {
+    await page.waitForTimeout(250);
+    await page.keyboard.press(key);
+  };
+  await go('l');
+  await expect(verdict).toHaveText('Lifted');
+  await go('l'); // back down, then let go before marking: the first guess stays up
+  await go('r');
+  await page.waitForTimeout(100);
+  await expect(verdict).toHaveText('Lifted');
+  await right.click();
+  await expect(right).toBeHidden();
+  await go('r');
+  await go('r');
+  await expect(verdict).toHaveText('Released');
+  await wrong.click();
+  await expect(score).toHaveText('1 of 2 right: lifts 1 of 2, releases 0 of 0');
+  await go('r');
+  await go('r');
+  await right.click();
+  await expect(score).toHaveText('2 of 3 right: lifts 1 of 2, releases 1 of 1');
+  if (process.env.SHOTS) {
+    await go('r');
+    await go('l');
+    await expect(right).toBeVisible();
+    await page.screenshot({ path: `${process.env.SHOTS}/guess1.png` });
+  }
+
+  await page.getByRole('button', { name: 'Stop guessing' }).click();
+  await expect(right).toBeHidden();
+  await expect(page.locator('[data-id="result"]'))
+    .toContainText('Pads left over 0 ms when you let go and 0 to 25 ms when you lifted');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/guess2.png` });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const trace = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+  expect(trace.marks.map((m: { label: string }) => m.label)).toEqual(['lift', 'lift', 'release']);
+});
+
 test.describe('real touch events', () => {
   test.use({ hasTouch: true });
 
