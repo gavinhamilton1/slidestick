@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import {
   accuracy, Calibrator, parseTrace, PieceSimulator, PieceTracker, PROFILES, replayTrace,
-  explainMismatch, suggestLiftGap, TracePlayer, TraceRecorder, v3, v4, type PieceProfile, type Trial,
+  explainMismatch, findContacts, suggestLiftGap, TracePlayer, TraceRecorder, v3, v4, type PieceProfile, type Trial,
 } from '../../src/piece';
 import { DEG, seeded } from './helpers';
 
@@ -96,6 +96,31 @@ describe('calibration', () => {
     for (const real of [v3, v4]) {
       const m = explain(real, ['TAIL', 'LEFT', 'RIGHT'], real, [[-35, 10]]);
       expect(m).toMatchObject({ looksLike: null, centreMissing: true });
+    }
+  });
+
+  it('shows which pads are missing, on screens of different sizes', () => {
+    for (const real of [v3, v4]) {
+      for (const scale of [4.6, 5.2, 6.4]) {
+        for (let turn = 0; turn < 6.2; turn += 0.5) {
+          const look = (pads: string[], extra: [number, number][] = []) => {
+            const at = [...real.pads.filter((p) => pads.includes(p.id)), ...extra.map(([x, y]) => ({ x, y }))];
+            const touches = at.map((p, id) => ({
+              id,
+              x: 400 + scale * (p.x * Math.cos(turn) - p.y * Math.sin(turn)),
+              y: 400 + scale * (p.x * Math.sin(turn) + p.y * Math.cos(turn)),
+            }));
+            const c = findContacts(touches, real, calCfg, 5.2);
+            return { on: c.touching, others: c.others.length, lift: c.pads?.find((p) => p.id === 'LIFT')!.touching };
+          };
+          expect(look(['TAIL', 'LEFT', 'RIGHT', 'LIFT'])).toEqual({ on: 4, others: 0, lift: true });
+          expect(look(['TAIL', 'LEFT', 'RIGHT'])).toEqual({ on: 3, others: 0, lift: false });
+          expect(look(['TAIL', 'LEFT', 'RIGHT'], [[-35, 10]])).toEqual({ on: 3, others: 1, lift: false });
+          expect(look(['LEFT', 'RIGHT', 'LIFT'])).toEqual({ on: 3, others: 0, lift: true });
+          expect(look(['TAIL', 'LIFT'])).toEqual({ on: 2, others: 0, lift: true });
+          expect(look(['TAIL', 'LEFT'])).toEqual({ on: 2, others: 0, lift: false });
+        }
+      }
     }
   });
 

@@ -1,10 +1,10 @@
 import { CONFIG } from '../config';
 import {
-  Calibrator, PieceTracker, PROFILES, v4, type Mismatch, type PieceProfile, type TouchPoint,
+  Calibrator, findContacts, PieceTracker, PROFILES, v4, type Contacts, type Mismatch, type PieceProfile, type TouchPoint,
 } from '../piece';
 import { CARE, SAFETY_PAGE } from './care';
 import { createInput, inputKind, loadScale, saveScale } from './input';
-import { drawSurface } from './labDraw';
+import { drawContacts, drawSurface } from './labDraw';
 import { loadGameProfile, loadLiftGap, markSetupDone, saveControls, saveGameProfile } from './settings';
 
 type Step = 'piece' | 'care' | 'gestures' | 'calibrate' | 'try';
@@ -15,6 +15,20 @@ let nextScreen = '#play';
 export function openSetup(then: string): void {
   nextScreen = then;
   location.hash = '#setup';
+}
+
+/** One line on what is touching and what is not. */
+function describeContacts(c: Contacts): string {
+  const extra = c.others.length > 0 && c.pads ? ' Something else is touching the glass too, shown in red.' : '';
+  if (c.touching === 0) return 'Put the Slidestick on the glass and keep hold of it.';
+  if (c.touching === c.needed) return `All ${c.needed} pads are touching. Hold it still.${extra}`;
+  const count = `${c.touching} of ${c.needed} pads touching.`;
+  if (!c.pads) return count;
+  const outer = c.pads.filter((p) => !p.touching && p.id !== 'LIFT').length;
+  const centre = c.pads.some((p) => !p.touching && p.id === 'LIFT');
+  const missing = [centre ? 'the centre pad' : '', outer === 1 ? 'an outer pad' : outer > 1 ? `${outer} outer pads` : '']
+    .filter(Boolean).join(' and ');
+  return `${count} Missing ${missing}.${extra}`;
 }
 
 /** First run: choose the piece, calibrate, then try each action once. */
@@ -156,6 +170,8 @@ export function mountSetup(root: HTMLElement): () => void {
       }));
     } else if (step === 'calibrate') {
       body.innerHTML = `<h2>Measure the screen</h2><p>Place your ${profile.id} Slidestick on the left and hold it still for a second.</p>
+        <canvas class="contacts" aria-hidden="true"></canvas>
+        <p class="contact-line" data-contacts role="status"></p>
         <div data-why role="status"></div>`;
       calibrator = new Calibrator(profile, CONFIG.piece.calibration);
       prompt = 'Hold the Slidestick still here';
@@ -197,9 +213,17 @@ export function mountSetup(root: HTMLElement): () => void {
       if (Math.abs(turned) > Math.PI / 4) finish('twist');
     }
     let progress: number | null = null;
+    let contacts: Contacts | null = null;
     if (calibrator) {
+      contacts = findContacts(touches, profile, CONFIG.piece.calibration, scale);
+      drawContacts(body.querySelector<HTMLCanvasElement>('.contacts')!, contacts, scale);
+      const line = body.querySelector<HTMLElement>('[data-contacts]')!;
+      const text = describeContacts(contacts);
+      if (line.textContent !== text) line.textContent = text;
+      line.classList.toggle('ok', contacts.touching === contacts.needed);
       const status = calibrator.update(now, touches);
-      if (status.phase === 'holding') progress = status.progress;
+      // A ring that fills looks like success, so it waits for every pad.
+      if (status.phase === 'holding') progress = contacts.touching === contacts.needed ? status.progress : null;
       else if (status.phase === 'waiting' && status.message !== 'place') {
         prompt = `That did not match a ${profile.id} Slidestick`;
         if (status.mismatch && status.mismatch !== shown) { shown = status.mismatch; explain(shown); }
@@ -211,7 +235,7 @@ export function mountSetup(root: HTMLElement): () => void {
         next();
       }
     }
-    drawSurface(surface, { touches, tracker, profile, pxPerMm: scale, prompt, holdProgress: progress });
+    drawSurface(surface, { touches, tracker, profile, pxPerMm: scale, prompt, holdProgress: progress, contacts });
   };
 
   if (input.simulator) {

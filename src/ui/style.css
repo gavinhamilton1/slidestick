@@ -157,3 +157,6 @@ dd { margin: 0; }
 
 .title h1 a { color: inherit; text-decoration: none; }
 a { color: #8fb8ff; }
+.contacts { display: block; width: 100%; height: 260px; background: #070b16; border: 1px solid #26314f; border-radius: 10px; }
+.contact-line { min-height: 3em; font-size: 18px; font-weight: 600; color: #ffb454; }
+.contact-line.ok { color: #7ee0a1; }

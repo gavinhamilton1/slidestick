@@ -46,6 +46,7 @@ const calibration: CalibrationConfig = {
   otherPieceMarginMm: 0.5,
   outerPadsMaxRmsMm: 1,
   centreReachMm: 5,
+  contactScaleWeightMm: 2, // how far the contact view trusts the expected size
 };
 
 const simulator: SimulatorConfig = {
@@ -163,6 +164,7 @@ export const CONFIG = {
     lossLogLength: 8,
     recordingMaxMs: 180_000,
     gridMm: 10,
+    contactPxPerMm: 6, // the enlarged pads shown while calibrating
     replayTailMs: 500,
   },
 };

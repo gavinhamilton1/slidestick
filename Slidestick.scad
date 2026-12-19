@@ -34,6 +34,18 @@ arm_gap      = 0.6;   // gap between legs
 arms         = 3;
 ring_in_r    = 13.2;  // inside radius of the spring rim
 
+/* [Centre pad] */
+centre       = "spiral"; // [spiral, hinge]
+// "hinge" is an untested alternative: a solid pad on one short, wide hinge, so the
+// signal has a much shorter path than through the spiral legs. It needs no post.
+tongue_t     = 0.24;  // hinge thickness (force ~ t^3)
+tongue_w     = 10;    // hinge width
+tongue_l     = 7;     // hinge length
+tongue_drop  = 2;     // how far the middle of the pad protrudes when off the glass
+tongue_arm   = 3;     // thickness of the stiff part
+tongue_bevel = 2;     // lower edge of the stiff part, cut back to clear the button
+tongue_dir   = 127.5; // direction of the hinge, between two outer pads
+
 /* [Body] */
 ring_h       = 3;     // thickness of the rigid rim
 cap_top      = 5;       // solid top; its weight keeps the outer pads down
@@ -83,6 +95,11 @@ glass_z  = cap_h + pad_h;                   // glass height in cap print coordin
 post_h   = pocket_extra + stem_h - tip - 2; // leaves room for the lever to move down
 arm_sweep = (ring_in_r - hub_r + 1) * 360 / (arms * (arm_w + arm_gap));
 steps    = 120;
+
+// Angle the hinge bends through when the pad is pushed up level with the others.
+tongue_p  = ring_in_r - tongue_l/2;          // hinge line, from the centre
+tongue_z  = pad_h - tongue_t/2;
+tongue_a  = asin((tongue_drop + tongue_z) / norm([tongue_p, tongue_z])) - atan2(tongue_z, tongue_p);
 
 assert(post_d == 0 || (pad_d - bore_d)/2 >= 1, "Plunger wall under 1 mm: reduce post_d");
 side_r   = norm([side_x, side_y]);
@@ -169,21 +186,44 @@ module leaning_pad(r) {
     translate([0, 0, lean_z1]) pad(pad_h - lean_z1);
 }
 
+// ---------- hinged centre pad ----------
+// a = 0 as printed, a = tongue_a with the pad flat on the glass
+module tongue(a = 0) rotate(tongue_dir) {
+    translate([ring_in_r - tongue_l - eps, -tongue_w/2, 0]) cube([tongue_l + 1, tongue_w, tongue_t]);
+    translate([tongue_p, 0, tongue_t/2]) rotate([0, -a, 0]) translate([-tongue_p, 0, -tongue_t/2]) {
+        // stiff arm, with its lower edges cut back to clear the lever
+        hull() for (z = [[0, tongue_bevel], [tongue_bevel, 0]]) translate([0, 0, z[0]]) linear_extrude(tongue_arm - z[0])
+            offset(delta = -z[1]) tongue_2d();
+        translate([ring_in_r - tongue_l - 2, -tongue_w/2, 0]) cube([2, tongue_w, tongue_arm]);
+        // the pad leans as printed, so that it is upright and flat when on the glass
+        intersection() {
+            translate([tongue_p, 0, tongue_t/2]) rotate([0, tongue_a, 0]) translate([-tongue_p, 0, -tongue_t/2])
+                translate([0, 0, -5]) pad(pad_h + 5);
+            translate([-20, -20, 1]) cube(40);
+        }
+    }
+}
+module tongue_2d() hull() {
+    translate([-0.2, 0]) circle(r = hub_r + 0.3);
+    translate([ring_in_r - tongue_l - 1, -tongue_w/2]) square([1, tongue_w]);
+}
+
 module outer_pads() for (p = [[180, outer_pad_r], [side_a, side_r], [-side_a, side_r]])
     rotate(p[0]) translate([p[1], 0]) leaning_pad(p[1]);
 
-module base() {
+module base(tongue_angle = 0) {
     difference() {
         union() {
-            linear_extrude(spring_t) spring_2d();
+            if (centre == "hinge") tongue(tongue_angle);
+            else linear_extrude(spring_t) spring_2d();
             difference() {
                 linear_extrude(ring_h) body_2d();
                 translate([0, 0, -1]) cylinder(r = ring_in_r, h = ring_h + 2);
             }
-            pad(stem_h);
+            if (centre != "hinge") pad(stem_h);
             outer_pads();
         }
-        if (post_d > 0) hole(bore_d, stem_h - tip, 0.3);
+        if (has_post) hole(bore_d, stem_h - tip, 0.3);
         // hole for the FIRE foot, long enough for its arc
         translate([0, 0, -1]) linear_extrude(ring_h + 2) hull()
             for (x = [fire_x - 0.75, fire_x + 0.1]) translate([x, 0]) circle(d = fire_d + 0.9);
@@ -224,7 +264,7 @@ module lever() difference() {
             swing(-fire_a) translate([-50, -50, -50]) cube([100, 100, 50 + glass_z]);
         }
         // centre post, offset half of its sideways swing
-        if (post_d > 0) translate([post_shift, 0, cap_top - eps]) {
+        if (has_post) translate([post_shift, 0, cap_top - eps]) {
             cylinder(d = post_d, h = post_h - 0.5);
             translate([0, 0, post_h - 0.5 - eps]) cylinder(d1 = post_d, d2 = post_d - 1, h = 0.5);
         }
@@ -233,6 +273,7 @@ module lever() difference() {
     translate([0, 0, -1]) linear_extrude(1.4) difference() { circle(r = 5.4); circle(r = 4.6); }
 }
 post_shift = 0.45;
+has_post = post_d > 0 && centre != "hinge";
 
 // outline of the cap around the lever, with every outward point rounded off
 module frame_2d() offset(r = tip_r) offset(r = -tip_r) difference() {
@@ -266,7 +307,7 @@ module cap(a = 0) {
 module flip(z) translate([0, 0, z]) rotate([180, 0, 0]) children();
 
 module assembled() {
-    color("dimgray") flip(pad_h) base();
+    color("dimgray") flip(pad_h) base(tongue_a);
     color("steelblue") flip(pad_h + cap_h) cap(fire ? fire_a : 0);
 }
 

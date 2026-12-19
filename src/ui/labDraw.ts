@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import {
-  padPosition, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
+  padPosition, type Contacts, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
 } from '../piece';
 
 export const PAD_COLOURS: Record<PadId, string> = {
@@ -50,6 +50,8 @@ export interface SurfaceView {
   prompt: string | null;
   /** 0 to 1 while calibrating, otherwise null. */
   holdProgress: number | null;
+  /** Given while calibrating: shown around the piece instead of the pad labels. */
+  contacts?: Contacts | null;
 }
 
 export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void {
@@ -123,6 +125,8 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
     ctx.arc(t.x, t.y, padR * 0.55, 0, TAU);
     ctx.fill();
 
+    if (view.contacts) continue;
+
     // Labels sit outside the piece, joined to their touch by a line. LIFT is
     // at the centre and FIRE is behind the arrow, so both go off to one side.
     let angle = -Math.PI / 2, ox = t.x, oy = t.y, reach = 12 * s;
@@ -151,6 +155,23 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
     ctx.fillText(lines[1]!, lx, ly + 8);
   }
 
+  // The piece hides its own pads, so the count goes around and above it.
+  if (view.contacts && touches.length > 0) {
+    const { touching, needed } = view.contacts;
+    const all = touching === needed;
+    const mx = touches.reduce((a, t) => a + t.x, 0) / touches.length;
+    const my = touches.reduce((a, t) => a + t.y, 0) / touches.length;
+    const r = bodyR + 5 * s;
+    ctx.strokeStyle = all ? '#26314f' : '#ffb454';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(mx, my, r, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = all ? '#7ee0a1' : '#ffb454';
+    ctx.font = '700 28px system-ui, sans-serif';
+    ctx.fillText(`${touching} of ${needed}`, mx, my - r - 26 > 80 ? my - r - 26 : my + r + 26);
+  }
+
   if (view.holdProgress !== null && touches.length > 0) {
     const mx = touches.reduce((a, t) => a + t.x, 0) / touches.length;
     const my = touches.reduce((a, t) => a + t.y, 0) / touches.length;
@@ -168,6 +189,46 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
     ctx.fillRect((w - tw) / 2, 12, tw, 44);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(view.prompt, w / 2, 35, tw - 16);
+  }
+}
+
+/** The pads enlarged and the way round they are on the glass: filled when touching. */
+export function drawContacts(canvas: HTMLCanvasElement, c: Contacts, pxPerMm: number): void {
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const s = CONFIG.lab.contactPxPerMm;
+  const r = (CONFIG.body.padDiameterMm / 2) * s;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (!c.pads) {
+    ctx.fillStyle = '#8a94ad';
+    ctx.font = '600 16px system-ui, sans-serif';
+    ctx.fillText(c.touching ? 'One touch so far' : 'Nothing touching yet', w / 2, h / 2);
+    return;
+  }
+  const centre = c.pads.find((p) => p.id === 'LIFT')!;
+  const zoom = s / pxPerMm;
+  const at = (p: { x: number; y: number }) => ({ x: w / 2 + (p.x - centre.x) * zoom, y: h / 2 + (p.y - centre.y) * zoom });
+  for (const p of c.others) {
+    const q = at(p);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(Math.min(w - 8, Math.max(8, q.x)), Math.min(h - 8, Math.max(8, q.y)), 7, 0, TAU);
+    ctx.fill();
+  }
+  for (const p of c.pads) {
+    const q = at(p);
+    const colour = p.touching ? '#7ee0a1' : '#ffb454';
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, r, 0, TAU);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = colour;
+    ctx.setLineDash(p.touching ? [] : [6, 5]);
+    if (p.touching) { ctx.fillStyle = colour; ctx.fill(); }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = p.touching ? '#070b16' : colour;
+    ctx.font = '700 22px system-ui, sans-serif';
+    ctx.fillText(p.touching ? '\u2713' : '?', q.x, q.y + 1);
   }
 }
 

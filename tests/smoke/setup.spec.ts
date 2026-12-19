@@ -60,3 +60,14 @@ test('v3 can be chosen on the title screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Slidestick v4' }).click();
   await expect(page.getByRole('button', { name: 'Play Puck Duel' })).toBeEnabled();
 });
+
+test('calibration shows which pads are touching', async ({ page }) => {
+  await toMeasure(page, 'v4, with a button');
+  await expect(page.getByText('Put the Slidestick on the glass')).toBeVisible();
+  await place(page, V4.slice(0, 3));
+  await expect(page.getByText('3 of 4 pads touching. Missing the centre pad.')).toBeVisible();
+  await place(page, V4.slice(1));
+  await expect(page.getByText('3 of 4 pads touching. Missing an outer pad.')).toBeVisible();
+  await place(page, V4);
+  await expect(page.getByText('All 4 pads are touching. Hold it still.')).toBeVisible();
+});

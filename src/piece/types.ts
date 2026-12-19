@@ -125,6 +125,7 @@ export interface CalibrationConfig extends SolverConfig {
   otherPieceMarginMm: number;
   outerPadsMaxRmsMm: number;
   centreReachMm: number;
+  contactScaleWeightMm: number;
 }
 
 export interface SimulatorConfig {
