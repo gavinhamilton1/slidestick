@@ -56,6 +56,15 @@ export interface FrameSource {
   dispose(): void;
 }
 
+/** What a game needs from whatever is steering it: a piece or a hand. */
+export interface ControllerTracker {
+  readonly state: Readonly<PieceState>;
+  onEvent(listener: (e: PieceEvent) => void): () => void;
+  handleFrame(frame: TouchFrame): void;
+  /** Call once per animation frame. */
+  tick(t: number): void;
+}
+
 export interface Pose {
   x: number;
   y: number;

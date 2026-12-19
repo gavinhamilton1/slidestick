@@ -1,0 +1,145 @@
+import { FrameEmitter } from './emitter';
+import type { PieceSimulator } from './simulator';
+import { PieceTracker } from './tracker';
+import type {
+  ControllerTracker, FrameSource, PieceProfile, TouchFrame, TouchPoint, TrackerConfig,
+} from './types';
+
+export interface PairConfig {
+  /** A new touch this close to a tracked piece belongs to it. */
+  reachMm: number;
+  /** Loose touches this close together are treated as one piece. */
+  clusterMm: number;
+}
+
+/**
+ * Shares the touches on one screen between two trackers, one for each player.
+ * How a touch finds its player is up to the subclass.
+ */
+export abstract class SplitTracker<T extends ControllerTracker> {
+  private sent: [TouchPoint[], TouchPoint[]] = [[], []];
+
+  constructor(readonly trackers: readonly [T, T]) {}
+
+  protected abstract sort(touches: readonly TouchPoint[]): [TouchPoint[], TouchPoint[]];
+
+  handleFrame(frame: TouchFrame): void {
+    // Timeouts first, so a piece that has just been lost gives up its touches.
+    this.tick(frame.t);
+    const groups = this.sort(frame.touches);
+    for (const side of [0, 1] as const) {
+      const before = this.sent[side], now = groups[side];
+      const lost = before.filter((p) => !now.some((q) => q.id === p.id)).map((p) => p.id);
+      const added = now.filter((p) => !before.some((q) => q.id === p.id)).map((p) => p.id);
+      const moved = now.some((p) => before.some((q) => q.id === p.id && (q.x !== p.x || q.y !== p.y)));
+      this.sent[side] = now;
+      // Stay quiet when only the other piece changed, or its events would
+      // count as extra frames here.
+      if (lost.length === 0 && added.length === 0 && !moved) continue;
+      const cancelled = frame.kind === 'cancel' && lost.length > 0;
+      this.trackers[side].handleFrame({
+        t: frame.t,
+        kind: cancelled ? 'cancel' : lost.length > 0 ? 'end' : added.length > 0 ? 'start' : 'move',
+        touches: now,
+        changed: lost.length > 0 ? lost : added.length > 0 ? added : now.map((p) => p.id),
+      });
+    }
+  }
+
+  tick(t: number): void {
+    for (const tracker of this.trackers) tracker.tick(t);
+  }
+}
+
+/**
+ * Tracks two identical pieces, one at each end of the screen.
+ *
+ * They look the same to the screen, so touches are sorted before they reach two
+ * ordinary trackers. A piece keeps its touches while it is tracked, wherever it
+ * goes. Loose touches are grouped, and each group goes to the side it is on.
+ */
+export class PairTracker extends SplitTracker<PieceTracker> {
+  constructor(
+    profile: PieceProfile, cfg: TrackerConfig, private readonly pair: PairConfig,
+    private readonly pxPerMm: number, private readonly widthPx: () => number,
+  ) {
+    super([new PieceTracker(profile, cfg, pxPerMm), new PieceTracker(profile, cfg, pxPerMm)]);
+  }
+
+  protected sort(touches: readonly TouchPoint[]): [TouchPoint[], TouchPoint[]] {
+    const groups: [TouchPoint[], TouchPoint[]] = [[], []];
+    const loose: TouchPoint[] = [];
+    for (const p of touches) {
+      const side = this.ownerOf(p);
+      if (side === null) loose.push(p);
+      else groups[side].push(p);
+    }
+    for (const cluster of this.clusters(loose)) {
+      const x = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
+      groups[x < this.widthPx() / 2 ? 0 : 1].push(...cluster);
+    }
+    return groups;
+  }
+
+  private ownerOf(p: TouchPoint): 0 | 1 | null {
+    let best: 0 | 1 | null = null;
+    let bestDist = this.pair.reachMm;
+    for (const side of [0, 1] as const) {
+      const tracker = this.trackers[side];
+      if (tracker.state.status !== 'TRACKING') continue;
+      if ([...tracker.debug.touchIds.values()].includes(p.id)) return side;
+      const { x, y } = tracker.debug.rawPose;
+      const d = Math.hypot(p.x / this.pxPerMm - x, p.y / this.pxPerMm - y);
+      if (d < bestDist) { bestDist = d; best = side; }
+    }
+    return best;
+  }
+
+  private clusters(points: TouchPoint[]): TouchPoint[][] {
+    const limit = this.pair.clusterMm * this.pxPerMm;
+    const rest = [...points];
+    const out: TouchPoint[][] = [];
+    while (rest.length > 0) {
+      const cluster = [rest.pop()!];
+      for (let i = 0; i < cluster.length; i++) {
+        const c = cluster[i]!;
+        for (let j = rest.length - 1; j >= 0; j--) {
+          if (Math.hypot(rest[j]!.x - c.x, rest[j]!.y - c.y) <= limit) cluster.push(...rest.splice(j, 1));
+        }
+      }
+      // Keep a steady order, so nothing depends on how the search ran.
+      out.push(cluster.sort((a, b) => a.id - b.id));
+    }
+    return out;
+  }
+}
+
+const SECOND_IDS = 100_000;
+
+/** Two simulated pieces on one screen, reported together as a browser would. */
+export class PairSimulator extends FrameEmitter implements FrameSource {
+  private latest: [TouchPoint[], TouchPoint[]] = [[], []];
+
+  constructor(readonly sims: readonly [PieceSimulator, PieceSimulator]) {
+    super();
+    for (const side of [0, 1] as const) {
+      const id = (n: number) => n + side * SECOND_IDS;
+      sims[side].onFrame((f) => {
+        this.latest[side] = f.touches.map((p) => ({ ...p, id: id(p.id) }));
+        this.emit({
+          t: f.t, kind: f.kind, touches: [...this.latest[0], ...this.latest[1]],
+          changed: f.changed.map(id),
+        });
+      });
+    }
+  }
+
+  update(now: number): void {
+    for (const sim of this.sims) sim.update(now);
+  }
+
+  dispose(): void {
+    for (const sim of this.sims) sim.dispose();
+    this.clearListeners();
+  }
+}

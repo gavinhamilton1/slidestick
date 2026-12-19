@@ -5,11 +5,12 @@ import { Flow } from '../game/flow';
 import { level1 } from '../game/level1';
 import { drawGame } from '../game/render';
 import { World } from '../game/world';
-import { PieceTracker, v4 } from '../piece';
+import { FingerTracker, PieceTracker, v4 } from '../piece';
+import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { createInput, inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
 import {
-  loadBest, loadGameProfile, loadLiftGap, loadSettings, saveBest, settingsButtons,
+  loadBest, loadControls, loadGameProfile, loadLiftGap, loadSettings, saveBest, settingsButtons,
 } from './settings';
 
 const G = CONFIG.game;
@@ -34,7 +35,9 @@ export function mountPlay(root: HTMLElement): () => void {
   );
   const input = createInput(kind, canvas, profile, fitted);
   const scale = input.simulator?.pxPerMm ?? loadScale(kind, profile).pxPerMm;
-  const tracker = new PieceTracker(profile, {
+  const fingers = loadControls(kind) === 'fingers'
+    ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: 0, keepHeading: true }) : null;
+  const tracker = fingers ?? new PieceTracker(profile, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),
   }, scale);
   const arena = () => ({ w: canvas.clientWidth / scale, h: canvas.clientHeight / scale });
@@ -135,8 +138,9 @@ export function mountPlay(root: HTMLElement): () => void {
     } else if (flow.phase === 'placing' || flow.phase === 'paused') {
       if (shown === 'paused') return;
       const help = kind === 'sim' ? 'Press L to put it back and carry on.'
-        : 'Put it anywhere on the screen to carry on.';
-      showMenu('paused', 'Place your Slidestick', [help], [...settings(), quit()]);
+        : fingers ? `${FINGER_HELP} Lift your hand to pause, or to get a better angle.`
+          : 'Put it anywhere on the screen to carry on.';
+      showMenu('paused', fingers ? 'Place your fingers' : 'Place your Slidestick', [help], [...settings(), quit()]);
     } else hideMenu();
   }
 
@@ -185,6 +189,7 @@ export function mountPlay(root: HTMLElement): () => void {
     drawGame(ctx, scale, world, fx, {
       pose, speed, bannerAge, clock: now / 1000, phase: flow.phase, progress: flow.progress,
     });
+    if (fingers) drawFingers(ctx, scale, fingers, '#5fd4ff');
     // Read by the smoke test, and lets CSS hide the cursor during play.
     const phase = alive ? flow.phase : world.outcome;
     if (stage.dataset.phase !== phase) stage.dataset.phase = phase;

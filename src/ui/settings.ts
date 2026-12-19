@@ -37,6 +37,14 @@ export function settingsButtons(onChange: (s: Settings) => void = () => {}): HTM
   ];
 }
 
+export type Controls = 'slidestick' | 'fingers';
+const isControls = (v: unknown): v is Controls => v === 'slidestick' || v === 'fingers';
+
+/** On a touchscreen you can play with a Slidestick or a bare hand. */
+export const loadControls = (kind: string): Controls =>
+  (kind === 'touch' ? load('controls', isControls) : null) ?? 'slidestick';
+export const saveControls = (c: Controls): void => save('controls', c);
+
 /** The game needs a trigger, so it defaults to v4. The Touch Lab keeps its own choice. */
 export function loadGameProfile(): PieceProfile {
   return PROFILES[load('gameProfile', isString) ?? ''] ?? v4;

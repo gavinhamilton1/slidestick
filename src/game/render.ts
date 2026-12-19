@@ -61,7 +61,7 @@ function drawStars(
 }
 
 /** Stroke twice, wide and faint then thin, for a glow that is cheap to draw. */
-function glow(ctx: CanvasRenderingContext2D, colour: string, width: number): void {
+export function glow(ctx: CanvasRenderingContext2D, colour: string, width: number): void {
   ctx.strokeStyle = colour;
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * 0.22;

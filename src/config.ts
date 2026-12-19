@@ -1,5 +1,7 @@
 /** Every tunable number. Sections refer to the build spec. */
-import type { CalibrationConfig, SimulatorConfig, SolverConfig, TrackerConfig } from './piece';
+import type {
+  CalibrationConfig, FingerConfig, PairConfig, SimulatorConfig, SolverConfig, TrackerConfig,
+} from './piece';
 
 const DEG = Math.PI / 180;
 
@@ -50,6 +52,51 @@ const simulator: SimulatorConfig = {
   keyDegPerSec: 180,
 };
 
+const pair: PairConfig = {
+  reachMm: 30, // past the nose, and short of any other piece
+  clusterMm: 20, // neighbouring pads are 13 to 18 mm apart
+};
+
+/** Playing with a bare hand. */
+const fingers: FingerConfig = {
+  settleMs: 120,
+  graceMs: 200,
+  rejoinMm: 25,
+  reachMm: 110,
+  turnGain: 1.5,
+  triggerDebounceMs: tracker.triggerDebounceMs,
+  idleRefeedMs: tracker.idleRefeedMs,
+  positionFilter: tracker.positionFilter,
+  headingFilter: tracker.headingFilter,
+};
+/** Two hands: how far over the middle line a tracked hand can put a finger. */
+const fingerCrossMm = 60;
+
+/** The two player puck game. Units are mm and seconds. */
+const duel = {
+  stepHz: 120,
+  match: {
+    target: 3, targets: [1, 3, 5, 7],
+    minutes: 2, minuteOptions: [1, 2, 3, 5],
+  },
+  player: {
+    ringRadius: 27, // just outside the piece, so the goal can be seen
+    openingRad: 80 * DEG, // the goal, centred on the nose
+    edgeMargin: 18, // half the width of the piece
+    neutralFraction: 0.08, // of the table's width, kept clear on each side of the middle
+    maxPushSpeed: 400, // the most a piece can add to a puck
+  },
+  puck: { radius: 4, speed: 150, minSpeed: 100, maxSpeed: 330, lifeS: 5 },
+  penaltyS: 3,
+  exposedWithinRad: 45 * DEG,
+  drawMarginS: 0.05,
+  goalPauseS: 1.6,
+  countdownS: 3,
+  abandonedS: 4, // with nobody holding a piece, the match stops after this
+  keyboard: { moveSpeed: 130, turnDegPerS: 200 },
+  bot: { moveSpeed: 80, turnSpeed: 4.5, reactS: 0.7, lapse: 0.3, fireMinS: 0.6, fireMaxS: 1.8, aimError: 0.16 },
+};
+
 const game = {
   stepHz: 120, // 7
   maxFrameMs: 100, // longer stalls are skipped, not simulated
@@ -94,7 +141,8 @@ const game = {
 
 export const CONFIG = {
   game,
-  piece: { tracker, calibration, simulator },
+  duel,
+  piece: { tracker, pair, fingers, fingerCrossMm, calibration, simulator },
   scale: {
     // Guesses used only until the device is calibrated.
     ipadPxPerMm: 132 / 25.4,

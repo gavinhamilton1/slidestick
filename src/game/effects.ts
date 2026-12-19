@@ -75,11 +75,11 @@ export class Effects {
     }
   }
 
-  private ring(x: number, y: number, from: number, to: number, span: number, colour: string): void {
+  ring(x: number, y: number, from: number, to: number, span: number, colour: string): void {
     this.rings.push({ x, y, from, to, life: span, span, colour });
   }
 
-  private burst(
+  burst(
     x: number, y: number, count: number, angle: number, spread: number, speed: number,
     span: number, colour: string,
   ): void {

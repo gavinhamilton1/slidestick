@@ -27,7 +27,7 @@ test.beforeEach(({ page }) => {
 test('first run: setup, then play, destroy a target, lift and place', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/?sim=1&debug=1');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
   await expect(page.getByRole('heading', { name: 'Try the controls' })).toBeVisible();
   await page.mouse.move(200, 200);
   await page.mouse.move(500, 400, { steps: 10 });

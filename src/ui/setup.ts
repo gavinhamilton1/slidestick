@@ -2,10 +2,17 @@ import { CONFIG } from '../config';
 import { Calibrator, PieceTracker, PROFILES, v4, type TouchPoint } from '../piece';
 import { createInput, inputKind, loadScale, saveScale } from './input';
 import { drawSurface } from './labDraw';
-import { loadGameProfile, loadLiftGap, markSetupDone, saveGameProfile } from './settings';
+import { loadGameProfile, loadLiftGap, markSetupDone, saveControls, saveGameProfile } from './settings';
 
 type Step = 'piece' | 'gestures' | 'calibrate' | 'try';
 type Skill = 'move' | 'twist' | 'fire' | 'lift';
+
+/** Which game to open when setup is finished. */
+let nextScreen = '#play';
+export function openSetup(then: string): void {
+  nextScreen = then;
+  location.hash = '#setup';
+}
 
 /** First run: choose the piece, calibrate, then try each action once. */
 export function mountSetup(root: HTMLElement): () => void {
@@ -15,6 +22,7 @@ export function mountSetup(root: HTMLElement): () => void {
   const steps: Step[] = kind === 'sim' ? ['try']
     : ['piece', ...(apple ? ['gestures' as const] : []), 'calibrate', 'try'];
   let index = 0;
+  let withFingers = false;
 
   root.innerHTML = `
     <div class="lab">
@@ -65,7 +73,7 @@ export function mountSetup(root: HTMLElement): () => void {
   function next(): void {
     if (index < steps.length - 1) { index++; showStep(); return; }
     markSetupDone(kind);
-    location.hash = '#play';
+    location.hash = nextScreen;
   }
 
   function button(text: string, run: () => void, primary = true): HTMLButtonElement {
@@ -84,6 +92,8 @@ export function mountSetup(root: HTMLElement): () => void {
       body.innerHTML = '<h2>Which Slidestick do you have?</h2><p>v3 has no button, so it can fly but cannot shoot.</p>';
       for (const p of Object.values(PROFILES)) {
         body.append(button(p.id === 'v4' ? 'v4, with a button' : 'v3, no button', () => {
+          withFingers = false;
+          saveControls('slidestick');
           profile = p;
           saveGameProfile(p);
           tracker.setProfile(p);
@@ -92,11 +102,21 @@ export function mountSetup(root: HTMLElement): () => void {
           next();
         }, p === profile));
       }
+      // Bare hands need no calibration, only the iPad gestures turned off.
+      body.append(button("I don't have one, use my fingers", () => {
+        withFingers = true;
+        saveControls('fingers');
+        if (apple) next();
+        else location.hash = nextScreen;
+      }, false));
     } else if (step === 'gestures') {
       body.innerHTML = `<h2>Turn off iPad gestures</h2>
-        <p>The Slidestick looks like four or five fingers, which iPadOS uses to switch apps.</p>
+        <p>The games use four or more touches at once, which iPadOS can take as a gesture to switch apps.</p>
         <p>In Settings, open Multitasking &amp; Gestures and turn off Four &amp; Five Finger Gestures.</p>`;
-      body.append(button('Done', next));
+      body.append(button('Done', () => {
+        if (withFingers) location.hash = nextScreen;
+        else next();
+      }));
     } else if (step === 'calibrate') {
       body.innerHTML = '<h2>Measure the screen</h2><p>Place the Slidestick on the left and hold it still for a second.</p>';
       calibrator = new Calibrator(profile, CONFIG.piece.calibration);

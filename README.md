@@ -2,11 +2,11 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I designed the Slidestick: a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics at all, and the screen sees its pads as fingertips.
 
-This repo has the 3D model, the code that tracks the piece and the first game for it, **Rocket Blaster**. The game also plays with a mouse and keyboard, so you can try it before you print anything.
+This repo has the 3D model, the code that tracks the piece and two games for it: **Rocket Blaster** for one player and **Puck Duel** for two. Both games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
-> **Where this is today:** the v4 design has been modelled but I haven't tested it on a screen yet, and the tracking and the game have only been run against a simulator. If you print one now you are very welcome to, but expect the design to change.
+> **Where this is today:** the v4 design has been modelled but I haven't tested it on a screen yet, and the tracking and the games have only been run against a simulator. If you print one now you are very welcome to, but expect the design to change.
 
-## Try the game
+## Try the games
 
 You will need Node 22 or later.
 
@@ -17,7 +17,9 @@ npm install
 npm run dev
 ```
 
-Open the address it prints and choose **Play**.
+Open the address it prints and choose a game.
+
+### Rocket Blaster
 
 | Input | Action |
 |---|---|
@@ -29,6 +31,35 @@ Open the address it prints and choose **Play**.
 | N | Add 1 mm of noise, to imitate a poor touchscreen |
 
 The boss only takes damage through the gap in its ring, so you need to circle it and keep the nose pointed inwards.
+
+### Puck Duel
+
+This is a bit like air hockey, except that your Slidestick is both the goal and the shooter. The opening at the front of your ring is your goal, so you have to open yourself up to take a shot.
+
+- Press the trigger to fire a puck. It bounces off every side, lasts 5 seconds and you can only have one in play at a time.
+- Use the rest of your ring to deflect pucks, and watch your own rebounds because an own goal counts for your opponent.
+- If you lift off or let go, you freeze facing forward for 3 seconds with your goal open, and you stay frozen until your Slidestick is back on the glass.
+- The first to 3 goals wins, or whoever is ahead after 2 minutes. You can change both before you start.
+- If the scores are level at the end, the player who spent longer facing forward, with their goal open to their opponent, wins. An arrow shows you which way to turn when you aren't facing forward, and the bar at the bottom shows who is ahead.
+
+You can play against another person or the computer. On a keyboard, Blue uses the Rocket Blaster controls above and Orange uses these:
+
+| Input | Action |
+|---|---|
+| Arrow keys | Move |
+| Comma and full stop | Turn |
+| Enter | Fire |
+| P | Lift, then P again to put it back |
+
+### No Slidestick? Use your fingers
+
+On a tablet, choose **Fingers** on the title screen and hold your hand on the glass as if you were gripping a Slidestick:
+
+- Your thumb, middle and ring fingers steer, so slide your hand to move and twist it to turn. The game turns further than your wrist does, so you don't have to contort yourself.
+- Tap with your index finger to fire.
+- Lift your hand off to pause Rocket Blaster; in Puck Duel you freeze, just as you would with a Slidestick.
+
+If you run out of twist, lift one steering finger at a time and put it back down where it is comfortable. There is nothing to calibrate, but the iPad gesture setting below still applies, and two people playing Puck Duel need a screen that can track eight touches at once. I haven't tried this with real hands on a tablet yet, so let me know how you get on.
 
 ## Print a Slidestick
 
@@ -58,7 +89,7 @@ The piece has no capacitance of its own and simply carries the touch of your han
 
 ## Use it on a tablet
 
-I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking.
+I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidesticks needs a screen that can track ten touches at once.
 
 1. Put the tablet on the same network as your computer, run `npm run dev` and open the `Network` address it prints. If it doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
@@ -70,7 +101,7 @@ The Touch Lab shows every pad live, and **Start test** asks for 10 releases and 
 
 ## Build your own game
 
-Rocket Blaster is the first of several games I have in mind, so the tracker in `src/piece/` is completely separate from it and has no dependencies. I haven't published it as a package yet; for now, copy the folder along with the `CONFIG.piece` settings from [src/config.ts](src/config.ts).
+I have several more games in mind, so the tracker in `src/piece/` is completely separate from it and has no dependencies. I haven't published it as a package yet; for now, copy the folder along with the `CONFIG.piece` settings from [src/config.ts](src/config.ts).
 
 ```ts
 import { CONFIG } from './config';
@@ -97,13 +128,13 @@ function loop() {
 loop();
 ```
 
-If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource` and it will send the same kind of touches from a mouse and keyboard.
+If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource` and it will send the same kind of touches from a mouse and keyboard. For two Slidesticks on one screen, `PairTracker` sorts the touches and gives you a tracker for each. `FingerTracker` gives you the same position, heading and trigger from a bare hand.
 
 ## Develop
 
 | Command | What it does |
 |---|---|
-| `npm test` | Unit tests, including a bot that plays the whole level |
+| `npm test` | Unit tests, including bots that play both games |
 | `npm run test:smoke` | Browser tests, using your installed Chrome |
 | `npm run build` | Type check and production build |
 
@@ -111,13 +142,14 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 |---|---|
 | `src/piece/` | The tracker, with the pad positions in `profiles.ts` |
 | `src/game/` | Rocket Blaster's rules, level, drawing and sound |
+| `src/duel/` | Puck Duel's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `src/config.ts` | Every number you might want to tune |
 | `tests/traces/` | Labelled recordings from the Touch Lab, which run as tests |
 
 Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
-**Next steps:** test a printed v4 on a real screen, then offline install, keeping the screen awake and performance checks on a tablet.
+**Next steps:** test a printed v4 on a real screen, then two of them together, followed by offline install, keeping the screen awake and performance checks on a tablet.
 
 ## Licence
 
