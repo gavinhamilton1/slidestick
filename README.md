@@ -8,7 +8,7 @@ This repo has the 3D model, the code that tracks the piece and two games for it:
 
 ## Try the games
 
-**[Play them in your browser](https://gavinhamilton1.github.io/slidestick/play/)**, on a computer or a tablet, with nothing to install.
+**[Play them in your browser](https://slidestick.fun/play/)**, on a computer or a tablet, with nothing to install.
 
 To run them from the code you will need Node 22 or later.
 
@@ -65,13 +65,13 @@ If you run out of twist, lift one steering finger at a time and put it back down
 
 ### Run it without a server
 
-The games are a single static page with no backend. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files. Every push to `main` that passes the unit tests is published to the address above.
+The games are a single static page with no backend. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
 
 ## Before it touches your screen
 
 **A Slidestick can permanently scratch or damage a screen.** It is hard plastic sliding on glass, and a rough print or a grain of grit under a pad can leave marks. Fit a screen protector that you are happy to replace, wipe the pads and the glass before every game, and never use it on a folding or soft plastic screen. I haven't done any long-term wear testing and you use it at your own risk.
 
-It also has small parts that can snap off, so keep it away from children under three and from pets. The full notes are in [safety/index.html](safety/index.html), which is published with the website.
+It also has small parts that can snap off, so keep it away from children under three and from pets. The full notes are at [slidestick.fun/safety](https://slidestick.fun/safety/).
 
 ## Print a Slidestick
 
@@ -104,7 +104,7 @@ The piece has no capacitance of its own and simply carries the touch of your han
 
 I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidesticks needs a screen that can track ten touches at once.
 
-1. Open [the games](https://gavinhamilton1.github.io/slidestick/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
+1. Open [the games](https://slidestick.fun/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
 3. Open **Touch Lab**, choose your Slidestick, tap **Calibrate** and hold it still for one second.
 
