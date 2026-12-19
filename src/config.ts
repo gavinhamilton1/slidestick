@@ -157,9 +157,19 @@ export const CONFIG = {
   lab: {
     timelineMs: 3000, // 5
     trialsPerKind: 10, // 5
-    trialSettleMs: 700, // steady tracking needed before each prompt
+    trialSettleMs: 600, // and then this much longer before each prompt
     liftGapMinMs: 0,
     liftGapMaxMs: 60,
+    // The lift or release test times every pad leaving, not just LIFT.
+    departure: {
+      minPads: 3, // so it still works if the centre pad isn't registering
+      settleMs: 100, // pads must be down this long before we time them leaving
+      maxMs: 1000, // stop waiting for the last pad after this
+    },
+    spreadMs: 12, // pads leaving at least this far apart count as a lift
+    spreadMinMs: 1,
+    spreadMaxMs: 150,
+    spreadChartMs: 60, // the charts show at least this much
     lossLogLength: 8,
     recordingMaxMs: 180_000,
     gridMm: 10,

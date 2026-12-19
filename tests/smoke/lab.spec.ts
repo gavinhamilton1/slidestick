@@ -28,11 +28,14 @@ test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
   await expect(status(page)).toHaveText('RELEASED');
   await page.keyboard.press('r');
   await expect(status(page)).toHaveText('TRACKING');
+  await page.waitForTimeout(200);
   await page.keyboard.press('l');
   await expect(status(page)).toHaveText('LIFTED');
   await page.keyboard.press('l');
   await expect(status(page)).toHaveText('TRACKING');
   await expect(page.locator('[data-id="losses"] li').first()).toContainText('LIFTED gap 25.0 ms');
+  await expect(page.locator('[data-id="verdict"]')).toHaveText('Lifted');
+  await expect(page.locator('[data-id="verdictWhy"]')).toHaveText('The 4 pads left over 25 ms');
 });
 
 test('calibration corrects a wrong scale', async ({ page }) => {
@@ -56,7 +59,10 @@ test('labelled test, export, and replay', async ({ page }) => {
     await page.keyboard.press(i < 10 ? 'r' : 'l');
   }
   await expect(page.locator('[data-id="result"]'))
-    .toContainText('Accuracy 100% at 12 ms: releases 10 of 10, lifts 10 of 10');
+    .toContainText('Pads left over 0 ms when you let go and 25 ms when you lifted');
+  await expect(page.locator('[data-id="result"]')).toContainText('Timing every pad: 100% right at 12 ms');
+  await expect(page.locator('[data-id="result"]')).toContainText('Timing the centre pad only: 100% right at 12 ms');
+  await expect(page.locator('[data-id="trials"]')).toBeVisible();
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON' }).click();
@@ -124,5 +130,21 @@ test.describe('real touch events', () => {
     await expect(status(page)).toHaveText('TRACKING');
     await send('touchcancel', []);
     await expect(page.locator('[data-id="losses"] li').first()).toContainText('cancelled by the system');
+
+    // A centre pad that never registers: nothing is tracked, but the pads are still timed.
+    const outer = rest.slice(0, 3);
+    const verdict = page.locator('[data-id="verdict"]');
+    await send('touchstart', outer);
+    await page.waitForTimeout(400);
+    await send('touchend', []);
+    await expect(verdict).toHaveText('Released');
+    await expect(page.locator('[data-id="verdictWhy"]')).toHaveText('All 3 pads left together');
+    await send('touchstart', outer);
+    await page.waitForTimeout(400);
+    await send('touchend', ['TAIL']);
+    await page.waitForTimeout(60);
+    await send('touchend', []);
+    await expect(verdict).toHaveText('Lifted');
+    await expect(status(page)).not.toHaveText('TRACKING');
   });
 });

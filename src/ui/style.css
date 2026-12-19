@@ -78,6 +78,13 @@ dl { display: grid; grid-template-columns: 90px 1fr; gap: 2px 8px; font-variant-
 dt { color: #a9b4cf; }
 dd { margin: 0; }
 .timeline { width: 100%; height: 100px; }
+.departure { width: 100%; height: 108px; }
+.trials { width: 100%; height: 84px; }
+.departure[hidden], .trials[hidden] { display: none; }
+.panel section .verdict { font-size: 16px; font-weight: 700; color: #e8eefc; }
+.panel section .verdict[data-status] { font-size: 24px; }
+.panel section .verdict[data-status='LIFTED'] { color: #c792ff; }
+.panel section .verdict[data-status='RELEASED'] { color: #ffd166; }
 .losses { list-style: none; padding: 0; font-size: 13px; display: grid; gap: 8px; }
 
 .step { display: flex; flex-direction: column; gap: 12px; }

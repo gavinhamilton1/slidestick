@@ -1,11 +1,11 @@
 import { CONFIG } from '../config';
-import type { LossReport, PieceStatus, Trial, TrialKind } from '../piece';
+import type { Departure, DepartureTrial, LossReport, TrialKind } from '../piece';
 
 const KINDS: TrialKind[] = ['release', 'lift'];
 
 /** Walks the user through 10 releases, then 10 lifts. */
 export class LabelledTest {
-  readonly trials: Trial[] = [];
+  readonly trials: DepartureTrial[] = [];
   private steadySince: number | null = null;
   private ready = false;
 
@@ -33,9 +33,10 @@ export class LabelledTest {
       : `LIFT ${count}: pick it up off the glass`;
   }
 
-  update(t: number, status: PieceStatus): void {
+  /** `steady` means enough pads are down to time them leaving. */
+  update(t: number, steady: boolean): void {
     if (this.finished || this.ready) return;
-    if (status !== 'TRACKING') {
+    if (!steady) {
       this.steadySince = null;
       return;
     }
@@ -45,10 +46,10 @@ export class LabelledTest {
     this.onPrompt(t, this.label);
   }
 
-  /** Losses before the prompt are ignored, because nothing was asked for yet. */
-  add(report: LossReport): void {
+  /** Anything before the prompt is ignored, because nothing was asked for yet. */
+  add(departure: Departure, report: LossReport | null): void {
     if (!this.ready || this.finished) return;
-    this.trials.push({ label: this.label, report });
+    this.trials.push({ label: this.label, departure, report });
     this.ready = false;
     this.steadySince = null;
   }

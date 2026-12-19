@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import {
-  padPosition, type Contacts, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
+  padPosition, type Contacts, type Departure, type DepartureTrial, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
 } from '../piece';
 
 export const PAD_COLOURS: Record<PadId, string> = {
@@ -273,4 +273,70 @@ export class PadHistory {
       }
     });
   }
+}
+
+/** A time axis in ms that starts at the first pad leaving, with the threshold on it. */
+function drawAxis(
+  ctx: CanvasRenderingContext2D, w: number, h: number, left: number, longest: number, threshold: number,
+): (ms: number) => number {
+  const span = Math.max(CONFIG.lab.spreadChartMs, longest * 1.1, threshold * 1.2);
+  const toX = (ms: number) => left + (ms / span) * (w - left - 6);
+  const step = [10, 20, 50, 100, 200, 500].find((s) => span / s <= 6) ?? 1000;
+  ctx.font = '11px ui-monospace, Menlo, monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#26314f';
+  ctx.fillStyle = '#a9b4cf';
+  ctx.beginPath();
+  for (let ms = 0; ms <= span; ms += step) {
+    ctx.moveTo(toX(ms), 0);
+    ctx.lineTo(toX(ms), h - 16);
+    if (toX(ms) < w - 12) ctx.fillText(String(ms), toX(ms), h - 7);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#e8eefc';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(toX(threshold), 0);
+  ctx.lineTo(toX(threshold), h - 16);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.textAlign = 'left';
+  return toX;
+}
+
+/** How long each pad stayed after the first one left, in ms. */
+export function drawDeparture(canvas: HTMLCanvasElement, d: Departure, threshold: number): void {
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const toX = drawAxis(ctx, w, h, 46, d.spreadMs, threshold);
+  const row = (h - 16) / d.order.length, first = d.order[0]!.t;
+  d.order.forEach(({ pad, t }, i) => {
+    ctx.fillStyle = pad ? PAD_COLOURS[pad] : STRAY;
+    ctx.fillText(pad ?? 'Pad', 0, row * (i + 0.5));
+    ctx.fillRect(toX(0), row * i + 4, Math.max(2, toX(t - first) - toX(0)), row - 8);
+  });
+}
+
+/** Every try in the test as a dot, so any overlap between the two is easy to see. */
+export function drawTrials(
+  canvas: HTMLCanvasElement, trials: readonly DepartureTrial[], threshold: number,
+): void {
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const longest = Math.max(...trials.map((t) => t.departure.spreadMs));
+  const toX = drawAxis(ctx, w, h, 62, longest, threshold);
+  const row = (h - 16) / 2;
+  (['release', 'lift'] as const).forEach((label, i) => {
+    ctx.fillStyle = label === 'lift' ? '#c792ff' : '#ffd166';
+    ctx.fillText(label === 'lift' ? 'Lifted' : 'Let go', 0, row * (i + 0.5));
+    trials.filter((t) => t.label === label).forEach((t, n, all) => {
+      // Spread out vertically, so equal times don't hide each other.
+      const y = row * i + 6 + ((row - 12) * n) / Math.max(1, all.length - 1);
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc(toX(t.departure.spreadMs), y, 3, 0, TAU);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  });
 }
