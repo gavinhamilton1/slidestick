@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+const GAMES = 'play/index.html';
+const MODEL = ['Slidestick.stl', 'Slidestick.scad'];
+
 /**
- * Puts the script and styles inside index.html. Browsers refuse to load them as
- * separate files from disk, and this way the build is one file to copy anywhere.
+ * Puts the games' script and styles inside their page. Browsers refuse to load
+ * them as separate files from disk, and this way the games are one file to copy
+ * anywhere. The website's own pages are left as they are.
  */
 function singleFile(): Plugin {
   return {
@@ -11,29 +16,47 @@ function singleFile(): Plugin {
     apply: 'build',
     enforce: 'post',
     generateBundle(_options, bundle) {
-      const page = bundle['index.html'];
-      if (page?.type !== 'asset') throw new Error('index.html is missing from the build');
+      const page = bundle[GAMES];
+      if (page?.type !== 'asset') throw new Error(`${GAMES} is missing from the build`);
       let html = String(page.source);
       for (const [name, file] of Object.entries(bundle)) {
-        if (file === page) continue;
-        const isScript = file.type === 'chunk';
-        if (!isScript && !name.endsWith('.css')) throw new Error(`Cannot put ${name} inside index.html`);
-        const tag = html.split('\n').find((l) => l.includes(name));
-        if (!tag) throw new Error(`${name} is not used by index.html`);
+        if (file.type !== 'chunk' && !name.endsWith('.css')) continue;
+        const tag = html.split('\n').find((l) => /<script|rel="stylesheet"/.test(l) && l.includes(name));
+        if (!tag) continue;
+        if (file.type === 'chunk' && file.imports.length > 0) throw new Error(`${name} needs other files`);
         // Keep the code from closing its own tag.
-        const code = isScript
+        const code = file.type === 'chunk'
           ? `<script type="module">${file.code.replaceAll('</script', '<\\/script')}</script>`
           : `<style>${String(file.source)}</style>`;
         html = html.replace(tag, () => code);
         delete bundle[name];
+      }
+      const icon = readFileSync('site/img/mascot.svg').toString('base64');
+      html = html.replace(/(<link rel="icon"[^>]*href=")[^"]+/, `$1data:image/svg+xml;base64,${icon}`);
+      if (/<script[^>]+src=|rel="(stylesheet|modulepreload)"/.test(html)) {
+        throw new Error('The games page still loads other files');
       }
       page.source = html;
     },
   };
 }
 
+/** Offers the 3D model for download next to the website. */
+function modelFiles(): Plugin {
+  return {
+    name: 'model-files',
+    apply: 'build',
+    generateBundle() {
+      for (const fileName of MODEL) this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [singleFile()],
+  base: './', // works at the root of a domain, in a folder and from disk
+  appType: 'mpa',
+  plugins: [singleFile(), modelFiles()],
+  build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', GAMES, 'safety/index.html', '404.html'] } },
   // Listen on every interface so a tablet on the same network can connect.
   server: { host: true, port: 5173 },
   preview: { host: true, port: 4173 },

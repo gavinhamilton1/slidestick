@@ -12,7 +12,7 @@ test.beforeEach(({ page }) => {
 
 test('two people on one keyboard: score, freeze, win, and play again', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/?sim=1&debug=1');
+  await page.goto('/play/?sim=1&debug=1');
   await page.getByRole('button', { name: 'Play Puck Duel' }).click();
   // The spec's defaults.
   const group = (name: string) => page.getByRole('group', { name });
@@ -56,7 +56,7 @@ test('two people on one keyboard: score, freeze, win, and play again', async ({ 
 });
 
 test('the tie-break decides a level match, and choices are remembered', async ({ page }) => {
-  await page.goto('/?sim=1&debug=1#duel');
+  await page.goto('/play/?sim=1&debug=1#duel');
   await page.getByRole('group', { name: 'Minutes' }).getByRole('button', { name: '5' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await phase(page, 'playing');
@@ -74,7 +74,7 @@ test('the tie-break decides a level match, and choices are remembered', async ({
 });
 
 test('alone against the computer, letting go for long enough pauses the match', async ({ page }) => {
-  await page.goto('/?sim=1&debug=1#duel');
+  await page.goto('/play/?sim=1&debug=1#duel');
   await page.getByRole('button', { name: 'Start' }).click();
   await phase(page, 'playing');
   await page.keyboard.press('l');
@@ -90,7 +90,7 @@ test.describe('touch', () => {
   test.use({ hasTouch: true });
   test('two Slidesticks are tracked at once, with ten touches down', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('rocket-blaster.scale.touch.v4', '5'));
-    await page.goto('/?debug=1#duel');
+    await page.goto('/play/?debug=1#duel');
     await page.getByRole('button', { name: 'Start' }).click();
     await phase(page, 'waiting');
     const send = (type: string, down: string[]) => page.evaluate(({ type, down }) => {

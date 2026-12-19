@@ -1,5 +1,5 @@
 {
-  "name": "rocket-blaster",
+  "name": "slidestick",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
@@ -10,13 +10,15 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:smoke": "playwright test"
+    "test:smoke": "playwright test",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }

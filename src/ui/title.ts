@@ -1,6 +1,7 @@
 import { v4 } from '../piece';
 import { inputKind, loadScale } from './input';
 import { isSetupDone, loadBest, loadControls, saveControls, settingsButtons } from './settings';
+import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
 import { openSetup } from './setup';
 
@@ -9,7 +10,7 @@ export function mountTitle(root: HTMLElement): () => void {
   const kind = inputKind();
   root.innerHTML = `
     <main class="title">
-      <h1>Slidestick</h1>
+      <h1><a href="../">Slidestick</a></h1>
       <div class="games">
         <section>
           <h2>Rocket Blaster</h2>
@@ -26,7 +27,7 @@ export function mountTitle(root: HTMLElement): () => void {
         <button data-controls="slidestick">Slidestick</button>
         <button data-controls="fingers">Fingers</button>
       </nav>
-      <p data-help hidden></p>
+      <p data-help></p>
       <nav>
         <button data-go="setup">Setup</button>
         <button data-go="lab">Touch Lab</button>
@@ -43,9 +44,17 @@ export function mountTitle(root: HTMLElement): () => void {
   const showControls = () => {
     const now = loadControls(kind);
     for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.controls === now));
-    help.hidden = now !== 'fingers';
-    help.textContent = FINGER_HELP
-      + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
+    // Nothing touches the glass with a mouse and keyboard.
+    help.hidden = kind !== 'touch';
+    if (now === 'fingers') {
+      help.textContent = FINGER_HELP
+        + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
+    } else {
+      const more = document.createElement('a');
+      more.href = SAFETY_PAGE;
+      more.textContent = 'Safety notes';
+      help.replaceChildren(`${CARE} `, more);
+    }
   };
   for (const b of choices) {
     b.addEventListener('click', () => {

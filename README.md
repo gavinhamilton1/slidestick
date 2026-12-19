@@ -4,11 +4,11 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 This repo has the 3D model, the code that tracks the piece and two games for it: **Rocket Blaster** for one player and **Puck Duel** for two. Both games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
-> **Where this is today:** the v4 design has been modelled but I haven't tested it on a screen yet, and the tracking and the games have only been run against a simulator. If you print one now you are very welcome to, but expect the design to change.
+> **Where this is today:** I am still testing the v4 design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
 
 ## Try the games
 
-**[Play them in your browser](https://gavinhamilton1.github.io/slidestick/)**, on a computer or a tablet, with nothing to install.
+**[Play them in your browser](https://gavinhamilton1.github.io/slidestick/play/)**, on a computer or a tablet, with nothing to install.
 
 To run them from the code you will need Node 22 or later.
 
@@ -65,7 +65,13 @@ If you run out of twist, lift one steering finger at a time and put it back down
 
 ### Run it without a server
 
-The games are a single static page with no backend. Run `npm run build` and you get `dist/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files. Every push to `main` that passes the unit tests is published to the address above.
+The games are a single static page with no backend. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files. Every push to `main` that passes the unit tests is published to the address above.
+
+## Before it touches your screen
+
+**A Slidestick can permanently scratch or damage a screen.** It is hard plastic sliding on glass, and a rough print or a grain of grit under a pad can leave marks. Fit a screen protector that you are happy to replace, wipe the pads and the glass before every game, and never use it on a folding or soft plastic screen. I haven't done any long-term wear testing and you use it at your own risk.
+
+It also has small parts that can snap off, so keep it away from children under three and from pets. The full notes are in [safety/index.html](safety/index.html), which is published with the website.
 
 ## Print a Slidestick
 
@@ -98,7 +104,7 @@ The piece has no capacitance of its own and simply carries the touch of your han
 
 I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidesticks needs a screen that can track ten touches at once.
 
-1. Open [the games](https://gavinhamilton1.github.io/slidestick/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
+1. Open [the games](https://gavinhamilton1.github.io/slidestick/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
 3. Open **Touch Lab**, choose your Slidestick, tap **Calibrate** and hold it still for one second.
 
@@ -143,7 +149,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 |---|---|
 | `npm test` | Unit tests, including bots that play both games |
 | `npm run test:smoke` | Browser tests, using your installed Chrome |
-| `npm run build` | Type check, then build everything into `dist/index.html` |
+| `npm run build` | Type check, then build the website and games into `dist/` |
 
 | Folder | Contents |
 |---|---|
@@ -151,6 +157,8 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/game/` | Rocket Blaster's rules, level, drawing and sound |
 | `src/duel/` | Puck Duel's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
+| `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
+| `play/` | The page the games run in |
 | `src/config.ts` | Every number you might want to tune |
 | `tests/traces/` | Labelled recordings from the Touch Lab, which run as tests |
 
@@ -158,9 +166,14 @@ Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
 **Next steps:** test a printed v4 on a real screen, then two of them together, followed by offline install, keeping the screen awake and performance checks on a tablet.
 
+## Host the website
+
+The website and the games are plain files, hosted on Cloudflare Workers as static assets with the settings in `wrangler.jsonc`. `npm run deploy` builds and publishes them if you are signed in to Cloudflare.
+
 ## Licence
 
 - **Code:** [MIT](LICENSE)
+- **Website fonts** (`site/fonts/`): [SIL Open Font License](site/fonts/OFL.txt)
 - **3D model** (`Slidestick.scad` and `Slidestick.stl`): [CC BY 4.0](LICENSE-3D-MODEL.md)
 
 Both allow commercial use; I just ask that you keep the copyright notice with the code and give credit when you share the model.

@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => {
 });
 
 test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
-  await page.goto('/?sim=1');
+  await page.goto('/play/?sim=1');
   await page.getByRole('button', { name: 'Touch Lab' }).click();
   await page.locator('[data-id="profile"]').selectOption('v4');
   await expect(status(page)).toHaveText('TRACKING');
@@ -37,7 +37,7 @@ test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
 });
 
 test('calibration corrects a wrong scale', async ({ page }) => {
-  await page.goto('/?sim=1&simScale=7#lab');
+  await page.goto('/play/?sim=1&simScale=7#lab');
   await page.locator('[data-id="profile"]').selectOption('v4');
   await expect(status(page)).toHaveText('ABSENT');
   await page.getByRole('button', { name: 'Calibrate' }).click();
@@ -49,7 +49,7 @@ test('calibration corrects a wrong scale', async ({ page }) => {
 
 test('labelled test, export, and replay', async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto('/?sim=1#lab');
+  await page.goto('/play/?sim=1#lab');
   await page.locator('[data-id="profile"]').selectOption('v4');
   await page.getByRole('button', { name: 'Start test' }).click();
   for (let i = 0; i < 20; i++) {
@@ -77,7 +77,7 @@ test.describe('real touch events', () => {
   test.use({ hasTouch: true });
 
   test('the DOM source tracks pads, fires, and tells a lift from a release', async ({ page }) => {
-    await page.goto('/#lab');
+    await page.goto('/play/#lab');
     await page.locator('[data-id="profile"]').selectOption('v4');
     const scale = Number((await page.locator('[data-id="scale"]').textContent())!.split(' ')[0]);
     // Dispatched in the page, because the debug protocol cannot report several

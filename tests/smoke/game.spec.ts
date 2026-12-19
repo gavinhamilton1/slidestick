@@ -26,7 +26,7 @@ test.beforeEach(({ page }) => {
 
 test('first run: setup, then play, destroy a target, lift and place', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/?sim=1&debug=1');
+  await page.goto('/play/?sim=1&debug=1');
   await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
   await expect(page.getByRole('heading', { name: 'Try the controls' })).toBeVisible();
   await page.mouse.move(200, 200);
@@ -64,7 +64,7 @@ test('first run: setup, then play, destroy a target, lift and place', async ({ p
 });
 
 test('losing and winning both lead to another game', async ({ page }) => {
-  await page.goto('/?sim=1&debug=1#play');
+  await page.goto('/play/?sim=1&debug=1#play');
   await phase(page, 'playing');
   await page.evaluate(() => {
     const w = window.rocketWorld;

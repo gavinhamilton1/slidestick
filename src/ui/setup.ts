@@ -1,10 +1,11 @@
 import { CONFIG } from '../config';
 import { Calibrator, PieceTracker, PROFILES, v4, type TouchPoint } from '../piece';
+import { CARE, SAFETY_PAGE } from './care';
 import { createInput, inputKind, loadScale, saveScale } from './input';
 import { drawSurface } from './labDraw';
 import { loadGameProfile, loadLiftGap, markSetupDone, saveControls, saveGameProfile } from './settings';
 
-type Step = 'piece' | 'gestures' | 'calibrate' | 'try';
+type Step = 'piece' | 'care' | 'gestures' | 'calibrate' | 'try';
 type Skill = 'move' | 'twist' | 'fire' | 'lift';
 
 /** Which game to open when setup is finished. */
@@ -20,7 +21,7 @@ export function mountSetup(root: HTMLElement): () => void {
   const apple = /iPad|Macintosh/.test(navigator.userAgent);
   // Mouse and keyboard have nothing to choose or calibrate.
   const steps: Step[] = kind === 'sim' ? ['try']
-    : ['piece', ...(apple ? ['gestures' as const] : []), 'calibrate', 'try'];
+    : ['piece', 'care', ...(apple ? ['gestures' as const] : []), 'calibrate', 'try'];
   let index = 0;
   let withFingers = false;
 
@@ -36,6 +37,7 @@ export function mountSetup(root: HTMLElement): () => void {
   const body = root.querySelector<HTMLElement>('[data-step]')!;
   root.querySelector('[data-back]')!.addEventListener('click', () => {
     if (index === 0) location.hash = '';
+    else if (withFingers) { withFingers = false; index = 0; showStep(); }
     else { index--; showStep(); }
   });
 
@@ -106,9 +108,14 @@ export function mountSetup(root: HTMLElement): () => void {
       body.append(button("I don't have one, use my fingers", () => {
         withFingers = true;
         saveControls('fingers');
-        if (apple) next();
-        else location.hash = nextScreen;
+        if (apple) { index = steps.indexOf('gestures'); showStep(); } else location.hash = nextScreen;
       }, false));
+    } else if (step === 'care') {
+      body.innerHTML = `<h2>Look after your screen</h2>
+        <p>${CARE}</p>
+        <p>Stop if it feels gritty, and never use it on a folding or soft plastic screen. You use it at your own risk.</p>
+        <p><a href="${SAFETY_PAGE}">Read the safety notes</a></p>`;
+      body.append(button('I understand', next));
     } else if (step === 'gestures') {
       body.innerHTML = `<h2>Turn off iPad gestures</h2>
         <p>The games use four or more touches at once, which iPadOS can take as a gesture to switch apps.</p>

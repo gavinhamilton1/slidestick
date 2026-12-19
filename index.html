@@ -1,14 +1,169 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#070b16" />
-    <title>Slidestick</title>
-    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10123d" />
+    <title>Slidestick: a 3D printed controller for your tablet</title>
+    <meta name="description" content="Slide it, twist it and press it. A free 3D printed controller for touchscreens with no electronics, and free games to play with it." />
+    <link rel="canonical" href="https://slidestick.fun/" />
+    <meta property="og:title" content="Slidestick: a 3D printed controller for your tablet" />
+    <meta property="og:description" content="Slide it, twist it and press it. A free 3D printed controller for touchscreens with no electronics, and free games to play with it." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://slidestick.fun/" />
+    <meta property="og:image" content="https://slidestick.fun/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./site/img/mascot.svg" />
+    <link rel="stylesheet" href="./site/site.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header>
+      <nav aria-label="Main">
+        <a href="./play/">Play</a>
+        <a href="./#print">Print one</a>
+        <a href="./safety/">Safety</a>
+        <a href="https://github.com/gavinhamilton1/slidestick">GitHub</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="words">
+          <img class="logo" src="./site/img/logo.webp" width="1200" height="603" alt="Slidestick" />
+          <h1>Give your touchscreen something to hold on to</h1>
+          <p>The Slidestick is a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn and press the button on top to fire. There are no batteries or electronics in it, and the games are free.</p>
+          <div class="buttons">
+            <a class="button" href="./play/">Play now</a>
+            <a class="button second" href="#print">Print one</a>
+          </div>
+          <p class="small">You can play with your fingers or a mouse and keyboard too, so there is nothing to print before you try it.</p>
+        </div>
+        <img class="tablet" src="./site/img/tablet.webp" srcset="./site/img/tablet-small.webp 800w, ./site/img/tablet.webp 1600w" sizes="(max-width: 860px) 100vw, 55vw" width="1600" height="932" alt="Computer render of two Slidesticks on a tablet that is running Puck Duel" />
+      </section>
+
+      <section class="how">
+        <div class="words">
+          <h2>Four moves and no electronics</h2>
+          <dl class="moves">
+            <dt>Slide</dt><dd>it across the glass to move.</dd>
+            <dt>Twist</dt><dd>it to turn, all the way round if you like.</dd>
+            <dt>Press</dt><dd>the button on top to fire.</dd>
+            <dt>Lift</dt><dd>it off the glass to pause, or to take a penalty in Puck Duel.</dd>
+          </dl>
+          <p>It is printed in conductive plastic, so the pads underneath carry the touch of your hand to the screen, and the screen sees them as fingertips. Three of them make an uneven triangle, which is how the game knows which way you are pointing.</p>
+        </div>
+        <figure>
+          <div class="pads">
+            <img src="./site/img/underside.webp" width="1000" height="874" loading="lazy" alt="Computer render of the underside of a Slidestick, showing its five pads" />
+            <span style="left: 12.7%; top: 39.2%">Tail</span>
+            <span style="left: 45.6%; top: 5.9%">Left</span>
+            <span style="left: 66.9%; top: 54.3%">Right</span>
+            <span style="left: 44.7%; top: 25.6%">Lift</span>
+            <span style="left: 88.0%; top: 25.6%">Fire</span>
+          </div>
+          <figcaption>The centre pad is on a spring, so it leaves the glass last and the game can tell a lift from letting go.</figcaption>
+        </figure>
+      </section>
+
+      <section class="games">
+        <h2>Two games so far</h2>
+        <article>
+          <img src="./site/img/puck-duel.webp" width="1200" height="834" loading="lazy" alt="Puck Duel, with two ringed Slidesticks facing each other across a table and a puck from each in play" />
+          <div>
+            <h3>Puck Duel</h3>
+            <p><b>Two players, or one against the computer.</b> It is a bit like air hockey, except that your Slidestick is both the goal and the shooter, so you have to open yourself up to take a shot.</p>
+            <p>Pucks bounce off every side and last five seconds. The first to three goals wins, and if it is level after two minutes, the player who spent longer with their goal open takes it.</p>
+          </div>
+        </article>
+        <article>
+          <img src="./site/img/rocket-blaster.webp" width="1200" height="834" loading="lazy" alt="Rocket Blaster, with the rocket firing at a mining station that has a gap in its ring" />
+          <div>
+            <h3>Rocket Blaster</h3>
+            <p><b>One player.</b> Your Slidestick is the rocket. Clear the asteroid belt, then take on the mining station at the end of it.</p>
+            <p>The station only takes damage through the gap in its ring, so you need to circle it and keep the nose pointed inwards.</p>
+          </div>
+        </article>
+        <div class="buttons">
+          <a class="button" href="./play/">Play them in your browser</a>
+          <span class="small">They're free and there is no account or install.</span>
+        </div>
+      </section>
+
+      <section class="print" id="print">
+        <h2>Print your own</h2>
+        <div class="split">
+          <div>
+            <p>The Slidestick is two parts that print flat without supports and push together. The files are free to use, change and share.</p>
+            <div class="buttons">
+              <a class="button" href="./Slidestick.stl" download>Download the STL</a>
+              <a class="button second" href="./Slidestick.scad" download>OpenSCAD source</a>
+            </div>
+            <p><b>It can scratch your screen,</b> so please read the <a href="#scratches">warning below</a> before you use it.</p>
+            <ol>
+              <li>Print both parts in conductive PLA, laid out as they are in the file.</li>
+              <li>Check the pads are smooth, then sand off any blobs or strings and wipe away the dust.</li>
+              <li>Flip the base over onto the cap, so that the trigger foot goes through the hole in the nose and the keys go into their slots.</li>
+              <li>Open the games on your tablet and choose <b>Setup</b>, which measures your screen and lets you try each move.</li>
+            </ol>
+            <p><b>Where this is today:</b> the design is still being tested and will change. The latest version has a stronger centre spring and softer edges that I haven't proved on a screen yet, so if you print one I'd really like to <a href="https://github.com/gavinhamilton1/slidestick/issues">hear how you get on</a>.</p>
+          </div>
+          <div>
+            <img src="./site/img/top.webp" width="900" height="711" loading="lazy" alt="Computer render of an assembled Slidestick from above, with the trigger running from the middle to the nose" />
+            <table class="settings">
+              <tbody>
+                <tr><th scope="row">Material</th><td>Conductive PLA for both parts, as ordinary PLA won't register</td></tr>
+                <tr><th scope="row">Layers</th><td>0.08 mm is what I use</td></tr>
+                <tr><th scope="row">Infill</th><td>100%, because the weight keeps the pads on the glass</td></tr>
+                <tr><th scope="row">Supports</th><td>None</td></tr>
+                <tr><th scope="row">Size</th><td>About 42 × 36 mm</td></tr>
+                <tr><th scope="row">Plays on</th><td>A tablet. Two Slidesticks need a screen that tracks ten touches at once</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="warning" id="scratches">
+        <h2>It can scratch your screen</h2>
+        <div>
+          <div>
+            <p>The Slidestick is hard plastic sliding on glass. The plastic itself, a rough print or a single grain of grit under a pad can leave permanent marks on the screen, its coating or a screen protector, and I haven't done any long-term wear testing.</p>
+            <p>You use it at your own risk.</p>
+            <a class="button" href="./safety/">Read the full safety notes</a>
+          </div>
+            <ul>
+              <li>Fit a screen protector you are happy to replace, and expect it to wear.</li>
+              <li>Wipe the pads and the glass before every game.</li>
+              <li>Use light pressure, and stop straight away if it feels or sounds gritty.</li>
+              <li>Never use it on a folding or soft plastic screen, or on a device you can't afford to damage.</li>
+            </ul>
+        </div>
+      </section>
+
+      <section class="open">
+        <h2>It's all open source</h2>
+        <div>
+          <div>
+            <h3>Use the model</h3>
+            <p>The 3D model is under <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE-3D-MODEL.md">CC BY 4.0</a>, so you can print it, change it and even sell it, as long as you give credit.</p>
+          </div>
+          <div>
+            <h3>Build a game</h3>
+            <p>The code is under the <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE">MIT licence</a>. The part that tracks the Slidestick is separate from the games, so you can <a href="https://github.com/gavinhamilton1/slidestick#build-your-own-game">drop it into your own</a>.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <nav aria-label="Footer">
+        <a href="./play/">Play</a>
+        <a href="./#print">Print one</a>
+        <a href="./safety/">Safety and disclaimer</a>
+        <a href="https://github.com/gavinhamilton1/slidestick">Source code</a>
+        <a href="https://github.com/gavinhamilton1/slidestick/issues">Report a problem</a>
+      </nav>
+      <p>A Slidestick can scratch a screen, and you use it at your own risk. Please read the <a href="./safety/">safety notes</a> first.</p>
+      <p>© 2026 Gavin Hamilton. This is an independent project and isn't connected with or endorsed by any tablet or phone maker.</p>
+    </footer>
   </body>
 </html>
