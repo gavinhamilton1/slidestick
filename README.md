@@ -79,6 +79,7 @@ The model is in [Slidestick.scad](Slidestick.scad) (the OpenSCAD source) and [Sl
 
 1. Print both parts in **conductive PLA** without supports. The base prints with its pads up and the cap prints with its top face down.
 2. Flip the base over onto the cap, so that the trigger foot goes through the hole in the nose, the post goes into the centre plunger and the keys go into the slots.
+3. Lay a sheet of fine sandpaper on something flat and gently drag the Slidestick over it a few times, pads down, so that the contacts are smooth. Wipe off all of the dust before it goes near your screen.
 
 Printers vary, so if the fit or the feel is off these are the values in the `.scad` file I would look at first:
 

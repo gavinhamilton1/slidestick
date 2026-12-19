@@ -12,7 +12,7 @@ export { PairSimulator, PairTracker, type PairConfig } from './pair';
 export {
   FingerPairTracker, FingerTracker, type FingerConfig, type FingerOptions,
 } from './fingers';
-export { Calibrator, type CalibrationStatus } from './calibration';
+export { Calibrator, explainMismatch, type CalibrationStatus, type Mismatch } from './calibration';
 export {
   parseTrace, replayTrace, TracePlayer, TraceRecorder, type Trace, type TrialKind,
 } from './recorder';

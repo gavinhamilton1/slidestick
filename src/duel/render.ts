@@ -273,22 +273,20 @@ function drawHud(ctx: CanvasRenderingContext2D, world: DuelWorld, view: DuelView
   }
 }
 
-/** Beside each score, and turned to its player: what to do to win a tie. */
+/** Beside each score, and turned to its player, only while their goal is turned away. */
 function drawTieHints(ctx: CanvasRenderingContext2D, world: DuelWorld): void {
   if (world.phase === 'over') return;
   const { width: w, height: h } = world;
   const size = Math.min(5.5, h * 0.035);
   for (const side of [0, 1] as const) {
-    const p = world.players[side];
-    if (p.locked) continue;
-    const earning = world.facesOpponent(side);
+    if (world.players[side].locked || world.facesOpponent(side)) continue;
     facing(ctx, side, w / 2 + (side === 0 ? -9 : 9), h * 0.27, () => {
       ctx.textAlign = 'center';
-      ctx.fillStyle = earning ? OPEN : '#ffffff';
+      ctx.fillStyle = '#ffffff';
       ctx.font = `800 ${size}px ${FONT}`;
-      ctx.fillText(earning ? `Tie-break ${p.exposure.toFixed(0)}s` : 'Face forward', 0, -size * 0.55);
+      ctx.fillText('Face forward', 0, -size * 0.55);
       ctx.font = `600 ${size * 0.72}px ${FONT}`;
-      ctx.fillText(earning ? 'Counting' : 'to win a tie', 0, size * 0.65);
+      ctx.fillText('to win a tie', 0, size * 0.65);
     });
   }
 }

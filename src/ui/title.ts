@@ -1,6 +1,6 @@
-import { v4 } from '../piece';
+import { PROFILES, v4 } from '../piece';
 import { inputKind, loadScale } from './input';
-import { isSetupDone, loadBest, loadControls, saveControls, settingsButtons } from './settings';
+import { isSetupDone, loadBest, loadControls, loadGameProfile, saveControls, saveGameProfile, settingsButtons } from './settings';
 import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
 import { openSetup } from './setup';
@@ -24,7 +24,8 @@ export function mountTitle(root: HTMLElement): () => void {
         </section>
       </div>
       <nav class="controls" hidden>
-        <button data-controls="slidestick">Slidestick</button>
+        <button data-controls="v4">Slidestick v4</button>
+        <button data-controls="v3">Slidestick v3</button>
         <button data-controls="fingers">Fingers</button>
       </nav>
       <p data-help></p>
@@ -42,23 +43,29 @@ export function mountTitle(root: HTMLElement): () => void {
   const apple = /iPad|Macintosh/.test(navigator.userAgent);
   const choices = [...root.querySelectorAll<HTMLElement>('[data-controls]')];
   const showControls = () => {
-    const now = loadControls(kind);
+    const fingers = loadControls(kind) === 'fingers';
+    const now = fingers ? 'fingers' : loadGameProfile().id;
     for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.controls === now));
     // Nothing touches the glass with a mouse and keyboard.
     help.hidden = kind !== 'touch';
-    if (now === 'fingers') {
+    // Puck Duel needs the button and a piece that can tell front from back.
+    root.querySelector<HTMLButtonElement>('[data-go=duel]')!.disabled = kind === 'touch' && now === 'v3';
+    if (fingers) {
       help.textContent = FINGER_HELP
         + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
     } else {
       const more = document.createElement('a');
       more.href = SAFETY_PAGE;
       more.textContent = 'Safety notes';
-      help.replaceChildren(`${CARE} `, more);
+      const v3Note = now === 'v3' ? 'v3 has no button, so it cannot shoot or play Puck Duel. ' : '';
+      help.replaceChildren(`${v3Note}${CARE} `, more);
     }
   };
   for (const b of choices) {
     b.addEventListener('click', () => {
-      saveControls(b.dataset.controls === 'fingers' ? 'fingers' : 'slidestick');
+      const id = b.dataset.controls!;
+      saveControls(id === 'fingers' ? 'fingers' : 'slidestick');
+      if (id !== 'fingers') saveGameProfile(PROFILES[id]!);
       showControls();
     });
   }
@@ -68,7 +75,9 @@ export function mountTitle(root: HTMLElement): () => void {
     b.addEventListener('click', () => {
       const go = b.dataset.go!;
       if (go !== 'setup' && loadControls(kind) === 'fingers') location.hash = `#${go}`;
-      else if (go === 'setup' || (go === 'play' && !isSetupDone(kind))) openSetup('#play');
+      // Each piece has its own measurement, so a newly chosen one needs setup too.
+      else if (go === 'setup' || (go === 'play' && (!isSetupDone(kind)
+        || (kind === 'touch' && !loadScale(kind, loadGameProfile()).calibrated)))) openSetup('#play');
       // The duel has its own controls on a keyboard, but touch needs a calibrated screen.
       else if (go === 'duel' && kind === 'touch' && !loadScale(kind, v4).calibrated) openSetup('#duel');
       else location.hash = `#${go}`;

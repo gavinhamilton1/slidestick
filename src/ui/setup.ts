@@ -1,5 +1,7 @@
 import { CONFIG } from '../config';
-import { Calibrator, PieceTracker, PROFILES, v4, type TouchPoint } from '../piece';
+import {
+  Calibrator, PieceTracker, PROFILES, v4, type Mismatch, type PieceProfile, type TouchPoint,
+} from '../piece';
 import { CARE, SAFETY_PAGE } from './care';
 import { createInput, inputKind, loadScale, saveScale } from './input';
 import { drawSurface } from './labDraw';
@@ -52,6 +54,7 @@ export function mountSetup(root: HTMLElement): () => void {
   let touches: TouchPoint[] = [];
   let calibrator: Calibrator | null = null;
   let prompt: string | null = null;
+  let shown: Mismatch | undefined;
   let start: { x: number; y: number } | null = null;
   let turned = 0;
   let lastHeading = 0;
@@ -86,21 +89,48 @@ export function mountSetup(root: HTMLElement): () => void {
     return b;
   }
 
+  function choose(p: PieceProfile): void {
+    withFingers = false;
+    saveControls('slidestick');
+    profile = p;
+    saveGameProfile(p);
+    tracker.setProfile(p);
+    scale = loadScale(kind, p).pxPerMm;
+    tracker.setPxPerMm(scale);
+  }
+
+  /** Say what the screen saw, and what to do about it. */
+  function explain(m: Mismatch): void {
+    const note = body.querySelector<HTMLElement>('[data-why]')!;
+    const p = document.createElement('p');
+    const fit = m.errorMm === null ? '' : `, and the closest fit was ${m.errorMm.toFixed(1)} mm out`;
+    const seen = document.createElement('p');
+    seen.textContent = `The screen saw ${m.touches} touches${fit}.`;
+    note.replaceChildren(p, seen);
+    const other = m.looksLike;
+    if (other && nextScreen === '#duel' && other.id !== 'v4') {
+      p.textContent = `This looks like a ${other.id}. Puck Duel needs a v4, because it has the button.`;
+    } else if (other) {
+      p.textContent = `This looks like a ${other.id}, and you chose ${profile.id}.`;
+      note.append(button(`Use ${other.id}`, () => { choose(other); showStep(); }));
+    } else if (m.centreMissing) {
+      p.textContent = 'The outer pads fit but the centre pad is not touching. Check that it moves freely, and keep your other fingers off the glass.';
+    } else {
+      p.textContent = 'Keep your other fingers and your palm off the glass, and check that every pad is clean and touching.';
+    }
+  }
+
   function showStep(): void {
     const step = steps[index]!;
+    shown = undefined;
     calibrator = null;
     prompt = null;
     if (step === 'piece') {
-      body.innerHTML = '<h2>Which Slidestick do you have?</h2><p>v3 has no button, so it can fly but cannot shoot.</p>';
+      body.innerHTML = '<h2>Which Slidestick do you have?</h2><p>v3 has no button, so it can fly in Rocket Blaster but cannot shoot, and it cannot play Puck Duel.</p>';
       for (const p of Object.values(PROFILES)) {
+        if (nextScreen === '#duel' && p.id !== 'v4') continue;
         body.append(button(p.id === 'v4' ? 'v4, with a button' : 'v3, no button', () => {
-          withFingers = false;
-          saveControls('slidestick');
-          profile = p;
-          saveGameProfile(p);
-          tracker.setProfile(p);
-          scale = loadScale(kind, p).pxPerMm;
-          tracker.setPxPerMm(scale);
+          choose(p);
           next();
         }, p === profile));
       }
@@ -125,7 +155,8 @@ export function mountSetup(root: HTMLElement): () => void {
         else next();
       }));
     } else if (step === 'calibrate') {
-      body.innerHTML = '<h2>Measure the screen</h2><p>Place the Slidestick on the left and hold it still for a second.</p>';
+      body.innerHTML = `<h2>Measure the screen</h2><p>Place your ${profile.id} Slidestick on the left and hold it still for a second.</p>
+        <div data-why role="status"></div>`;
       calibrator = new Calibrator(profile, CONFIG.piece.calibration);
       prompt = 'Hold the Slidestick still here';
       if (loadScale(kind, profile).calibrated) body.append(button('Keep the current setting', next, false));
@@ -170,7 +201,8 @@ export function mountSetup(root: HTMLElement): () => void {
       const status = calibrator.update(now, touches);
       if (status.phase === 'holding') progress = status.progress;
       else if (status.phase === 'waiting' && status.message !== 'place') {
-        prompt = 'That did not match the Slidestick. Try again';
+        prompt = `That did not match a ${profile.id} Slidestick`;
+        if (status.mismatch && status.mismatch !== shown) { shown = status.mismatch; explain(shown); }
       } else if (status.phase === 'done') {
         saveScale(kind, profile, status.pxPerMm);
         scale = status.pxPerMm;

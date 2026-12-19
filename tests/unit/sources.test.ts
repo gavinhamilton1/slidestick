@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import {
   accuracy, Calibrator, parseTrace, PieceSimulator, PieceTracker, PROFILES, replayTrace,
-  suggestLiftGap, TracePlayer, TraceRecorder, v3, v4, type PieceProfile, type Trial,
+  explainMismatch, suggestLiftGap, TracePlayer, TraceRecorder, v3, v4, type PieceProfile, type Trial,
 } from '../../src/piece';
 import { DEG, seeded } from './helpers';
 
@@ -81,6 +81,23 @@ describe('calibration', () => {
       });
     }
   }
+
+  const explain = (real: PieceProfile, pads: string[], chosen: PieceProfile, extra: [number, number][] = []) => {
+    const at = [...real.pads.filter((p) => pads.includes(p.id)), ...extra.map(([x, y]) => ({ x, y }))];
+    return explainMismatch(at.map((p, id) => ({ id, x: 300 + p.x * 5, y: 300 + p.y * 5 })), chosen, calCfg);
+  };
+
+  it('says when the other piece is on the screen', () => {
+    expect(explain(v3, ['TAIL', 'LEFT', 'RIGHT', 'LIFT'], v4)).toMatchObject({ touches: 4, centreMissing: false });
+    expect(explain(v3, ['TAIL', 'LEFT', 'RIGHT', 'LIFT'], v4).looksLike?.id).toBe('v3');
+  });
+
+  it('says when the centre pad is missing and something else is touching', () => {
+    for (const real of [v3, v4]) {
+      const m = explain(real, ['TAIL', 'LEFT', 'RIGHT'], real, [[-35, 10]]);
+      expect(m).toMatchObject({ looksLike: null, centreMissing: true });
+    }
+  });
 
   it('rejects four fingers and restarts if the piece moves', () => {
     const cal = new Calibrator(v4, calCfg);

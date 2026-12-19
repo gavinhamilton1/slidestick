@@ -41,7 +41,7 @@ test.describe('touch', () => {
   test.use({ hasTouch: true });
   test('the scratch warning comes before a Slidestick is used', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'It can scratch your screen' })).toBeVisible();
+    await expect(page.getByText('It can scratch your screen')).toBeVisible();
     await page.getByRole('link', { name: 'Play now' }).click();
     await expect(page.getByText('A Slidestick can scratch your screen')).toBeVisible();
     await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();

@@ -122,6 +122,9 @@ export interface CalibrationConfig extends SolverConfig {
   stillPx: number;
   minPxPerMm: number;
   maxPxPerMm: number;
+  otherPieceMarginMm: number;
+  outerPadsMaxRmsMm: number;
+  centreReachMm: number;
 }
 
 export interface SimulatorConfig {

@@ -1,10 +1,49 @@
-import { matchTouches } from './solver';
+import { PROFILES } from './profiles';
+import { matchTouches, padPosition } from './solver';
 import type { CalibrationConfig, PieceProfile, TouchPoint } from './types';
 
 export type CalibrationStatus =
-  | { phase: 'waiting'; message: 'place' | 'poor-fit' | 'ambiguous' }
+  | { phase: 'waiting'; message: 'place' | 'poor-fit' | 'ambiguous'; mismatch?: Mismatch }
   | { phase: 'holding'; progress: number }
   | { phase: 'done'; pxPerMm: number; errorMm: number };
+
+/** What a rejected set of touches looked like, so the player can be told. */
+export interface Mismatch {
+  touches: number;
+  /** Error against the chosen piece, or null if nothing came close. */
+  errorMm: number | null;
+  /** Another piece that fits clearly better. */
+  looksLike: PieceProfile | null;
+  /** The outer pads fit, with nothing touching at the centre. */
+  centreMissing: boolean;
+}
+
+/** Explain a failed match. It never changes what is accepted. */
+export function explainMismatch(
+  touches: readonly TouchPoint[], profile: PieceProfile, cfg: CalibrationConfig,
+): Mismatch {
+  const options = { scaleRange: { min: cfg.minPxPerMm, max: cfg.maxPxPerMm } };
+  const errorMm = matchTouches(touches, profile, cfg, options).best?.fit.rms ?? null;
+
+  let looksLike: PieceProfile | null = null;
+  for (const other of Object.values(PROFILES)) {
+    if (other.id === profile.id) continue;
+    const m = matchTouches(touches, other, cfg, options);
+    if (m.accepted && m.best!.fit.rms + cfg.otherPieceMarginMm < (errorMm ?? Infinity)) looksLike = other;
+  }
+
+  const outer = { ...profile, symmetryDeg: 120, pads: profile.pads.filter((p) => p.kind === 'rigid') };
+  const ring = matchTouches(touches, outer, cfg, options);
+  let centreMissing = false;
+  if (!looksLike && ring.best && ring.best.fit.rms < cfg.outerPadsMaxRmsMm) {
+    const { fit } = ring.best;
+    const centre = padPosition({ x: 0, y: 0 }, fit);
+    centreMissing = touches.every(
+      (t) => Math.hypot(t.x - centre.x, t.y - centre.y) > cfg.centreReachMm * fit.scale,
+    );
+  }
+  return { touches: touches.length, errorMm, looksLike, centreMissing };
+}
 
 /**
  * Finds the screen's px per mm from a piece held still. Positions are averaged
@@ -68,6 +107,7 @@ export class Calibrator {
       this.ids = ''; // start again
       this.status = {
         phase: 'waiting', message: match.reason === 'ambiguous' ? 'ambiguous' : 'poor-fit',
+        mismatch: explainMismatch(mean, this.profile, this.cfg),
       };
     }
     return this.status;
