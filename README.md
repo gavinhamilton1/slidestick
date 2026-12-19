@@ -8,7 +8,9 @@ This repo has the 3D model, the code that tracks the piece and two games for it:
 
 ## Try the games
 
-You will need Node 22 or later.
+**[Play them in your browser](https://gavinhamilton1.github.io/slidestick/)**, on a computer or a tablet, with nothing to install.
+
+To run them from the code you will need Node 22 or later.
 
 ```bash
 git clone https://github.com/gavinhamilton1/slidestick.git
@@ -61,6 +63,10 @@ On a tablet, choose **Fingers** on the title screen and hold your hand on the gl
 
 If you run out of twist, lift one steering finger at a time and put it back down where it is comfortable. There is nothing to calibrate, but the iPad gesture setting below still applies, and two people playing Puck Duel need a screen that can track eight touches at once. I haven't tried this with real hands on a tablet yet, so let me know how you get on.
 
+### Run it without a server
+
+The games are a single static page with no backend. Run `npm run build` and you get `dist/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files. Every push to `main` that passes the unit tests is published to the address above.
+
 ## Print a Slidestick
 
 The model is in [Slidestick.scad](Slidestick.scad) (the OpenSCAD source) and [Slidestick.stl](Slidestick.stl), which has both parts laid out ready to print.
@@ -91,7 +97,7 @@ The piece has no capacitance of its own and simply carries the touch of your han
 
 I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidesticks needs a screen that can track ten touches at once.
 
-1. Put the tablet on the same network as your computer, run `npm run dev` and open the `Network` address it prints. If it doesn't load, check that your firewall allows Node.
+1. Open [the games](https://gavinhamilton1.github.io/slidestick/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
 3. Open **Touch Lab**, choose your Slidestick, tap **Calibrate** and hold it still for one second.
 
@@ -136,7 +142,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 |---|---|
 | `npm test` | Unit tests, including bots that play both games |
 | `npm run test:smoke` | Browser tests, using your installed Chrome |
-| `npm run build` | Type check and production build |
+| `npm run build` | Type check, then build everything into `dist/index.html` |
 
 | Folder | Contents |
 |---|---|
