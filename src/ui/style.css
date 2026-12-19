@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.4 system-ui, sans-serif;
+  color: #dfe6f7;
+  background: #070b16;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+h1, h2, p, dl, ol { margin: 0; }
+canvas { display: block; }
+
+button, .button, select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #35436b;
+  border-radius: 8px;
+  background: #16203a;
+  touch-action: manipulation;
+}
+button:active, .button:active { background: #24335c; }
+button:disabled { opacity: 0.4; }
+button.primary { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+:focus-visible, .button:focus-within { outline: 2px solid #8fb8ff; outline-offset: 2px; }
+
+.title {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.title h1 { font-size: 48px; letter-spacing: -0.02em; }
+.title nav { display: flex; gap: 12px; }
+.title button { min-width: 160px; min-height: 56px; font-size: 18px; }
+.title p { color: #97a3c0; }
+
+.lab { display: flex; height: 100%; }
+.surface { flex: 1; min-width: 0; height: 100%; cursor: crosshair; }
+.panel {
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px max(12px, env(safe-area-inset-right)) 24px 12px;
+  background: #0e1527;
+  border-left: 1px solid #26314f;
+  overflow-y: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.panel > * { flex: none; }
+.panel header { display: flex; align-items: center; gap: 12px; }
+.panel h1 { font-size: 20px; }
+.panel h2 { font-size: 15px; }
+.panel section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #26314f;
+}
+.panel section p, .hint { color: #a9b4cf; font-size: 13px; }
+.panel label { display: block; }
+.panel select, .panel input[type='range'] { width: 100%; min-height: 44px; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+.panel .button { display: grid; place-items: center; position: relative; cursor: pointer; }
+.button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.status { font-size: 24px; font-weight: 700; color: #8a94ad; }
+.status[data-status='TRACKING'] { color: #7ee0a1; }
+.status[data-status='RELEASED'] { color: #ffd166; }
+.status[data-status='LIFTED'] { color: #c792ff; }
+dl { display: grid; grid-template-columns: 90px 1fr; gap: 2px 8px; font-variant-numeric: tabular-nums; }
+dt { color: #a9b4cf; }
+dd { margin: 0; }
+.timeline { width: 100%; height: 100px; }
+.losses { list-style: none; padding: 0; font-size: 13px; display: grid; gap: 8px; }
+
+.step { display: flex; flex-direction: column; gap: 12px; }
+.skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.skills li { padding: 12px; border: 1px solid #35436b; border-radius: 8px; }
+.skills li.done { border-color: #7ee0a1; color: #7ee0a1; }
+.skills li.done::after { content: ' ✓'; }
+
+.play { position: relative; height: 100%; }
+.play .surface { width: 100%; cursor: default; }
+.play[data-phase='playing'] .surface, .play[data-phase='countdown'] .surface { cursor: none; }
+/* Only the buttons take touches, so the piece can be put down anywhere else. */
+.menu {
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.menu.left { right: auto; left: 5%; }
+.menu[hidden] { display: none; }
+.menu h1 { font-size: 34px; line-height: 1.1; }
+.menu p { font-size: 18px; font-variant-numeric: tabular-nums; }
+.menu button { pointer-events: auto; min-height: 52px; background: #16203a; }
+.menu button.primary { background: #2f6fed; }
+.notice {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: #ffd166;
+}

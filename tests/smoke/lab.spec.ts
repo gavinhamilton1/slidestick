@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const status = (page: Page) => page.locator('[data-id="status"]');
+const readout = (page: Page, name: string) =>
+  page.locator(`[data-id="readout"] dt:text-is("${name}") + dd`);
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (e) => { throw e; });
+});
+
+test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
+  await page.goto('/?sim=1');
+  await page.getByRole('button', { name: 'Touch Lab' }).click();
+  await page.locator('[data-id="profile"]').selectOption('v4');
+  await expect(status(page)).toHaveText('TRACKING');
+
+  await page.mouse.move(400, 300);
+  await expect(readout(page, 'Position')).toHaveText('80.0, 60.0 mm');
+  await page.mouse.wheel(0, 360); // 90 degrees
+  await expect(readout(page, 'Heading')).toHaveText(/^(89|90|91)\./);
+
+  await page.mouse.down();
+  await expect(readout(page, 'Trigger')).toHaveText('DOWN, 1 presses');
+  await page.mouse.up();
+  await expect(readout(page, 'Trigger')).toHaveText('up, 1 presses');
+
+  await page.keyboard.press('r');
+  await expect(status(page)).toHaveText('RELEASED');
+  await page.keyboard.press('r');
+  await expect(status(page)).toHaveText('TRACKING');
+  await page.keyboard.press('l');
+  await expect(status(page)).toHaveText('LIFTED');
+  await page.keyboard.press('l');
+  await expect(status(page)).toHaveText('TRACKING');
+  await expect(page.locator('[data-id="losses"] li').first()).toContainText('LIFTED gap 25.0 ms');
+});
+
+test('calibration corrects a wrong scale', async ({ page }) => {
+  await page.goto('/?sim=1&simScale=7#lab');
+  await page.locator('[data-id="profile"]').selectOption('v4');
+  await expect(status(page)).toHaveText('ABSENT');
+  await page.getByRole('button', { name: 'Calibrate' }).click();
+  await expect(page.locator('[data-id="scale"]')).toHaveText('7.000 px per mm, calibrated');
+  await expect(status(page)).toHaveText('TRACKING');
+  await page.reload();
+  await expect(page.locator('[data-id="scale"]')).toContainText('7.000');
+});
+
+test('labelled test, export, and replay', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?sim=1#lab');
+  await page.locator('[data-id="profile"]').selectOption('v4');
+  await page.getByRole('button', { name: 'Start test' }).click();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(800);
+    await page.keyboard.press(i < 10 ? 'r' : 'l');
+    await page.waitForTimeout(100);
+    await page.keyboard.press(i < 10 ? 'r' : 'l');
+  }
+  await expect(page.locator('[data-id="result"]'))
+    .toContainText('Accuracy 100% at 12 ms: releases 10 of 10, lifts 10 of 10');
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON' }).click();
+  const path = await (await download).path();
+  const trace = JSON.parse(readFileSync(path, 'utf8'));
+  expect(trace.marks).toHaveLength(20);
+  if (process.env.SAVE_TRACE) writeFileSync(process.env.SAVE_TRACE, JSON.stringify(trace));
+
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(page.getByRole('button', { name: 'Stop replay' })).toBeVisible();
+  await expect(status(page)).toHaveText('RELEASED');
+});
+
+test.describe('real touch events', () => {
+  test.use({ hasTouch: true });
+
+  test('the DOM source tracks pads, fires, and tells a lift from a release', async ({ page }) => {
+    await page.goto('/#lab');
+    await page.locator('[data-id="profile"]').selectOption('v4');
+    const scale = Number((await page.locator('[data-id="scale"]').textContent())!.split(' ')[0]);
+    // Dispatched in the page, because the debug protocol cannot report several
+    // pads in one event. `down` lists the pads still on the glass afterwards.
+    const send = (type: string, down: string[], x = 400) =>
+      page.evaluate(({ type, down, x, scale }) => {
+        const pads: Record<string, [number, number]> = {
+          TAIL: [-13, 0], LEFT: [4.4, -13.1], RIGHT: [4.4, 13.1], LIFT: [0, 0], FIRE: [17.2, 0],
+        };
+        const target = document.querySelector('.surface')!;
+        const w = window as unknown as { pads?: string[] };
+        const before = w.pads ?? [];
+        w.pads = down;
+        const touch = (p: string) => new Touch({
+          identifier: Object.keys(pads).indexOf(p), target,
+          clientX: x + pads[p]![0] * scale, clientY: 400 + pads[p]![1] * scale,
+        });
+        const active = down.map(touch);
+        const changed = type === 'touchmove' ? down
+          : type === 'touchstart' ? down.filter((p) => !before.includes(p))
+            : before.filter((p) => !down.includes(p));
+        const event = new TouchEvent(type, {
+          cancelable: true, bubbles: true, touches: active, targetTouches: active,
+          changedTouches: changed.map(touch),
+        });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      }, { type, down, x, scale });
+    const rest = ['TAIL', 'LEFT', 'RIGHT', 'LIFT'];
+
+    expect(await send('touchstart', rest)).toBe(true); // preventDefault was called
+    await expect(status(page)).toHaveText('TRACKING');
+    await send('touchmove', rest, 450);
+    await expect(readout(page, 'Position')).toContainText((450 / scale).toFixed(1));
+    await send('touchstart', [...rest, 'FIRE'], 450);
+    await expect(readout(page, 'Trigger')).toHaveText('DOWN, 1 presses');
+    await send('touchend', rest, 450);
+    await expect(readout(page, 'Trigger')).toHaveText('up, 1 presses');
+
+    await send('touchend', []);
+    await expect(status(page)).toHaveText('RELEASED');
+    await send('touchstart', rest);
+    await expect(status(page)).toHaveText('TRACKING');
+    await send('touchend', ['LIFT']);
+    await expect(status(page)).toHaveText('LIFTED'); // LIFT held past 120 ms
+    await send('touchend', []);
+    await send('touchstart', rest);
+    await expect(status(page)).toHaveText('TRACKING');
+    await send('touchcancel', []);
+    await expect(page.locator('[data-id="losses"] li').first()).toContainText('cancelled by the system');
+  });
+});

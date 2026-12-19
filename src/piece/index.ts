@@ -1,0 +1,15 @@
+/** Public API of the piece tracker. Import from here, not from the files. */
+export type {
+  CalibrationConfig, FrameSource, PadDef, PadId, PieceEvent, PieceProfile, PieceState, PieceStatus,
+  Pose, SimulatorConfig, SolverConfig, TouchFrame, TouchPoint, TrackerConfig,
+} from './types';
+export { PROFILES, v3, v4 } from './profiles';
+export { padPosition } from './solver';
+export { hasTouchSupport, TouchSource } from './touchSource';
+export { bindSimulatorInput, PieceSimulator, type SimulatorMode } from './simulator';
+export { PieceTracker, type LossReport, type TrackerDebug } from './tracker';
+export { Calibrator, type CalibrationStatus } from './calibration';
+export {
+  parseTrace, replayTrace, TracePlayer, TraceRecorder, type Trace, type TrialKind,
+} from './recorder';
+export { accuracy, isCorrect, suggestLiftGap, type Trial } from './liftGap';
