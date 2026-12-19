@@ -12,7 +12,7 @@ export interface PadDef {
 export interface PieceProfile {
   id: string;
   pads: PadDef[];
-  symmetryDeg: number; // v3: 120, v4: 360
+  symmetryDeg: number; // 360 when only one way round fits, as with the Slidestick
 }
 
 export type PieceStatus = 'ABSENT' | 'TRACKING' | 'RELEASED' | 'LIFTED';
@@ -122,7 +122,6 @@ export interface CalibrationConfig extends SolverConfig {
   stillPx: number;
   minPxPerMm: number;
   maxPxPerMm: number;
-  otherPieceMarginMm: number;
   outerPadsMaxRmsMm: number;
   centreReachMm: number;
   contactScaleWeightMm: number;

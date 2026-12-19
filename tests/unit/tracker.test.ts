@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { v3, v4 } from '../../src/piece';
+import { slidestick } from '../../src/piece';
 import { gaussian } from '../../src/piece/simulator';
 import { wrapAngle } from '../../src/piece/solver';
-import { DEG, Rig, SCALE, seeded, V4_REST } from './helpers';
+import { DEG, REST, Rig, roundPiece, SCALE, seeded } from './helpers';
 
-const held = () => new Rig(v4).down(...V4_REST).wait(200);
+const held = () => new Rig(slidestick).down(...REST).wait(200);
 
 describe('acquiring', () => {
   it('needs four pads and reports the pose', () => {
-    const rig = new Rig(v4).down('TAIL', 'LEFT', 'RIGHT');
+    const rig = new Rig(slidestick).down('TAIL', 'LEFT', 'RIGHT');
     rig.wait(200);
     expect(rig.tracker.state.status).toBe('ABSENT');
-    rig.down(...V4_REST).wait(100);
+    rig.down(...REST).wait(100);
     expect(rig.types).toEqual(['acquired']);
     expect(rig.tracker.state.x).toBeCloseTo(100);
     expect(rig.tracker.state.heading).toBeCloseTo(0.4);
@@ -19,7 +19,7 @@ describe('acquiring', () => {
   });
 
   it('waits for three frames of the same touches', () => {
-    const rig = new Rig(v4).down(...V4_REST);
+    const rig = new Rig(slidestick).down(...REST);
     const next = () => { rig.t += 16; rig.send('move'); };
     next();
     expect(rig.types).toEqual([]);
@@ -32,9 +32,9 @@ describe('acquiring', () => {
       const random = seeded(fire ? 31 : 32);
       let wrong = 0, slowest = 0;
       for (let i = 0; i < 1000; i++) {
-        const rig = new Rig(v4, () => gaussian(random));
+        const rig = new Rig(slidestick, () => gaussian(random));
         rig.pose = { x: random() * 250, y: random() * 180, heading: (random() * 2 - 1) * Math.PI };
-        rig.down(...V4_REST, ...(fire ? ['FIRE' as const] : []));
+        rig.down(...REST, ...(fire ? ['FIRE' as const] : []));
         let frames = 1;
         for (; rig.types.length === 0 && frames < 60; frames++) {
           rig.t += 1000 / 60;
@@ -42,7 +42,7 @@ describe('acquiring', () => {
         }
         slowest = Math.max(slowest, frames);
         const { touchIds } = rig.tracker.debug;
-        if (V4_REST.some((pad, n) => touchIds.get(pad) !== n + 1)) wrong++;
+        if (REST.some((pad, n) => touchIds.get(pad) !== n + 1)) wrong++;
       }
       console.log(`trigger ${fire ? 'down' : 'up'}: slowest match took ${slowest} frames`);
       expect(wrong).toBe(0);
@@ -51,7 +51,7 @@ describe('acquiring', () => {
   });
 
   it('does not accept four fingers', () => {
-    const rig = new Rig(v4);
+    const rig = new Rig(slidestick);
     const square = [[0, 0], [23, 0], [0, 23], [23, 23]]
       .map(([x, y], id) => ({ id, x: x! * SCALE, y: y! * SCALE }));
     rig.send('start', [0, 1, 2, 3], square).wait(500);
@@ -59,18 +59,18 @@ describe('acquiring', () => {
   });
 
   it('does not mistake FIRE for a pad that has not arrived', () => {
-    for (const missing of V4_REST) {
-      const part = new Rig(v4).down(...V4_REST.filter((p) => p !== missing), 'FIRE').wait(300);
+    for (const missing of REST) {
+      const part = new Rig(slidestick).down(...REST.filter((p) => p !== missing), 'FIRE').wait(300);
       expect(part.types).toEqual([]);
     }
-    const rig = new Rig(v4).down('TAIL', 'LEFT', 'RIGHT', 'FIRE').wait(20);
-    rig.down(...V4_REST, 'FIRE').wait(100);
+    const rig = new Rig(slidestick).down('TAIL', 'LEFT', 'RIGHT', 'FIRE').wait(20);
+    rig.down(...REST, 'FIRE').wait(100);
     expect(rig.types).toEqual(['acquired', 'triggerDown']);
   });
 
   it('ignores stray fingers', () => {
-    const rig = new Rig(v4);
-    rig.down(...V4_REST).wait(100);
+    const rig = new Rig(slidestick);
+    rig.down(...REST).wait(100);
     rig.send('start', [99], [{ id: 99, x: 10, y: 10 }]);
     expect(rig.types).toEqual(['acquired']);
     expect(rig.tracker.debug.touchIds.size).toBe(4);
@@ -124,7 +124,7 @@ describe('release and lift', () => {
   });
 
   it('a rigid pad returning before the decision resumes tracking', () => {
-    const rig = held().down('LIFT').wait(60).down('LIFT', 'LEFT').wait(16).down(...V4_REST).wait(500);
+    const rig = held().down('LIFT').wait(60).down('LIFT', 'LEFT').wait(16).down(...REST).wait(500);
     expect(rig.types).toEqual(['acquired']);
     expect(rig.tracker.state.status).toBe('TRACKING');
   });
@@ -135,7 +135,7 @@ describe('release and lift', () => {
       lose(rig);
       rig.wait(400);
       rig.pose = { x: 30, y: 40, heading: -2 };
-      rig.down(...V4_REST).wait(100);
+      rig.down(...REST).wait(100);
       expect(rig.types.at(-1)).toBe('acquired');
       expect(rig.tracker.state.x).toBeCloseTo(30);
       expect(rig.tracker.state.heading).toBeCloseTo(-2);
@@ -148,8 +148,8 @@ describe('release and lift', () => {
     expect(rig.tracker.state.status).toBe('RELEASED');
   });
 
-  it('v3 keeps its heading across a re-grip', () => {
-    const rig = new Rig(v3);
+  it('a symmetric piece keeps its heading across a re-grip', () => {
+    const rig = new Rig(roundPiece);
     rig.pose.heading = 0.2;
     rig.down('TAIL', 'LEFT', 'RIGHT', 'LIFT').wait(100);
     for (let i = 0; i < 100; i++) {
@@ -169,7 +169,7 @@ describe('dropouts', () => {
     rig.t += 16;
     rig.send('move').wait(300);
     expect(rig.tracker.state.x).toBeCloseTo(106, 0);
-    rig.down(...V4_REST);
+    rig.down(...REST);
     expect(rig.tracker.debug.touchIds.size).toBe(4);
     expect(rig.types).toEqual(['acquired']);
   });
@@ -186,7 +186,7 @@ describe('dropouts', () => {
     const rig = held().down('TAIL', 'RIGHT', 'LIFT');
     rig.pose.x += 10; // further than the 4 mm matching radius in one event
     rig.t += 16;
-    rig.down(...V4_REST);
+    rig.down(...REST);
     expect(rig.tracker.debug.touchIds.has('LEFT')).toBe(true);
   });
 
@@ -211,14 +211,14 @@ describe('dropouts', () => {
 
   it('never switches a good match because of 1 mm noise', () => {
     const random = seeded(77);
-    const rig = new Rig(v4, () => gaussian(random));
-    rig.down(...V4_REST);
+    const rig = new Rig(slidestick, () => gaussian(random));
+    rig.down(...REST);
     for (let i = 0; i < 60 * 120; i++) {
       rig.t += 1000 / 60;
       rig.send('move');
     }
     expect(rig.types).toEqual(['acquired']);
-    expect(V4_REST.map((p) => rig.tracker.debug.touchIds.get(p))).toEqual([1, 2, 3, 4]);
+    expect(REST.map((p) => rig.tracker.debug.touchIds.get(p))).toEqual([1, 2, 3, 4]);
   });
 
   it('drops a match that stays wrong for 150 ms, then acquires again', () => {
@@ -239,24 +239,24 @@ describe('trigger', () => {
   it('sends one down and one up per press without moving the pose', () => {
     const rig = held();
     const before = { ...rig.tracker.debug.rawPose };
-    rig.down(...V4_REST, 'FIRE');
+    rig.down(...REST, 'FIRE');
     expect(rig.types.at(-1)).toBe('triggerDown');
     expect(rig.tracker.debug.rawPose).toEqual(before);
-    rig.wait(100).down(...V4_REST);
+    rig.wait(100).down(...REST);
     expect(rig.types).toEqual(['acquired', 'triggerDown', 'triggerUp']);
     expect(rig.tracker.debug.rawPose).toEqual(before);
   });
 
   it('ignores contact bounce within 60 ms', () => {
-    const rig = held().down(...V4_REST, 'FIRE').wait(5).down(...V4_REST).wait(59)
-      .down(...V4_REST, 'FIRE').wait(100).down(...V4_REST);
+    const rig = held().down(...REST, 'FIRE').wait(5).down(...REST).wait(59)
+      .down(...REST, 'FIRE').wait(100).down(...REST);
     expect(rig.types).toEqual(['acquired', 'triggerDown', 'triggerUp']);
-    rig.wait(60).down(...V4_REST, 'FIRE');
+    rig.wait(60).down(...REST, 'FIRE');
     expect(rig.types.at(-1)).toBe('triggerDown');
   });
 
   it('sends triggerUp before a release, lift or cancel', () => {
-    const pressed = () => held().down(...V4_REST, 'FIRE').wait(50);
+    const pressed = () => held().down(...REST, 'FIRE').wait(50);
     expect(pressed().down().types.slice(1)).toEqual(['triggerDown', 'triggerUp', 'released']);
     expect(pressed().down('LIFT').wait(30).down().types.slice(1))
       .toEqual(['triggerDown', 'triggerUp', 'lifted']);
@@ -292,9 +292,9 @@ describe('filtering', () => {
     let worstOverall = 0, rawSq = 0, n = 0, outside = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const random = seeded(seed);
-      const rig = new Rig(v4, () => gaussian(random));
+      const rig = new Rig(slidestick, () => gaussian(random));
       // The first sample can itself be rejected as too noisy, so keep trying.
-      rig.down(...V4_REST);
+      rig.down(...REST);
       for (let i = 0; i < 60 * 12; i++) {
         rig.t += 1000 / 60;
         rig.send('move');
@@ -327,10 +327,10 @@ describe('filtering', () => {
       const random = seeded(5);
       const slide = (t: number) => 100 + 50 * Math.sin((2 * Math.PI * 0.6 * t) / 1000);
       const twist = (t: number) => 80 * DEG * Math.sin((2 * Math.PI * 0.6 * t) / 1000);
-      const rig = new Rig(v4, noisy ? () => gaussian(random) : undefined);
+      const rig = new Rig(slidestick, noisy ? () => gaussian(random) : undefined);
       rig.t = 0;
       rig.pose = { x: 100, y: 80, heading: 0 };
-      rig.down(...V4_REST);
+      rig.down(...REST);
       const xs: { t: number; v: number }[] = [], hs: { t: number; v: number }[] = [];
       for (let i = 1; i < 600; i++) {
         rig.t = (i * 1000) / 60;

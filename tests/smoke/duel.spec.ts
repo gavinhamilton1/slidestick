@@ -89,7 +89,7 @@ test('alone against the computer, letting go for long enough pauses the match', 
 test.describe('touch', () => {
   test.use({ hasTouch: true });
   test('two Slidesticks are tracked at once, with ten touches down', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('rocket-blaster.scale.touch.v4', '5'));
+    await page.addInitScript(() => localStorage.setItem('rocket-blaster.scale.touch.slidestick', '5'));
     await page.goto('/play/?debug=1#duel');
     await page.getByRole('button', { name: 'Start' }).click();
     await phase(page, 'waiting');

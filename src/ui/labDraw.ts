@@ -26,14 +26,10 @@ export function prepareCanvas(
   return { ctx, w, h };
 }
 
-/** Outline the body, in mm. v4 has a narrow, rounded nose. The v3 prototype is round. */
-function traceBody(ctx: CanvasRenderingContext2D, profile: PieceProfile): void {
+/** Outline the body, in mm: round, with a narrow, rounded nose. */
+function traceBody(ctx: CanvasRenderingContext2D): void {
   const r = CONFIG.body.widthMm / 2;
   ctx.beginPath();
-  if (profile.symmetryDeg < 360) {
-    ctx.arc(0, 0, r, 0, TAU);
-    return;
-  }
   const nr = CONFIG.body.noseRadiusMm;
   const nx = CONFIG.body.lengthMm - r - nr; // centre of the rounded nose
   const a = Math.acos((r - nr) / nx); // where the straight sides touch both circles
@@ -80,7 +76,7 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
     ctx.translate(cx, cy);
     ctx.rotate(state.heading);
     ctx.scale(s, s);
-    traceBody(ctx, profile);
+    traceBody(ctx);
     ctx.restore(); // before stroking, so the line keeps its width
     ctx.stroke();
     ctx.setLineDash([]);

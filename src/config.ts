@@ -43,7 +43,6 @@ const calibration: CalibrationConfig = {
   minPxPerMm: 2.5,
   maxPxPerMm: 12,
   // Only used to explain a failed match, never to accept one.
-  otherPieceMarginMm: 0.5,
   outerPadsMaxRmsMm: 1,
   centreReachMm: 5,
   contactScaleWeightMm: 2, // how far the contact view trusts the expected size

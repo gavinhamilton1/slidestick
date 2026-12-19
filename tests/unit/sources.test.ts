@@ -2,14 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import {
-  accuracy, Calibrator, parseTrace, PieceSimulator, PieceTracker, PROFILES, replayTrace,
-  explainMismatch, findContacts, suggestLiftGap, TracePlayer, TraceRecorder, v3, v4, type PieceProfile, type Trial,
+  accuracy, Calibrator, parseTrace, PieceSimulator, PieceTracker, replayTrace,
+  explainMismatch, findContacts, suggestLiftGap, TracePlayer, TraceRecorder, slidestick, type PieceProfile, type Trial,
 } from '../../src/piece';
-import { DEG, seeded } from './helpers';
+import { DEG, roundPiece, seeded } from './helpers';
 
 const { tracker: trackerCfg, simulator: simCfg, calibration: calCfg } = CONFIG.piece;
 
-function simRig(profile: PieceProfile = v4, pxPerMm = 5) {
+function simRig(profile: PieceProfile = slidestick, pxPerMm = 5) {
   const sim = new PieceSimulator(profile, simCfg, pxPerMm, seeded(9));
   const tracker = new PieceTracker(profile, trackerCfg, pxPerMm);
   const types: string[] = [];
@@ -46,8 +46,8 @@ describe('simulator', () => {
     ]);
   });
 
-  it('works with v3, which has no trigger', () => {
-    const { sim, types, run, now } = simRig(v3);
+  it('works with a piece that has no trigger', () => {
+    const { sim, types, run, now } = simRig(roundPiece);
     sim.press(now()); run(50); sim.unpress(now()); run(50);
     sim.toggleLift(now()); run(200);
     expect(types).toEqual(['acquired', 'lifted']);
@@ -65,7 +65,7 @@ describe('simulator', () => {
 });
 
 describe('calibration', () => {
-  for (const profile of [v3, v4]) {
+  for (const profile of [roundPiece, slidestick]) {
     for (const scale of [3.8, 5.2, 6.4, 9]) {
       it(`finds ${scale} px per mm with ${profile.id}`, () => {
         const sim = new PieceSimulator(profile, simCfg, scale);
@@ -87,20 +87,15 @@ describe('calibration', () => {
     return explainMismatch(at.map((p, id) => ({ id, x: 300 + p.x * 5, y: 300 + p.y * 5 })), chosen, calCfg);
   };
 
-  it('says when the other piece is on the screen', () => {
-    expect(explain(v3, ['TAIL', 'LEFT', 'RIGHT', 'LIFT'], v4)).toMatchObject({ touches: 4, centreMissing: false });
-    expect(explain(v3, ['TAIL', 'LEFT', 'RIGHT', 'LIFT'], v4).looksLike?.id).toBe('v3');
-  });
-
   it('says when the centre pad is missing and something else is touching', () => {
-    for (const real of [v3, v4]) {
+    for (const real of [roundPiece, slidestick]) {
       const m = explain(real, ['TAIL', 'LEFT', 'RIGHT'], real, [[-35, 10]]);
-      expect(m).toMatchObject({ looksLike: null, centreMissing: true });
+      expect(m).toMatchObject({ touches: 4, centreMissing: true });
     }
   });
 
   it('shows which pads are missing, on screens of different sizes', () => {
-    for (const real of [v3, v4]) {
+    for (const real of [roundPiece, slidestick]) {
       for (const scale of [4.6, 5.2, 6.4]) {
         for (let turn = 0; turn < 6.2; turn += 0.5) {
           const look = (pads: string[], extra: [number, number][] = []) => {
@@ -125,7 +120,7 @@ describe('calibration', () => {
   });
 
   it('rejects four fingers and restarts if the piece moves', () => {
-    const cal = new Calibrator(v4, calCfg);
+    const cal = new Calibrator(slidestick, calCfg);
     const square = [[0, 0], [300, 0], [0, 300], [300, 300]].map(([x, y], id) => ({ id, x: x!, y: y! }));
     for (let t = 0; t <= 990; t += 16) cal.update(t, square);
     expect(cal.update(1005, square)).toMatchObject({ phase: 'waiting', message: 'poor-fit' });
@@ -173,14 +168,14 @@ describe('recording', () => {
     expect(expected).toEqual(['acquired', 'triggerDown', 'triggerUp', 'released']);
 
     const trace = parseTrace(JSON.stringify(
-      rec.finish({ profile: 'v4', pxPerMm: 5, liftGapMs: 12, device: 'test' }),
+      rec.finish({ profile: 'slidestick', pxPerMm: 5, liftGapMs: 12, device: 'test' }),
     ));
-    const replay = replayTrace(trace, v4, trackerCfg);
+    const replay = replayTrace(trace, slidestick, trackerCfg);
     expect(replay.events.map((e) => e.type)).toEqual(expected);
     expect(replay.losses[0]!.label).toBe('release');
 
     const player = new TracePlayer(trace);
-    const tracker = new PieceTracker(v4, trackerCfg, 5);
+    const tracker = new PieceTracker(slidestick, trackerCfg, 5);
     const live: string[] = [];
     tracker.onEvent((e) => live.push(e.type));
     player.onFrame((f) => tracker.handleFrame(f));
@@ -190,7 +185,7 @@ describe('recording', () => {
   });
 
   it('rejects files that are not traces', () => {
-    for (const bad of ['null', '{}', '{"version":1,"profile":"v4"}']) {
+    for (const bad of ['null', '{}', '{"version":1,"profile":"slidestick"}']) {
       expect(() => parseTrace(bad)).toThrow();
     }
   });
@@ -202,7 +197,7 @@ describe('trace fixtures', () => {
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     it(`${file}: labelled losses are classified at least 95% correctly`, () => {
       const trace = parseTrace(readFileSync(new URL(file, dir), 'utf8'));
-      const { losses } = replayTrace(trace, PROFILES[trace.profile]!, trackerCfg);
+      const { losses } = replayTrace(trace, slidestick, trackerCfg);
       const labelled = losses.filter((l) => l.label !== null);
       expect(labelled.length).toBeGreaterThan(0);
       const correct = labelled.filter((l) => (l.decision === 'LIFTED') === (l.label === 'lift'));

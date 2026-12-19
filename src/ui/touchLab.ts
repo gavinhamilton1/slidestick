@@ -1,18 +1,18 @@
 import { CONFIG } from '../config';
 import {
-  accuracy, Calibrator, isCorrect, parseTrace, PieceTracker, PROFILES, suggestLiftGap, TracePlayer,
-  TraceRecorder, v3, type LossReport, type TouchFrame, type TouchPoint, type Trace,
+  accuracy, Calibrator, isCorrect, parseTrace, PieceTracker, slidestick, suggestLiftGap, TracePlayer,
+  TraceRecorder, type LossReport, type TouchFrame, type TouchPoint, type Trace,
 } from '../piece';
 import { clearScale, createInput, inputKind, loadScale, saveScale } from './input';
 import { drawSurface, PadHistory } from './labDraw';
 import { LabelledTest } from './labTest';
-import { isNonNegative, isString, load, save } from './storage';
+import { isNonNegative, load, save } from './storage';
 
 const LAB = CONFIG.lab;
 
 const CALIBRATION_HELP = {
   place: 'Place the Slidestick and hold it still',
-  'poor-fit': 'Those touches do not match this profile. Try again',
+  'poor-fit': 'Those touches do not match the Slidestick. Try again',
   ambiguous: 'The layout was unclear. Try again',
 };
 
@@ -36,11 +36,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
         <canvas class="timeline" data-id="timeline" aria-label="Pads over the last 3 seconds"></canvas>
 
         <section>
-          <label>Slidestick
-            <select data-id="profile">
-              ${Object.keys(PROFILES).map((id) => `<option>${id}</option>`).join('')}
-            </select>
-          </label>
           <div class="row">
             <button data-id="calibrate">Calibrate</button>
             <button data-id="clearScale">Clear</button>
@@ -85,16 +80,13 @@ export function mountTouchLab(root: HTMLElement): () => void {
     root.querySelector<T>(`[data-id="${id}"]`)!;
   const surface = root.querySelector<HTMLCanvasElement>('.surface')!;
   const timeline = $<HTMLCanvasElement>('timeline');
-  const profileSelect = $<HTMLSelectElement>('profile');
   const gapInput = $<HTMLInputElement>('gap');
   const fileInput = $<HTMLInputElement>('file');
   const setText = (el: HTMLElement, text: string) => {
     if (el.textContent !== text) el.textContent = text;
   };
 
-  // v3 is the only printed piece, so it is the default.
-  const savedProfile = load('profile', isString);
-  let profile = PROFILES[savedProfile ?? ''] ?? v3;
+  const profile = slidestick;
   let scale = loadScale(kind, profile);
   let liftGap = load('liftGapMs', isNonNegative) ?? CONFIG.piece.tracker.liftGapMs;
 
@@ -162,19 +154,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     renderControls();
   }
 
-  function selectProfile(id: string): void {
-    stopReplay();
-    calibrator = null;
-    cancelTest();
-    if (recorder.recording) trace = finishRecording(); // while the old profile still applies
-    profile = PROFILES[id] ?? v3;
-    save('profile', profile.id);
-    tracker.setProfile(profile);
-    history.clear();
-    applyScale();
-    input.simulator?.setProfile(profile, performance.now());
-  }
-
   // ---- recording and replay ----
 
   function finishRecording(): Trace {
@@ -195,15 +174,10 @@ export function mountTouchLab(root: HTMLElement): () => void {
   }
 
   function startReplay(source: Trace): void {
-    const wanted = PROFILES[source.profile];
-    if (!wanted) throw new Error(`Unknown profile ${source.profile}`);
+    if (source.profile !== profile.id) throw new Error(`Unknown profile ${source.profile}`);
     stopReplay();
     cancelTest();
     if (recorder.recording) recorder.finish({ ...source });
-    if (wanted !== profile) {
-      profileSelect.value = wanted.id;
-      selectProfile(wanted.id);
-    }
     calibrator = null;
     trace = source;
     replayEndedAt = null;
@@ -260,7 +234,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
   // ---- panel ----
 
   function renderControls(): void {
-    profileSelect.value = profile.id;
     gapInput.value = String(liftGap);
     setText($('gapValue'), `${liftGap} ms`);
     setText($('calibrate'), calibrator ? 'Cancel' : 'Calibrate');
@@ -317,7 +290,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (kind === 'sim' && type !== 'input') (document.activeElement as HTMLElement | null)?.blur();
   });
   on('back', 'click', () => { location.hash = ''; });
-  on('profile', 'change', () => selectProfile(profileSelect.value));
   on('gap', 'input', () => setLiftGap(Number(gapInput.value)));
   on('calibrate', 'click', () => {
     cancelTest();

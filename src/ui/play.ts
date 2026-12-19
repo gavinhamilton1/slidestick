@@ -5,12 +5,12 @@ import { Flow } from '../game/flow';
 import { level1 } from '../game/level1';
 import { drawGame } from '../game/render';
 import { World } from '../game/world';
-import { FingerTracker, PieceTracker, v4 } from '../piece';
+import { FingerTracker, PieceTracker, slidestick } from '../piece';
 import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { createInput, inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
 import {
-  loadBest, loadControls, loadGameProfile, loadLiftGap, loadSettings, saveBest, settingsButtons,
+  loadBest, loadControls, loadLiftGap, loadSettings, saveBest, settingsButtons,
 } from './settings';
 
 const G = CONFIG.game;
@@ -28,14 +28,14 @@ export function mountPlay(root: HTMLElement): () => void {
   const menu = root.querySelector<HTMLElement>('.menu')!;
   const notice = root.querySelector<HTMLElement>('.notice')!;
 
-  const profile = kind === 'sim' ? v4 : loadGameProfile();
+  const profile = slidestick;
   // With a mouse there is no real size to match, so scale to a tablet's arena.
   const fitted = Math.max(
     canvas.clientWidth / G.simulatorArenaMm.width, canvas.clientHeight / G.simulatorArenaMm.height,
   );
   const input = createInput(kind, canvas, profile, fitted);
   const scale = input.simulator?.pxPerMm ?? loadScale(kind, profile).pxPerMm;
-  const fingers = loadControls(kind) === 'fingers'
+  const fingers = kind === 'touch' && loadControls() === 'fingers'
     ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: 0, keepHeading: true }) : null;
   const tracker = fingers ?? new PieceTracker(profile, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),

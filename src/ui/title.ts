@@ -1,6 +1,6 @@
-import { PROFILES, v4 } from '../piece';
-import { inputKind, loadScale } from './input';
-import { isSetupDone, loadBest, loadControls, loadGameProfile, saveControls, saveGameProfile, settingsButtons } from './settings';
+import { slidestick } from '../piece';
+import { canTouch, hasMouse, inputKind, loadScale } from './input';
+import { isSetupDone, loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
 import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
 import { openSetup } from './setup';
@@ -24,9 +24,9 @@ export function mountTitle(root: HTMLElement): () => void {
         </section>
       </div>
       <nav class="controls" hidden>
-        <button data-controls="v4">Slidestick v4</button>
-        <button data-controls="v3">Slidestick v3</button>
+        <button data-controls="slidestick">Slidestick</button>
         <button data-controls="fingers">Fingers</button>
+        ${hasMouse() ? '<button data-controls="mouse">Mouse</button>' : ''}
       </nav>
       <p data-help></p>
       <nav>
@@ -37,49 +37,38 @@ export function mountTitle(root: HTMLElement): () => void {
     </main>`;
   root.querySelector('[data-settings]')!.append(...settingsButtons());
 
-  // A mouse and keyboard have their own controls, so there is nothing to choose.
-  root.querySelector<HTMLElement>('.controls')!.hidden = kind !== 'touch';
+  // Without a touchscreen there is only the mouse, so there is nothing to choose.
+  root.querySelector<HTMLElement>('.controls')!.hidden = !canTouch();
   const help = root.querySelector<HTMLElement>('[data-help]')!;
-  const apple = /iPad|Macintosh/.test(navigator.userAgent);
-  const choices = [...root.querySelectorAll<HTMLElement>('[data-controls]')];
-  const showControls = () => {
-    const fingers = loadControls(kind) === 'fingers';
-    const now = fingers ? 'fingers' : loadGameProfile().id;
-    for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.controls === now));
-    // Nothing touches the glass with a mouse and keyboard.
-    help.hidden = kind !== 'touch';
-    // Puck Duel needs the button and a piece that can tell front from back.
-    root.querySelector<HTMLButtonElement>('[data-go=duel]')!.disabled = kind === 'touch' && now === 'v3';
-    if (fingers) {
-      help.textContent = FINGER_HELP
-        + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
-    } else {
-      const more = document.createElement('a');
-      more.href = SAFETY_PAGE;
-      more.textContent = 'Safety notes';
-      const v3Note = now === 'v3' ? 'v3 has no button, so it cannot shoot or play Puck Duel. ' : '';
-      help.replaceChildren(`${v3Note}${CARE} `, more);
-    }
-  };
-  for (const b of choices) {
+  const now = kind === 'sim' ? 'mouse' : loadControls();
+  for (const b of root.querySelectorAll<HTMLElement>('[data-controls]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.controls === now));
     b.addEventListener('click', () => {
-      const id = b.dataset.controls!;
-      saveControls(id === 'fingers' ? 'fingers' : 'slidestick');
-      if (id !== 'fingers') saveGameProfile(PROFILES[id]!);
-      showControls();
+      saveControls(b.dataset.controls as Controls);
+      mountTitle(root);
     });
   }
-  showControls();
+  if (now === 'mouse') {
+    help.textContent = 'Play with your mouse and keyboard.'
+      + (canTouch() ? '' : ' To use a Slidestick or your fingers, open this page on a tablet.');
+  } else if (now === 'fingers') {
+    const apple = /iPad|Macintosh/.test(navigator.userAgent);
+    help.textContent = FINGER_HELP
+      + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
+  } else {
+    const more = document.createElement('a');
+    more.href = SAFETY_PAGE;
+    more.textContent = 'Safety notes';
+    help.replaceChildren(`${CARE} `, more);
+  }
 
   for (const b of root.querySelectorAll<HTMLElement>('[data-go]')) {
     b.addEventListener('click', () => {
       const go = b.dataset.go!;
-      if (go !== 'setup' && loadControls(kind) === 'fingers') location.hash = `#${go}`;
-      // Each piece has its own measurement, so a newly chosen one needs setup too.
-      else if (go === 'setup' || (go === 'play' && (!isSetupDone(kind)
-        || (kind === 'touch' && !loadScale(kind, loadGameProfile()).calibrated)))) openSetup('#play');
-      // The duel has its own controls on a keyboard, but touch needs a calibrated screen.
-      else if (go === 'duel' && kind === 'touch' && !loadScale(kind, v4).calibrated) openSetup('#duel');
+      // With a Slidestick the screen has to be measured before the first game.
+      const ready = kind === 'sim' ? isSetupDone(kind) || go === 'duel'
+        : now === 'fingers' || loadScale(kind, slidestick).calibrated;
+      if (go === 'setup' || (go !== 'lab' && !ready)) openSetup(go === 'duel' ? '#duel' : '#play');
       else location.hash = `#${go}`;
     });
   }

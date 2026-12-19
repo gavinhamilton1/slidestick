@@ -7,6 +7,18 @@ import {
 export const SCALE = 5; // px per mm
 export const DEG = Math.PI / 180;
 
+/** A made-up piece with no front, to test that side of the tracker. */
+export const roundPiece: PieceProfile = {
+  id: 'round',
+  symmetryDeg: 120,
+  pads: [
+    ...(['TAIL', 'RIGHT', 'LEFT'] as const).map((id, i) => ({
+      id, x: 13 * Math.cos(i * 120 * DEG), y: 13 * Math.sin(i * 120 * DEG), kind: 'rigid' as const,
+    })),
+    { id: 'LIFT', x: 0, y: 0, kind: 'lift' },
+  ],
+};
+
 /** Repeatable random numbers (mulberry32). */
 export function seeded(seed: number): () => number {
   let a = seed;
@@ -82,4 +94,4 @@ export class Rig {
   }
 }
 
-export const V4_REST: PadId[] = ['TAIL', 'LEFT', 'RIGHT', 'LIFT'];
+export const REST: PadId[] = ['TAIL', 'LEFT', 'RIGHT', 'LIFT'];

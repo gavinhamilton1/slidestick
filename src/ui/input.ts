@@ -3,16 +3,22 @@ import {
   bindSimulatorInput, hasTouchSupport, PieceSimulator, TouchSource, type FrameSource,
   type PieceProfile,
 } from '../piece';
+import { loadControls } from './settings';
 import { isPositive, load, remove, save } from './storage';
 
 export type InputKind = 'touch' | 'sim';
 
-/** `?sim=1` forces the simulator and `?sim=0` forces touch. */
-export function inputKind(): InputKind {
+/** Whether there is a touchscreen. `?sim=1` pretends there isn't and `?sim=0` that there is. */
+export function canTouch(): boolean {
   const flag = new URLSearchParams(location.search).get('sim');
-  if (flag === '1') return 'sim';
-  if (flag === '0') return 'touch';
-  return hasTouchSupport() ? 'touch' : 'sim';
+  return flag === null ? hasTouchSupport() : flag !== '1';
+}
+
+/** Whether a touchscreen device has a mouse or trackpad as well, like many laptops. */
+export const hasMouse = (): boolean => matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+
+export function inputKind(): InputKind {
+  return canTouch() && loadControls() !== 'mouse' ? 'touch' : 'sim';
 }
 
 /** A starting guess, good enough to show something before calibration. */

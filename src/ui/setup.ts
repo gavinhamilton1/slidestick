@@ -1,11 +1,11 @@
 import { CONFIG } from '../config';
 import {
-  Calibrator, findContacts, PieceTracker, PROFILES, v4, type Contacts, type Mismatch, type PieceProfile, type TouchPoint,
+  Calibrator, findContacts, PieceTracker, slidestick, type Contacts, type Mismatch, type TouchPoint,
 } from '../piece';
 import { CARE, SAFETY_PAGE } from './care';
-import { createInput, inputKind, loadScale, saveScale } from './input';
+import { createInput, hasMouse, inputKind, loadScale, saveScale } from './input';
 import { drawContacts, drawSurface } from './labDraw';
-import { loadGameProfile, loadLiftGap, markSetupDone, saveControls, saveGameProfile } from './settings';
+import { loadControls, loadLiftGap, markSetupDone, saveControls } from './settings';
 
 type Step = 'piece' | 'care' | 'gestures' | 'calibrate' | 'try';
 type Skill = 'move' | 'twist' | 'fire' | 'lift';
@@ -57,7 +57,7 @@ export function mountSetup(root: HTMLElement): () => void {
     else { index--; showStep(); }
   });
 
-  let profile = kind === 'sim' ? v4 : loadGameProfile();
+  const profile = slidestick;
   let scale = loadScale(kind, profile).pxPerMm;
   const input = createInput(kind, surface, profile, kind === 'sim' ? scale : undefined);
   const tracker = new PieceTracker(profile, {
@@ -103,16 +103,6 @@ export function mountSetup(root: HTMLElement): () => void {
     return b;
   }
 
-  function choose(p: PieceProfile): void {
-    withFingers = false;
-    saveControls('slidestick');
-    profile = p;
-    saveGameProfile(p);
-    tracker.setProfile(p);
-    scale = loadScale(kind, p).pxPerMm;
-    tracker.setPxPerMm(scale);
-  }
-
   /** Say what the screen saw, and what to do about it. */
   function explain(m: Mismatch): void {
     const note = body.querySelector<HTMLElement>('[data-why]')!;
@@ -121,13 +111,7 @@ export function mountSetup(root: HTMLElement): () => void {
     const seen = document.createElement('p');
     seen.textContent = `The screen saw ${m.touches} touches${fit}.`;
     note.replaceChildren(p, seen);
-    const other = m.looksLike;
-    if (other && nextScreen === '#duel' && other.id !== 'v4') {
-      p.textContent = `This looks like a ${other.id}. Puck Duel needs a v4, because it has the button.`;
-    } else if (other) {
-      p.textContent = `This looks like a ${other.id}, and you chose ${profile.id}.`;
-      note.append(button(`Use ${other.id}`, () => { choose(other); showStep(); }));
-    } else if (m.centreMissing) {
+    if (m.centreMissing) {
       p.textContent = 'The outer pads fit but the centre pad is not touching. Check that it moves freely, and keep your other fingers off the glass.';
     } else {
       p.textContent = 'Keep your other fingers and your palm off the glass, and check that every pad is clean and touching.';
@@ -140,20 +124,25 @@ export function mountSetup(root: HTMLElement): () => void {
     calibrator = null;
     prompt = null;
     if (step === 'piece') {
-      body.innerHTML = '<h2>Which Slidestick do you have?</h2><p>v3 has no button, so it can fly in Rocket Blaster but cannot shoot, and it cannot play Puck Duel.</p>';
-      for (const p of Object.values(PROFILES)) {
-        if (nextScreen === '#duel' && p.id !== 'v4') continue;
-        body.append(button(p.id === 'v4' ? 'v4, with a button' : 'v3, no button', () => {
-          choose(p);
-          next();
-        }, p === profile));
-      }
+      body.innerHTML = '<h2>What are you playing with?</h2>';
+      const now = loadControls();
+      body.append(button('Slidestick', () => {
+        withFingers = false;
+        saveControls('slidestick');
+        next();
+      }, now === 'slidestick'));
       // Bare hands need no calibration, only the iPad gestures turned off.
-      body.append(button("I don't have one, use my fingers", () => {
+      body.append(button('Fingers', () => {
         withFingers = true;
         saveControls('fingers');
         if (apple) { index = steps.indexOf('gestures'); showStep(); } else location.hash = nextScreen;
-      }, false));
+      }, now === 'fingers'));
+      if (hasMouse()) {
+        body.append(button('Mouse and keyboard', () => {
+          saveControls('mouse');
+          location.hash = nextScreen;
+        }, false));
+      }
     } else if (step === 'care') {
       body.innerHTML = `<h2>Look after your screen</h2>
         <p>${CARE}</p>
@@ -169,7 +158,7 @@ export function mountSetup(root: HTMLElement): () => void {
         else next();
       }));
     } else if (step === 'calibrate') {
-      body.innerHTML = `<h2>Measure the screen</h2><p>Place your ${profile.id} Slidestick on the left and hold it still for a second.</p>
+      body.innerHTML = `<h2>Measure the screen</h2><p>Place your Slidestick on the left and hold it still for a second.</p>
         <canvas class="contacts" aria-hidden="true"></canvas>
         <p class="contact-line" data-contacts role="status"></p>
         <div data-why role="status"></div>`;
@@ -225,7 +214,7 @@ export function mountSetup(root: HTMLElement): () => void {
       // A ring that fills looks like success, so it waits for every pad.
       if (status.phase === 'holding') progress = contacts.touching === contacts.needed ? status.progress : null;
       else if (status.phase === 'waiting' && status.message !== 'place') {
-        prompt = `That did not match a ${profile.id} Slidestick`;
+        prompt = 'That did not match the Slidestick';
         if (status.mismatch && status.mismatch !== shown) { shown = status.mismatch; explain(shown); }
       } else if (status.phase === 'done') {
         saveScale(kind, profile, status.pxPerMm);

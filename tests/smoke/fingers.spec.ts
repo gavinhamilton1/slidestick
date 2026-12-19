@@ -33,7 +33,7 @@ test('fingers can be chosen in setup and play Rocket Blaster', async ({ page }) 
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=0&debug=1');
   await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
-  await page.getByRole('button', { name: 'use my fingers' }).click();
+  await page.getByRole('button', { name: 'Fingers' }).click();
   // Chrome on a Mac looks like an iPad, which has gestures to turn off.
   const done = page.getByRole('button', { name: 'Done' });
   if (await done.isVisible()) await done.click();

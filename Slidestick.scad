@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Gavin Hamilton
 // SPDX-License-Identifier: CC-BY-4.0
 //
-// Capacitive game piece v4: move, twist, lift and trigger
+// The Slidestick, a capacitive game piece: move, twist, lift and trigger
 // Print everything in conductive PLA. Two parts, no supports, as laid out in "plate":
-//   base : pads UP, spiral spring for the centre (lift) pad built in, as v3
+//   base : pads UP, spiral spring for the centre (lift) pad built in
 //   cap  : top face DOWN, trigger lever and its hinge built in
 // Assembly: flip the base over onto the cap. The trigger foot goes through the nose hole,
 // the post goes into the centre plunger, and the keys go into the slots.

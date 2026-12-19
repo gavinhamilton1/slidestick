@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import {
-  bindSimulatorInput, PairSimulator, PieceSimulator, TouchSource, v4, type FrameSource,
+  bindSimulatorInput, PairSimulator, PieceSimulator, TouchSource, slidestick, type FrameSource,
 } from '../piece';
 import type { InputKind } from './input';
 
@@ -25,7 +25,7 @@ export function createDuelInput(
     const source = new TouchSource(surface);
     return { source, sims: null, update: () => {}, dispose: () => source.dispose() };
   }
-  const make = () => new PieceSimulator(v4, CONFIG.piece.simulator, pxPerMm);
+  const make = () => new PieceSimulator(slidestick, CONFIG.piece.simulator, pxPerMm);
   const sims = [make(), make()] as const;
   const source = new PairSimulator(sims);
   const unbind = bindSimulatorInput(surface, sims[0], CONFIG.piece.simulator);

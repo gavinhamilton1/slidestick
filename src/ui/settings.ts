@@ -1,6 +1,5 @@
 import { audio } from '../game/audio';
-import { PROFILES, v4, type PieceProfile } from '../piece';
-import { isNonNegative, isString, load, save } from './storage';
+import { isNonNegative, load, save } from './storage';
 
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 
@@ -37,19 +36,12 @@ export function settingsButtons(onChange: (s: Settings) => void = () => {}): HTM
   ];
 }
 
-export type Controls = 'slidestick' | 'fingers';
-const isControls = (v: unknown): v is Controls => v === 'slidestick' || v === 'fingers';
+export type Controls = 'slidestick' | 'fingers' | 'mouse';
+const isControls = (v: unknown): v is Controls => v === 'slidestick' || v === 'fingers' || v === 'mouse';
 
-/** On a touchscreen you can play with a Slidestick or a bare hand. */
-export const loadControls = (kind: string): Controls =>
-  (kind === 'touch' ? load('controls', isControls) : null) ?? 'slidestick';
+/** What the player chose on a touchscreen. Without one there is only the mouse. */
+export const loadControls = (): Controls => load('controls', isControls) ?? 'slidestick';
 export const saveControls = (c: Controls): void => save('controls', c);
-
-/** The game needs a trigger, so it defaults to v4. The Touch Lab keeps its own choice. */
-export function loadGameProfile(): PieceProfile {
-  return PROFILES[load('gameProfile', isString) ?? ''] ?? v4;
-}
-export const saveGameProfile = (p: PieceProfile): void => save('gameProfile', p.id);
 
 export const isSetupDone = (kind: string): boolean => load(`setupDone.${kind}`, isBoolean) ?? false;
 export const markSetupDone = (kind: string): void => save(`setupDone.${kind}`, true);

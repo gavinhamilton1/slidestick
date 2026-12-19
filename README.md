@@ -4,7 +4,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 This repo has the 3D model, the code that tracks the piece and two games for it: **Rocket Blaster** for one player and **Puck Duel** for two. Both games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
-> **Where this is today:** I am still testing the v4 design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
+> **Where this is today:** I am still testing the design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
 
 ## Try the games
 
@@ -107,9 +107,9 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 
 1. Open [the games](https://slidestick.fun/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
-3. Open **Touch Lab**, choose your Slidestick, tap **Calibrate** and hold it still for one second.
+3. On the title screen choose **Slidestick**, tap **Setup** and follow the steps. It shows you which pads are touching.
 
-The Touch Lab shows every pad live, and **Start test** asks for 10 releases and 10 lifts before suggesting the best setting for telling them apart. The `v3` option is an earlier prototype without a button.
+The Touch Lab shows every pad live, and **Start test** asks for 10 releases and 10 lifts before suggesting the best setting for telling them apart.
 
 **If you print one, I'd really like to see your data.** Please open an issue with your tablet model, your filament and the file from **Export JSON**, which includes your browser and device type along with the touches you recorded.
 
@@ -119,13 +119,13 @@ I have several more games in mind, so the tracker in `src/piece/` is completely 
 
 ```ts
 import { CONFIG } from './config';
-import { PieceTracker, TouchSource, v4 } from './piece';
+import { PieceTracker, TouchSource, slidestick } from './piece';
 
 const surface = document.querySelector('canvas')!;
 const pxPerMm = 5.2; // differs by device: measure it with Calibrator
 
 const source = new TouchSource(surface);
-const tracker = new PieceTracker(v4, CONFIG.piece.tracker, pxPerMm);
+const tracker = new PieceTracker(slidestick, CONFIG.piece.tracker, pxPerMm);
 source.onFrame((frame) => tracker.handleFrame(frame));
 
 tracker.onEvent((event) => {
@@ -165,7 +165,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 
 Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
-**Next steps:** test a printed v4 on a real screen, then two of them together, followed by offline install, keeping the screen awake and performance checks on a tablet.
+**Next steps:** test a printed Slidestick on a real screen, then two of them together, followed by offline install, keeping the screen awake and performance checks on a tablet.
 
 ## Host the website
 

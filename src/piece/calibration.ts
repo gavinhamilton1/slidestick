@@ -1,4 +1,3 @@
-import { PROFILES } from './profiles';
 import { matchTouches, padPosition } from './solver';
 import type { CalibrationConfig, PieceProfile, TouchPoint } from './types';
 
@@ -12,8 +11,6 @@ export interface Mismatch {
   touches: number;
   /** Error against the chosen piece, or null if nothing came close. */
   errorMm: number | null;
-  /** Another piece that fits clearly better. */
-  looksLike: PieceProfile | null;
   /** The outer pads fit, with nothing touching at the centre. */
   centreMissing: boolean;
 }
@@ -25,24 +22,17 @@ export function explainMismatch(
   const options = { scaleRange: { min: cfg.minPxPerMm, max: cfg.maxPxPerMm } };
   const errorMm = matchTouches(touches, profile, cfg, options).best?.fit.rms ?? null;
 
-  let looksLike: PieceProfile | null = null;
-  for (const other of Object.values(PROFILES)) {
-    if (other.id === profile.id) continue;
-    const m = matchTouches(touches, other, cfg, options);
-    if (m.accepted && m.best!.fit.rms + cfg.otherPieceMarginMm < (errorMm ?? Infinity)) looksLike = other;
-  }
-
   const outer = { ...profile, symmetryDeg: 120, pads: profile.pads.filter((p) => p.kind === 'rigid') };
   const ring = matchTouches(touches, outer, cfg, options);
   let centreMissing = false;
-  if (!looksLike && ring.best && ring.best.fit.rms < cfg.outerPadsMaxRmsMm) {
+  if (ring.best && ring.best.fit.rms < cfg.outerPadsMaxRmsMm) {
     const { fit } = ring.best;
     const centre = padPosition({ x: 0, y: 0 }, fit);
     centreMissing = touches.every(
       (t) => Math.hypot(t.x - centre.x, t.y - centre.y) > cfg.centreReachMm * fit.scale,
     );
   }
-  return { touches: touches.length, errorMm, looksLike, centreMissing };
+  return { touches: touches.length, errorMm, centreMissing };
 }
 
 /**

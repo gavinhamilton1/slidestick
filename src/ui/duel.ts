@@ -5,7 +5,7 @@ import { DuelWorld, forward, type DuelEventType, type Result, type Side } from '
 import { audio } from '../game/audio';
 import { Effects } from '../game/effects';
 import type { GameEventType } from '../game/world';
-import { FingerPairTracker, PairTracker, v4 } from '../piece';
+import { FingerPairTracker, PairTracker, slidestick } from '../piece';
 import { createDuelInput } from './duelInput';
 import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { inputKind, loadScale } from './input';
@@ -51,15 +51,15 @@ export function mountDuel(root: HTMLElement): () => void {
   const arenaMm = CONFIG.game.simulatorArenaMm;
   const scale = kind === 'sim'
     ? Math.max(canvas.clientWidth / arenaMm.width, canvas.clientHeight / arenaMm.height)
-    : loadScale(kind, v4).pxPerMm;
+    : loadScale(kind, slidestick).pxPerMm;
   const size = () => ({ w: canvas.clientWidth / scale, h: canvas.clientHeight / scale });
 
   const input = createDuelInput(kind, canvas, scale, () => opponent === 'person');
-  const fingers = loadControls(kind) === 'fingers' ? new FingerPairTracker(
+  const fingers = kind === 'touch' && loadControls() === 'fingers' ? new FingerPairTracker(
     CONFIG.piece.fingers, CONFIG.piece.fingerCrossMm, scale, () => canvas.clientWidth,
     [forward(0), forward(1)],
   ) : null;
-  const pair = fingers ?? new PairTracker(v4, {
+  const pair = fingers ?? new PairTracker(slidestick, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),
   }, CONFIG.piece.pair, scale, () => canvas.clientWidth);
   input.source.onFrame((f) => pair.handleFrame(f));
@@ -306,7 +306,7 @@ export function mountDuel(root: HTMLElement): () => void {
     const { w, h } = size();
     input.sims[0].pose = { x: w * 0.2, y: h / 2, heading: 0 };
     input.sims[1].pose = { x: w * 0.8, y: h / 2, heading: Math.PI };
-    for (const sim of input.sims) sim.setProfile(v4, performance.now());
+    for (const sim of input.sims) sim.setProfile(slidestick, performance.now());
   }
   loop();
 

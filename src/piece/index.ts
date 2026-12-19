@@ -3,7 +3,7 @@ export type {
   CalibrationConfig, ControllerTracker, FrameSource, PadDef, PadId, PieceEvent, PieceProfile, PieceState, PieceStatus,
   Pose, SimulatorConfig, SolverConfig, TouchFrame, TouchPoint, TrackerConfig,
 } from './types';
-export { PROFILES, v3, v4 } from './profiles';
+export { slidestick } from './profiles';
 export { padPosition } from './solver';
 export { hasTouchSupport, TouchSource } from './touchSource';
 export { bindSimulatorInput, PieceSimulator, type SimulatorMode } from './simulator';

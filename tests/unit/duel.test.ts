@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { DuelBot } from '../../src/duel/bot';
 import { DuelWorld, type DuelEventType, type Pose, type Side } from '../../src/duel/world';
-import { PairSimulator, PairTracker, PieceSimulator, v4 } from '../../src/piece';
+import { PairSimulator, PairTracker, PieceSimulator, slidestick } from '../../src/piece';
 import { DEG, seeded } from './helpers';
 
 const D = CONFIG.duel;
@@ -270,10 +270,10 @@ describe('two pieces on one screen', () => {
   function pair(noise = false) {
     const S = 5;
     const make = (seed: number) =>
-      new PieceSimulator(v4, CONFIG.piece.simulator, S, seeded(seed));
+      new PieceSimulator(slidestick, CONFIG.piece.simulator, S, seeded(seed));
     const sims = [make(1), make(2)] as const;
     const source = new PairSimulator(sims);
-    const tracker = new PairTracker(v4, CONFIG.piece.tracker, CONFIG.piece.pair, S, () => W * S);
+    const tracker = new PairTracker(slidestick, CONFIG.piece.tracker, CONFIG.piece.pair, S, () => W * S);
     const types: [string[], string[]] = [[], []];
     for (const side of [0, 1] as const) {
       tracker.trackers[side].onEvent((e) => types[side].push(e.type));
@@ -286,7 +286,7 @@ describe('two pieces on one screen', () => {
     const run = (ms: number) => {
       for (const end = t + ms; t < end;) { t += 1000 / 60; source.update(t); tracker.tick(t); }
     };
-    for (const s of sims) s.setProfile(v4, 0);
+    for (const s of sims) s.setProfile(slidestick, 0);
     run(200);
     return { sims, tracker, types, run, now: () => t };
   }

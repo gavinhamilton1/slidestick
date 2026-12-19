@@ -45,7 +45,7 @@ test.describe('touch', () => {
     await page.getByRole('link', { name: 'Play now' }).click();
     await expect(page.getByText('A Slidestick can scratch your screen')).toBeVisible();
     await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
-    await page.getByRole('button', { name: 'v4, with a button' }).click();
+    await page.getByRole('button', { name: 'Slidestick', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Look after your screen' })).toBeVisible();
     await page.getByRole('button', { name: 'I understand' }).click();
     await expect(page.getByRole('heading', { name: 'Look after your screen' })).toBeHidden();
