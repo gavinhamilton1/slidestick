@@ -10,8 +10,9 @@ import { createDuelInput } from './duelInput';
 import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
+import { button, choice, line, options } from './menuParts';
 import { loadControls, loadLiftGap, loadSettings, settingsButtons } from './settings';
-import { load, save } from './storage';
+import { save } from './storage';
 
 const D = CONFIG.duel;
 const SIDES = [0, 1] as const;
@@ -23,11 +24,6 @@ const SOUNDS: Partial<Record<DuelEventType, GameEventType>> = {
   fire: 'fire', wall: 'hit', deflect: 'blocked', clash: 'shotDestroyed', expire: 'kill',
   goal: 'bossPhase', penalty: 'damage', unlock: 'shield', over: 'won', refused: 'warning',
 };
-
-/** A saved choice, or the default if it is missing or no longer offered. */
-function choice<T>(key: string, options: readonly T[], fallback: T): T {
-  return load(key, (v): v is T => options.includes(v as T)) ?? fallback;
-}
 
 export function mountDuel(root: HTMLElement): () => void {
   const kind = inputKind();
@@ -123,42 +119,6 @@ export function mountDuel(root: HTMLElement): () => void {
   }
 
   // ---- menus ----
-
-  function button(text: string, run: () => void, primary = false): HTMLButtonElement {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = text;
-    if (primary) b.className = 'primary';
-    b.addEventListener('click', run);
-    return b;
-  }
-
-  function line(text: string): HTMLParagraphElement {
-    const p = document.createElement('p');
-    p.textContent = text;
-    return p;
-  }
-
-  function options<T extends string | number>(
-    title: string, values: readonly T[], label: (v: T) => string, get: () => T, set: (v: T) => void,
-  ): HTMLFieldSetElement {
-    const box = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = title;
-    const buttons = values.map((v) => {
-      const b = button(label(v), () => { set(v); refresh(); });
-      return { v, b };
-    });
-    const refresh = () => {
-      for (const { v, b } of buttons) b.setAttribute('aria-pressed', String(v === get()));
-    };
-    refresh();
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.append(...buttons.map(({ b }) => b));
-    box.append(legend, row);
-    return box;
-  }
 
   function showMenu(id: string, title: string, parts: () => HTMLElement[]): void {
     if (shown === id) return;

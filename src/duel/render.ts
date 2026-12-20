@@ -216,7 +216,7 @@ function drawPuck(
   ctx.stroke();
 }
 
-function drawEffects(ctx: CanvasRenderingContext2D, fx: Effects): void {
+export function drawEffects(ctx: CanvasRenderingContext2D, fx: Effects): void {
   for (const p of fx.particles) {
     if (!p.active) continue;
     ctx.globalAlpha = p.life / p.span;

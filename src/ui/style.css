@@ -29,9 +29,12 @@ button.primary { background: #2f6fed; border-color: #2f6fed; color: #fff; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 24px;
+  padding: 16px 0;
+  overflow-y: auto;
 }
+.title > * { flex: none; }
 .title h1 { font-size: 48px; letter-spacing: -0.02em; }
 .title nav { display: flex; gap: 12px; }
 .title button { min-width: 160px; min-height: 56px; font-size: 18px; }
@@ -129,7 +132,7 @@ dd { margin: 0; }
   color: #ffd166;
 }
 
-.games { display: flex; gap: 20px; }
+.games { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .games section {
   width: 300px;
   display: flex;
@@ -173,3 +176,23 @@ a { color: #8fb8ff; }
 .contacts { display: block; width: 100%; height: 260px; background: #070b16; border: 1px solid #26314f; border-radius: 10px; }
 .contact-line { min-height: 3em; font-size: 18px; font-weight: 600; color: #ffb454; }
 .contact-line.ok { color: #7ee0a1; }
+
+.ember { display: flex; flex-direction: column; }
+.ember .surface { flex: 1; min-height: 0; height: auto; touch-action: none; }
+.ember[data-turn='0'] { --side: #35b6c9; }
+.ember[data-turn='1'] { --side: #f08a24; }
+.turn-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+  background: #0e1527;
+  border-bottom: 3px solid var(--side);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.turn-bar strong { color: var(--side); font-size: 20px; white-space: nowrap; }
+.turn-bar p { flex: 1; min-width: 0; color: #c6d0e8; }
+.turn-bar button { white-space: nowrap; }
+.ember .menu.center { width: 460px; }

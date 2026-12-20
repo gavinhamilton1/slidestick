@@ -117,6 +117,37 @@ const duel = {
   bot: { moveSpeed: 80, turnSpeed: 4.5, reactS: 0.7, lapse: 0.3, fireMinS: 0.6, fireMaxS: 1.8, aimError: 0.16 },
 };
 
+/** The board strategy game. Units are mm, for a board the width of an 11 inch tablet. */
+const ember = {
+  boardWidth: 227, // reaches grow and shrink with the real width
+  minBoard: { width: 180, height: 130 },
+  movesPerTurn: 2,
+  firstTurnMoves: 1, // going first is an advantage
+  reach: { dragon: 75, hero: 55, guard: 42, scout: 85 },
+  carryReach: 36,
+  body: 30, // the closest the middles of two pieces can be
+  guardZone: 42, // enemies can't slide closer to a guard than this
+  touch: 44, // end a move this close to an enemy and you attack it
+  help: 60, // pieces this close to the one attacked join in
+  fireWidth: 13, fireFromStart: 8, fireFromEnd: 14, fireTurns: 2,
+  emberHeat: 26, // only a hero can get closer than this
+  pickUp: 16,
+  fuseTurns: 8, // the ember flares after lying this long, so nobody can wait for ever
+  flareRadius: 48,
+  home: 38, // depth of each castle
+  edge: 16,
+  outTurns: 2,
+  minMove: 8, // less than this and the piece hasn't moved
+  slideStep: 1.5,
+  grip: {
+    fingerMm: 22, // how close to a piece a finger has to be
+    fingerDelayMs: 120, // so the first pad of a real piece isn't taken for a finger
+    settleMs: 400, // a real piece must be let go for this long to end its move
+    placeMm: 10, // how far out a real piece can be before we ask for it to be put back
+  },
+  bot: { speed: 130, pauseS: 0.45 },
+};
+
 const game = {
   stepHz: 120, // 7
   maxFrameMs: 100, // longer stalls are skipped, not simulated
@@ -162,6 +193,7 @@ const game = {
 export const CONFIG = {
   game,
   duel,
+  ember,
   piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
   scale: {
     // Guesses used only until the device is calibrated.

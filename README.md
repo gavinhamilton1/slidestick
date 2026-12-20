@@ -2,7 +2,7 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I designed the Slidestick: a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics at all, and the screen sees its pads as fingertips.
 
-This repo has the 3D model, the code that tracks the piece and two games for it: **Rocket Blaster** for one player and **Puck Duel** for two. Both games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D model, the code that tracks the piece and three games: **Rocket Blaster** for one player, **Puck Duel** for two, and **Ember**, a board game for two that has its own set of pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -52,6 +52,17 @@ You can play against another person or the computer. On a keyboard, Blue uses th
 | Comma and full stop | Turn |
 | Enter | Fire |
 | P | Lift, then P again to put it back |
+
+### Ember
+
+A strategy game for two, or for one against the computer. An ember lies in the middle of the board, and the first Hero to carry it back to their castle wins. I'm still working out the rules, so let me know what you think of them.
+
+- Each turn you move two different pieces, except that the first turn of the game is only one move. Touch a piece and the board shows how far it can go. You can undo anything until you end your turn.
+- The **Scout** goes furthest. Enemies can't slide past a **Guard**. The **Dragon** flies over anything and leaves a line of fire that blocks the other side for a turn. Only the **Hero** can pick up the ember, and carrying it slows them down.
+- Stop next to an enemy to attack it. Each side counts its pieces close by, and the smaller side loses a piece until it comes back in its castle. If the sides are level, nothing happens.
+- The lights round the ember go out one at a time, every turn that nobody has it. When the last one goes it flares, and knocks out everyone in the ring.
+
+Drag the pieces with a mouse or a finger, or use the [printed ones](#board-game-pieces). You can mix the two, so you only need to print the pieces you want. With the real Dragon, lift it off the glass and put it down where you want it to land.
 
 ### No Slidestick? Use your fingers
 
@@ -117,7 +128,7 @@ The Touch Lab shows every pad live. It also times how far apart the pads leave t
 
 ## Board game pieces
 
-I'm also designing a set of pieces for a two player strategy game: a dragon, a hero, a guard and a scout for each player. There is no game yet, and I haven't printed them yet either, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
+I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
 
 Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, with one to eight dots underneath, and **Tell pieces apart** shows which figure goes on which. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
@@ -165,6 +176,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/piece/` | The tracker, with the pad positions in `profiles.ts` |
 | `src/game/` | Rocket Blaster's rules, level, drawing and sound |
 | `src/duel/` | Puck Duel's rules, drawing and computer opponent |
+| `src/ember/` | Ember's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |

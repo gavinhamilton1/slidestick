@@ -1,4 +1,6 @@
 import { CONFIG } from '../config';
+import { SIDE_COLOURS } from '../ember/render';
+import { KIND_NAMES, ROSTER } from '../ember/world';
 import {
   bindSimulatorInput, boardSet, PairSimulator, PieceSetTracker, PieceSimulator, pieceSet, slidestick,
   TouchSource, type FrameSource, type PieceProfile, type TouchPoint, type TrackerConfig,
@@ -20,16 +22,11 @@ interface PieceGroup {
   oneAtATime: boolean;
 }
 
-/** Player 1 has the first four bases. The dragons get the two steadiest. */
-const FIGURES = ['Dragon', 'Guard', 'Hero', 'Scout', 'Scout', 'Guard', 'Dragon', 'Hero'];
-const PLAYER_COLOURS = ['#35b6c9', '#f08a24'];
-
 const GROUPS = {
   board: {
     profiles: boardSet,
-    looks: FIGURES.map((name, i) => ({
-      name, colour: PLAYER_COLOURS[i < 4 ? 0 : 1]!,
-      detail: `Player ${i < 4 ? 1 : 2}, base ${i + 1}`,
+    looks: ROSTER.map(({ kind, side }, i) => ({
+      name: KIND_NAMES[kind], colour: SIDE_COLOURS[side], detail: `Player ${side + 1}, base ${i + 1}`,
     })),
     config: CONFIG.piece.boardTracker,
     about: 'The app recognises the base, so put each figure on the base shown here. The number of dots underneath is the number of the base.',
