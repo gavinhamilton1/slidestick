@@ -20,4 +20,3 @@ export {
 export {
   DepartureWatcher, isLift, spreadAccuracy, suggestSpread, type Departure, type DepartureTrial,
 } from './departure';
-export { accuracy, isCorrect, suggestLiftGap, type Trial } from './liftGap';

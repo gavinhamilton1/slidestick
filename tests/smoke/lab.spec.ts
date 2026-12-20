@@ -33,7 +33,7 @@ test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
   await expect(status(page)).toHaveText('LIFTED');
   await page.keyboard.press('l');
   await expect(status(page)).toHaveText('TRACKING');
-  await expect(page.locator('[data-id="losses"] li').first()).toContainText('LIFTED gap 25.0 ms');
+  await expect(page.locator('[data-id="losses"] li').first()).toContainText('LIFTED over 25.0 ms');
   await expect(page.locator('[data-id="verdict"]')).toHaveText('Lifted');
   await expect(page.locator('[data-id="verdictWhy"]')).toHaveText('The 4 pads left over 25 ms');
 });
@@ -48,6 +48,22 @@ test('calibration corrects a wrong scale', async ({ page }) => {
   await expect(page.locator('[data-id="scale"]')).toContainText('7.000');
 });
 
+test('the lift setting is shared with the tracker and remembered', async ({ page }) => {
+  await page.goto('/play/?sim=1#lab');
+  await expect(status(page)).toHaveText('TRACKING');
+  await page.locator('[data-id="spread"]').fill('40');
+  await page.locator('[data-id="spread"]').blur();
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(status(page)).toHaveText('TRACKING');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('l'); // the simulator's pads leave over 25 ms
+    await expect(status(page)).toHaveText('RELEASED');
+    await expect(page.locator('[data-id="verdict"]')).toHaveText('Released');
+    await page.keyboard.press('l');
+  }
+});
+
 test('labelled test, export, and replay', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/play/?sim=1#lab');
@@ -60,8 +76,7 @@ test('labelled test, export, and replay', async ({ page }) => {
   }
   await expect(page.locator('[data-id="result"]'))
     .toContainText('Pads left over 0 ms when you let go and 25 ms when you lifted');
-  await expect(page.locator('[data-id="result"]')).toContainText('Timing every pad: 100% right at 12 ms');
-  await expect(page.locator('[data-id="result"]')).toContainText('Timing the centre pad only: 100% right at 12 ms');
+  await expect(page.locator('[data-id="result"]')).toContainText('It gets 100% right at 18 ms');
   await expect(page.locator('[data-id="trials"]')).toBeVisible();
 
   const download = page.waitForEvent('download');

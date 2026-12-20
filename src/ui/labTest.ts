@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { Departure, DepartureTrial, LossReport, TrialKind } from '../piece';
+import type { Departure, DepartureTrial, TrialKind } from '../piece';
 
 const KINDS: TrialKind[] = ['release', 'lift'];
 
@@ -47,9 +47,9 @@ export class LabelledTest {
   }
 
   /** Anything before the prompt is ignored, because nothing was asked for yet. */
-  add(departure: Departure, report: LossReport | null): void {
+  add(departure: Departure): void {
     if (!this.ready || this.finished) return;
-    this.trials.push({ label: this.label, departure, report });
+    this.trials.push({ label: this.label, departure });
     this.ready = false;
     this.steadySince = null;
   }
@@ -59,7 +59,7 @@ export class LabelledTest {
 export class GuessTest {
   readonly trials: DepartureTrial[] = [];
   private readonly guesses: TrialKind[] = [];
-  private waiting: { guess: TrialKind; departure: Departure; report: LossReport | null } | null = null;
+  private waiting: { guess: TrialKind; departure: Departure } | null = null;
 
   /** There is a guess on screen that the user hasn't marked yet. */
   get pending(): boolean {
@@ -84,16 +84,16 @@ export class GuessTest {
       + `lifts ${lift.right} of ${lift.all}, releases ${release.right} of ${release.all}`;
   }
 
-  add(guess: TrialKind, departure: Departure, report: LossReport | null): void {
-    this.waiting ??= { guess, departure, report };
+  add(guess: TrialKind, departure: Departure): void {
+    this.waiting ??= { guess, departure };
   }
 
   /** Returns what the user really did, or null if there was nothing to mark. */
   mark(right: boolean): DepartureTrial | null {
     if (!this.waiting) return null;
-    const { guess, departure, report } = this.waiting;
+    const { guess, departure } = this.waiting;
     const other = guess === 'lift' ? 'release' : 'lift';
-    const trial: DepartureTrial = { label: right ? guess : other, departure, report };
+    const trial: DepartureTrial = { label: right ? guess : other, departure };
     this.trials.push(trial);
     this.guesses.push(guess);
     this.waiting = null;

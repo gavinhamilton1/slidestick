@@ -87,7 +87,7 @@ describe('release and lift', () => {
   it('release: LIFT goes first', () => {
     const rig = held().down('TAIL', 'LEFT', 'RIGHT').wait(10).down();
     expect(rig.types).toEqual(['acquired', 'released']);
-    expect(rig.losses[0]!.gapMs).toBe(-10);
+    expect(rig.losses[0]!.spreadMs).toBe(10);
   });
 
   it('release on Android: pads are reported one at a time, a few ms apart', () => {
@@ -107,13 +107,28 @@ describe('release and lift', () => {
   it('normal lift: 25 ms gap', () => {
     const rig = held().down('LIFT').wait(25).down();
     expect(rig.types).toEqual(['acquired', 'lifted']);
-    expect(rig.losses[0]).toMatchObject({ gapMs: 25, decision: 'LIFTED' });
+    expect(rig.losses[0]).toMatchObject({ spreadMs: 25, decision: 'LIFTED' });
     expect(rig.losses[0]!.order.at(-1)!.pad).toBe('LIFT');
   });
 
   it('fast lift: at the threshold is a lift, below it is a release', () => {
-    expect(held().down('LIFT').wait(12).down().types.at(-1)).toBe('lifted');
-    expect(held().down('LIFT').wait(8).down().types.at(-1)).toBe('released');
+    expect(held().down('LIFT').wait(18).down().types.at(-1)).toBe('lifted');
+    expect(held().down('LIFT').wait(17).down().types.at(-1)).toBe('released');
+  });
+
+  it('a lift counts whichever pad is last, even in one tilted movement', () => {
+    const rig = held().down('TAIL', 'LIFT').wait(15).down('TAIL').wait(15).down();
+    expect(rig.types).toEqual(['acquired', 'lifted']);
+    expect(rig.losses[0]).toMatchObject({ spreadMs: 30, reason: 'spread' });
+  });
+
+  it('a pad that dropped out earlier does not turn a release into a lift', () => {
+    for (const pad of REST) {
+      const rig = held().down(...REST.filter((p) => p !== pad)).wait(200).down();
+      expect(rig.types).toEqual(['acquired', 'released']);
+      expect(rig.losses[0]!.spreadMs).toBe(0);
+    }
+    expect(held().down('LEFT', 'LIFT').wait(1000).down().types.at(-1)).toBe('released');
   });
 
   it('tilted lift: rigid pads leave one at a time, LIFT last', () => {
@@ -174,11 +189,11 @@ describe('dropouts', () => {
     expect(rig.types).toEqual(['acquired']);
   });
 
-  it('holds the pose for 150 ms on one pad, then releases', () => {
+  it('holds the pose for 150 ms on one pad, then counts it as a lift', () => {
     const rig = held().down('LEFT').wait(149);
     expect(rig.tracker.state.status).toBe('TRACKING');
     rig.wait(1);
-    expect(rig.types).toEqual(['acquired', 'released']);
+    expect(rig.types).toEqual(['acquired', 'lifted']);
     expect(rig.losses[0]!.reason).toBe('one-pad');
   });
 

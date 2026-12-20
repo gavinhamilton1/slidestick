@@ -61,7 +61,7 @@ export function mountSetup(root: HTMLElement): () => void {
   let scale = loadScale(kind, profile).pxPerMm;
   const input = createInput(kind, surface, profile, kind === 'sim' ? scale : undefined);
   const tracker = new PieceTracker(profile, {
-    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),
+    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, input.simulator?.pxPerMm ?? scale);
   if (input.simulator) scale = input.simulator.pxPerMm;
 

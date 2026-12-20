@@ -1,3 +1,4 @@
+import { CONFIG } from '../config';
 import { audio } from '../game/audio';
 import { isNonNegative, load, save } from './storage';
 
@@ -48,4 +49,6 @@ export const markSetupDone = (kind: string): void => save(`setupDone.${kind}`, t
 
 export const loadBest = (): number => load('best', isNonNegative) ?? 0;
 export const saveBest = (score: number): void => save('best', score);
-export const loadLiftGap = (fallback: number): number => load('liftGapMs', isNonNegative) ?? fallback;
+/** How far apart the pads must leave to count as a lift, as set in the Touch Lab. */
+export const loadLiftGap = (): number => load('spreadMs', isNonNegative) ?? CONFIG.piece.tracker.liftGapMs;
+export const saveLiftGap = (ms: number): void => save('spreadMs', ms);

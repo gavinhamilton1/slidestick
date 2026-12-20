@@ -38,7 +38,7 @@ export function mountPlay(root: HTMLElement): () => void {
   const fingers = kind === 'touch' && loadControls() === 'fingers'
     ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: 0, keepHeading: true }) : null;
   const tracker = fingers ?? new PieceTracker(profile, {
-    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),
+    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, scale);
   const arena = () => ({ w: canvas.clientWidth / scale, h: canvas.clientHeight / scale });
 

@@ -21,7 +21,9 @@ const tracker: TrackerConfig = {
   dropErrorMm: 3.5, // 4.3
   dropErrorMs: 150, // 4.3
   onePadHoldMs: 150, // 4.5
-  liftGapMs: 12, // 4.5, tunable in the Touch Lab
+  liftGapMs: 18, // first pad lost to last, tunable in the Touch Lab. 4.5 timed only LIFT, at 12
+  dropoutMs: 200,
+  departMaxMs: 1000,
   liftTimeoutMs: 120, // 4.5
   triggerDebounceMs: 60, // 4.6
   idleRefeedMs: 25, // longer than one 60 Hz frame
@@ -158,15 +160,13 @@ export const CONFIG = {
     timelineMs: 3000, // 5
     trialsPerKind: 10, // 5
     trialSettleMs: 600, // and then this much longer before each prompt
-    liftGapMinMs: 0,
-    liftGapMaxMs: 60,
-    // The lift or release test times every pad leaving, not just LIFT.
+    // The same rules as the tracker, but these work before the piece is tracked.
     departure: {
       minPads: 3, // so it still works if the centre pad isn't registering
       settleMs: 100, // pads must be down this long before we time them leaving
-      maxMs: 1000, // stop waiting for the last pad after this
+      dropoutMs: tracker.dropoutMs,
+      maxMs: tracker.departMaxMs, // stop waiting for the last pad after this
     },
-    spreadMs: 12, // pads leaving at least this far apart count as a lift
     spreadMinMs: 1,
     spreadMaxMs: 150,
     spreadChartMs: 60, // the charts show at least this much

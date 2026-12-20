@@ -1,11 +1,12 @@
 import type { PadId, TouchFrame, TouchPoint } from './types';
 import type { TrialKind } from './recorder';
-import type { LossReport } from './tracker';
-import { bestThreshold } from './liftGap';
+import { bestThreshold } from './threshold';
 
 export interface DepartureConfig {
   minPads: number;
   settleMs: number;
+  /** Forget a pad that left this long ago if the rest of the piece is still down. */
+  dropoutMs: number;
   maxMs: number;
 }
 
@@ -97,10 +98,12 @@ export class DepartureWatcher {
 
   /** Call once per animation frame, so a pad that never leaves can't hold it up. */
   tick(t: number): void {
-    if (!this.departing || t - this.lost[0]!.t < this.cfg.maxMs) return;
+    if (!this.departing) return;
+    const waited = t - this.lost[0]!.t;
     // Most of the piece is still there, so one pad dropping out wasn't a departure.
-    if (this.counted([...this.down.values()]).length >= this.cfg.minPads) this.lost = [];
-    else this.finish(false, t);
+    if (this.counted([...this.down.values()]).length >= this.cfg.minPads) {
+      if (waited >= this.cfg.dropoutMs) this.lost = [];
+    } else if (waited >= this.cfg.maxMs) this.finish(false, t);
   }
 
   /** A pad that flickers comes back as a new touch, so only its last loss counts. */
@@ -139,11 +142,10 @@ export function isLift(d: Pick<Departure, 'spreadMs'>, thresholdMs: number): boo
   return d.spreadMs > 0 && d.spreadMs >= thresholdMs;
 }
 
-/** One labelled try, with what the tracker made of it, if it was tracking. */
+/** One labelled try. */
 export interface DepartureTrial {
   label: TrialKind;
   departure: Departure;
-  report: LossReport | null;
 }
 
 export function suggestSpread(

@@ -1,14 +1,13 @@
 import { CONFIG } from '../config';
 import {
-  accuracy, Calibrator, DepartureWatcher, findContacts, isLift, parseTrace, PieceTracker, slidestick,
-  spreadAccuracy, suggestLiftGap, suggestSpread, TracePlayer, TraceRecorder, type Departure,
+  Calibrator, DepartureWatcher, findContacts, isLift, parseTrace, PieceTracker, slidestick,
+  spreadAccuracy, suggestSpread, TracePlayer, TraceRecorder, type Departure,
   type DepartureTrial, type LossReport, type PadId, type TouchFrame, type TouchPoint, type Trace,
-  type Trial,
 } from '../piece';
 import { clearScale, createInput, inputKind, loadScale, saveScale } from './input';
 import { drawDeparture, drawSurface, drawTrials, PadHistory } from './labDraw';
 import { GuessTest, LabelledTest } from './labTest';
-import { isNonNegative, load, save } from './storage';
+import { loadLiftGap, saveLiftGap } from './settings';
 
 const LAB = CONFIG.lab;
 
@@ -19,10 +18,10 @@ const CALIBRATION_HELP = {
 };
 
 const REASONS: Record<LossReport['reason'], string> = {
-  gap: 'gap rule',
+  spread: 'timed every pad',
   'lift-held': 'LIFT still down at timeout',
   cancelled: 'cancelled by the system',
-  'one-pad': 'one pad left for too long',
+  'one-pad': 'one pad stayed down',
   'poor-fit': 'pads stopped matching',
 };
 
@@ -64,9 +63,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
             <button data-id="clearScale">Clear</button>
           </div>
           <p data-id="scale"></p>
-          <label>Centre pad gap that counts as a lift <output data-id="gapValue"></output>
-            <input data-id="gap" type="range" step="1" min="${LAB.liftGapMinMs}" max="${LAB.liftGapMaxMs}" />
-          </label>
         </section>
 
         <section>
@@ -97,7 +93,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     root.querySelector<T>(`[data-id="${id}"]`)!;
   const surface = root.querySelector<HTMLCanvasElement>('.surface')!;
   const timeline = $<HTMLCanvasElement>('timeline');
-  const gapInput = $<HTMLInputElement>('gap');
   const spreadInput = $<HTMLInputElement>('spread');
   const fileInput = $<HTMLInputElement>('file');
   const setText = (el: HTMLElement, text: string) => {
@@ -106,12 +101,10 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
   const profile = slidestick;
   let scale = loadScale(kind, profile);
-  let liftGap = load('liftGapMs', isNonNegative) ?? CONFIG.piece.tracker.liftGapMs;
-
-  let spread = load('spreadMs', isNonNegative) ?? LAB.spreadMs;
+  let spread = loadLiftGap(); // the games use this too
 
   const tracker = new PieceTracker(
-    profile, { ...CONFIG.piece.tracker, liftGapMs: liftGap }, scale.pxPerMm,
+    profile, { ...CONFIG.piece.tracker, liftGapMs: spread }, scale.pxPerMm,
   );
   const input = createInput(kind, surface, profile);
   const history = new PadHistory();
@@ -126,24 +119,19 @@ export function mountTouchLab(root: HTMLElement): () => void {
   let player: TracePlayer | null = null;
   let replayEndedAt: number | null = null;
   let lastDeparture: Departure | null = null;
-  let lastReport: LossReport | null = null; // what the tracker made of the same loss
   let results: DepartureTrial[] = [];
   let presses = 0;
   let losses = 0;
 
   const watcher = new DepartureWatcher(LAB.departure, (d) => {
-    // An older report belongs to something else.
-    const report = lastReport && lastReport.t >= d.order[0]!.t ? lastReport : null;
-    lastReport = null;
     if (guess?.pending) return; // keep the last guess up until it is marked
     lastDeparture = d;
-    test?.add(d, report);
-    guess?.add(isLift(d, spread) ? 'lift' : 'release', d, report);
+    test?.add(d);
+    guess?.add(isLift(d, spread) ? 'lift' : 'release', d);
     renderDeparture();
     if (guess) renderControls();
     if (test?.finished) finishTest(test);
   }, () => {
-    lastReport = null;
     if (guess?.pending) return;
     lastDeparture = null;
     renderDeparture();
@@ -172,7 +160,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
     touches = frame.touches;
     recorder.add(frame);
     tracker.handleFrame(frame);
-    watcher.handleFrame(frame); // after the tracker, so its report is already in
+    watcher.handleFrame(frame);
     namePads();
     history.update(frame.t, tracker.debug.touchIds, profile.pads);
   };
@@ -180,11 +168,9 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
   tracker.onEvent((e) => {
     if (e.type === 'triggerDown') presses++;
-    if (e.type === 'acquired') lastReport = null;
   });
   tracker.onLoss((report) => {
     losses++;
-    lastReport = report;
     logLoss(report);
   });
 
@@ -192,7 +178,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
     const li = document.createElement('li');
     const first = r.order[0]?.t ?? r.t;
     const order = r.order.map((o) => `${o.pad} +${(o.t - first).toFixed(0)}`).join(', ');
-    const gap = r.gapMs === null ? 'no gap' : `gap ${r.gapMs.toFixed(1)} ms`;
+    const gap = r.spreadMs === null ? 'not timed' : `over ${r.spreadMs.toFixed(1)} ms`;
     const title = document.createElement('strong');
     title.textContent = r.decision;
     li.append(title, ` ${gap}, ${REASONS[r.reason]}`, document.createElement('br'), order);
@@ -212,16 +198,10 @@ export function mountTouchLab(root: HTMLElement): () => void {
     renderControls();
   }
 
-  function setLiftGap(ms: number): void {
-    liftGap = ms;
-    tracker.setLiftGapMs(ms);
-    save('liftGapMs', ms);
-    renderControls();
-  }
-
   function setSpread(ms: number): void {
     spread = ms;
-    save('spreadMs', ms);
+    tracker.setLiftGapMs(ms);
+    saveLiftGap(ms);
     renderControls();
     renderDeparture();
   }
@@ -274,25 +254,11 @@ export function mountTouchLab(root: HTMLElement): () => void {
     const all = suggestSpread(results, { min: LAB.spreadMinMs, max: LAB.spreadMaxMs });
     const out: HTMLElement[] = [
       line(`Pads left over ${range('release')} when you let go and ${range('lift')} when you lifted.`),
-      line(`Timing every pad: ${pct(spreadAccuracy(results, spread))} right at ${spread} ms. `
+      line(`It gets ${pct(spreadAccuracy(results, spread))} right at ${spread} ms. `
         + `The best setting is ${all.thresholdMs} ms, which gets ${pct(all.accuracy)}.`),
     ];
     if (all.thresholdMs !== spread) {
       out.push(use(`Use ${all.thresholdMs} ms`, () => setSpread(all.thresholdMs)));
-    }
-
-    // The games use only the centre pad, so show how that did on the same tries.
-    const centre = results.filter((t): t is DepartureTrial & Trial => t.report !== null);
-    if (centre.length < results.length) {
-      out.push(line(`Timing the centre pad only: it could judge ${centre.length} of ${results.length}, `
-        + 'because the Slidestick has to be fully tracked first.'));
-    } else {
-      const best = suggestLiftGap(centre, { min: LAB.liftGapMinMs, max: LAB.liftGapMaxMs });
-      out.push(line(`Timing the centre pad only: ${pct(accuracy(centre, liftGap))} right at ${liftGap} ms. `
-        + `The best setting is ${best.liftGapMs} ms, which gets ${pct(best.accuracy)}.`));
-      if (best.liftGapMs !== liftGap) {
-        out.push(use(`Use ${best.liftGapMs} ms for the centre pad`, () => setLiftGap(best.liftGapMs)));
-      }
     }
     $('result').replaceChildren(...out);
   }
@@ -301,7 +267,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
   function finishRecording(): Trace {
     return recorder.finish({
-      profile: profile.id, pxPerMm: scale.pxPerMm, liftGapMs: liftGap, device: navigator.userAgent,
+      profile: profile.id, pxPerMm: scale.pxPerMm, liftGapMs: spread, device: navigator.userAgent,
     });
   }
 
@@ -312,7 +278,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     touches = [];
     tracker.reset();
     watcher.reset();
-    tracker.setLiftGapMs(liftGap);
     tracker.setPxPerMm(scale.pxPerMm);
     renderControls();
   }
@@ -328,7 +293,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     replayEndedAt = null;
     watcher.reset();
     tracker.setPxPerMm(source.pxPerMm);
-    tracker.setLiftGapMs(source.liftGapMs);
     player = new TracePlayer(source);
     player.onFrame(handleFrame);
     renderControls();
@@ -397,8 +361,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
   // ---- panel ----
 
   function renderControls(): void {
-    gapInput.value = String(liftGap);
-    setText($('gapValue'), `${liftGap} ms`);
     spreadInput.value = String(spread);
     setText($('spreadValue'), `${spread} ms`);
     renderResults();
@@ -463,7 +425,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (kind === 'sim' && type !== 'input') (document.activeElement as HTMLElement | null)?.blur();
   });
   on('back', 'click', () => { location.hash = ''; });
-  on('gap', 'input', () => setLiftGap(Number(gapInput.value)));
   on('spread', 'input', () => setSpread(Number(spreadInput.value)));
   on('calibrate', 'click', () => {
     cancelTest();

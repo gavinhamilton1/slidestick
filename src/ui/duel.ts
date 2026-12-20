@@ -60,7 +60,7 @@ export function mountDuel(root: HTMLElement): () => void {
     [forward(0), forward(1)],
   ) : null;
   const pair = fingers ?? new PairTracker(slidestick, {
-    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(CONFIG.piece.tracker.liftGapMs),
+    ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, CONFIG.piece.pair, scale, () => canvas.clientWidth);
   input.source.onFrame((f) => pair.handleFrame(f));
 

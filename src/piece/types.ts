@@ -112,7 +112,12 @@ export interface TrackerConfig extends SolverConfig {
   dropErrorMm: number;
   dropErrorMs: number;
   onePadHoldMs: number;
+  /** Pads leaving at least this far apart, from first to last, count as a lift. */
   liftGapMs: number;
+  /** One pad missing this long, with the rest still down, has only dropped out. */
+  dropoutMs: number;
+  /** Any pad missing this long can't be part of the piece leaving. */
+  departMaxMs: number;
   liftTimeoutMs: number;
   triggerDebounceMs: number;
   /** When events stop arriving, keep feeding the filter after this long. */

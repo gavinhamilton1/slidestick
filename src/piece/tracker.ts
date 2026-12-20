@@ -1,3 +1,4 @@
+import { isLift } from './departure';
 import { OneEuroFilter } from './filter';
 import { positionPads } from './profiles';
 import { fitTransform, matchTouches, padPosition, wrapAngle, type MatchResult } from './solver';
@@ -7,10 +8,10 @@ import type {
 } from './types';
 
 export type LossReason =
-  | 'gap' // LIFT was lost, so the gap rule decided
+  | 'spread' // every pad has gone, so how far apart they left decided
   | 'lift-held' // LIFT stayed down until the timeout
   | 'cancelled' // the system cancelled the touches
-  | 'one-pad' // only one position pad was left for too long
+  | 'one-pad' // one outer pad stayed down for too long after the rest
   | 'poor-fit'; // the pads stopped matching the layout
 
 /** What happened at the end of one period of tracking. */
@@ -18,8 +19,8 @@ export interface LossReport {
   t: number;
   decision: 'RELEASED' | 'LIFTED';
   reason: LossReason;
-  /** LIFT lost minus last rigid pad lost, in ms. Null when there was no gap to measure. */
-  gapMs: number | null;
+  /** From the first pad to leave to the last, in ms. Null if they didn't all leave. */
+  spreadMs: number | null;
   /** Pads in the order they were lost. */
   order: { pad: PadId; t: number }[];
 }
@@ -153,6 +154,22 @@ export class PieceTracker {
       }
     }
     if (!this.isActive) this.sample(frame.t);
+  }
+
+  /** A pad that dropped out while the piece stayed put isn't part of it leaving. */
+  private forgetDropouts(t: number): void {
+    const down = this.presentPads().length;
+    if (down < 2) return;
+    const limit = down >= this.posPads.length - 1 ? this.cfg.dropoutMs : this.cfg.departMaxMs;
+    for (const pad of this.posPads) {
+      const at = this.lostAt.get(pad.id);
+      if (at !== undefined && t - at >= limit) this.lostAt.delete(pad.id);
+    }
+  }
+
+  /** How long the pads have taken to leave, from the first one lost until `t`. */
+  private spreadAt(t: number): number {
+    return t - Math.min(t, ...this.posPads.map((p) => this.lostAt.get(p.id) ?? t));
   }
 
   /** Call once per animation frame so timeouts fire without new touch events. */
@@ -379,17 +396,23 @@ export class PieceTracker {
   private decide(t: number): void {
     this.decidingSince ??= Math.max(...this.rigidPads.map((p) => this.lostAt.get(p.id) ?? -Infinity));
     if (this.assigned.has('LIFT')) return; // wait for LIFT or the timeout
-    const gap = (this.lostAt.get('LIFT') ?? t) - this.decidingSince;
-    this.lose(gap > 0 && gap >= this.cfg.liftGapMs ? 'LIFTED' : 'RELEASED', 'gap', gap, t);
+    this.loseBySpread('spread', t);
+  }
+
+  /** Let go and the pads leave together. Lift it and they leave one after another. */
+  private loseBySpread(reason: LossReason, t: number): void {
+    const spreadMs = this.spreadAt(t);
+    this.lose(isLift({ spreadMs }, this.cfg.liftGapMs) ? 'LIFTED' : 'RELEASED', reason, spreadMs, t);
   }
 
   private checkTimeouts(t: number): void {
     if (!this.isActive) return;
+    this.forgetDropouts(t);
     if (this.rival && t - this.rival.since >= this.cfg.switchMs) this.switchMatch(t);
     if (this.decidingSince !== null && t - this.decidingSince >= this.cfg.liftTimeoutMs) {
       this.lose('LIFTED', 'lift-held', null, t);
     } else if (this.onePadSince !== null && t - this.onePadSince >= this.cfg.onePadHoldMs) {
-      this.lose('RELEASED', 'one-pad', null, t);
+      this.loseBySpread('one-pad', t);
     } else if (this.poorFitSince !== null && t - this.poorFitSince >= this.cfg.dropErrorMs) {
       this.lose('RELEASED', 'poor-fit', null, t);
       this.sample(t);
@@ -397,14 +420,14 @@ export class PieceTracker {
   }
 
   private lose(
-    decision: 'RELEASED' | 'LIFTED', reason: LossReason, gapMs: number | null, t: number,
+    decision: 'RELEASED' | 'LIFTED', reason: LossReason, spreadMs: number | null, t: number,
   ): void {
     this.triggerUp(t);
     const order = [...this.lostAt].map(([pad, at]) => ({ pad, t: at })).sort((a, b) => a.t - b.t);
     // FIRE is lost on every button press. Only list it if it went with the rest.
     const firstPosition = order.find((o) => o.pad !== this.firePad?.id)?.t ?? t;
     const report: LossReport = {
-      t, decision, reason, gapMs,
+      t, decision, reason, spreadMs,
       order: order.filter((o) => o.pad !== this.firePad?.id || o.t >= firstPosition),
     };
     this.clearTracking();

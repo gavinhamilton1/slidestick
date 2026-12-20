@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DepartureWatcher, isLift, suggestSpread, type Departure, type DepartureTrial, type PadId,
+  DepartureWatcher, isLift, slidestick, suggestSpread, type Departure, type DepartureTrial, type PadId,
 } from '../../src/piece';
+import { CONFIG } from '../../src/config';
+import { Rig, seeded } from './helpers';
 
-const cfg = { minPads: 3, settleMs: 300, maxMs: 1000 };
+const cfg = { minPads: 3, settleMs: 300, dropoutMs: 200, maxMs: 1000 };
 const AT: Record<string, [number, number]> = {
   TAIL: [0, 100], LEFT: [90, 30], RIGHT: [90, 170], LIFT: [65, 100], FIRE: [150, 100], PALM: [400, 400],
 };
@@ -26,7 +28,40 @@ function rig(named = true) {
   };
   return { watcher, seen, at, cancels: () => cancels };
 }
-const REST = ['TAIL', 'LEFT', 'RIGHT', 'LIFT'];
+const REST: PadId[] = ['TAIL', 'LEFT', 'RIGHT', 'LIFT'];
+
+describe('the tracker and the Touch Lab', () => {
+  it('agree on every way the pads can leave', () => {
+    const random = seeded(9);
+    let lifts = 0;
+    for (let i = 0; i < 2000; i++) {
+      const rig = new Rig(slidestick);
+      const seen: Departure[] = [];
+      const watcher = new DepartureWatcher(CONFIG.lab.departure, (d) => seen.push(d));
+      const send = rig.send.bind(rig);
+      rig.send = (kind, changed = [], extra = []) => {
+        send(kind, changed, extra);
+        watcher.handleFrame({ t: rig.t, kind, touches: rig.touches(extra), changed });
+        return rig;
+      };
+      rig.down(...REST).wait(300);
+      const left = [...REST].sort(() => random() - 0.5);
+      const gap = [2, 12, 60, 240][i % 4]!;
+      while (left.length > 0) {
+        left.pop();
+        rig.down(...left);
+        if (left.length > 0) rig.wait(Math.ceil(random() * gap));
+        watcher.tick(rig.t);
+      }
+      expect(seen).toHaveLength(1);
+      const lifted = isLift(seen[0]!, CONFIG.piece.tracker.liftGapMs);
+      expect(rig.types).toEqual(['acquired', lifted ? 'lifted' : 'released']);
+      if (lifted) lifts++;
+    }
+    expect(lifts).toBeGreaterThan(500);
+    expect(lifts).toBeLessThan(1900);
+  });
+});
 
 describe('timing pads as they leave', () => {
   it('reports no spread when they all go at once', () => {
@@ -88,9 +123,9 @@ describe('timing pads as they leave', () => {
     const dropped = rig();
     dropped.at(0, 'auto', ...REST);
     dropped.at(500, 'auto', 'TAIL', 'LEFT', 'RIGHT');
-    dropped.watcher.tick(1500);
+    dropped.watcher.tick(700);
     expect(dropped.seen).toHaveLength(0);
-    dropped.at(1600, 'auto');
+    dropped.at(720, 'auto');
     expect(dropped.seen[0]!.spreadMs).toBe(0);
   });
 
@@ -106,7 +141,7 @@ describe('timing pads as they leave', () => {
 
   it('suggests a threshold, and is honest when lifts and releases overlap', () => {
     const trial = (label: 'release' | 'lift', spreadMs: number): DepartureTrial => ({
-      label, report: null, departure: { spreadMs, order: [], complete: true },
+      label, departure: { spreadMs, order: [], complete: true },
     });
     const range = { min: 1, max: 150 };
     expect(suggestSpread([trial('release', 0), trial('release', 8), trial('lift', 40)], range))

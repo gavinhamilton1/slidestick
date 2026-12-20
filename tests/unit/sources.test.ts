@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import {
-  accuracy, Calibrator, parseTrace, PieceSimulator, PieceTracker, replayTrace,
-  explainMismatch, findContacts, suggestLiftGap, TracePlayer, TraceRecorder, slidestick, type PieceProfile, type Trial,
+  Calibrator, parseTrace, PieceSimulator, PieceTracker, replayTrace,
+  explainMismatch, findContacts, TracePlayer, TraceRecorder, slidestick, type PieceProfile,
 } from '../../src/piece';
 import { DEG, roundPiece, seeded } from './helpers';
 
@@ -127,29 +127,6 @@ describe('calibration', () => {
     cal.update(1100, square);
     const moved = cal.update(1900, square.map((p) => ({ ...p, x: p.x + 20 })));
     expect(moved).toEqual({ phase: 'holding', progress: 0 });
-  });
-});
-
-describe('labelled trials', () => {
-  const trial = (label: 'release' | 'lift', gapMs: number | null): Trial => ({
-    label,
-    report: {
-      t: 0, order: [], gapMs, reason: gapMs === null ? 'lift-held' : 'gap', decision: 'LIFTED',
-    },
-  });
-
-  it('suggests a threshold midway between the two kinds', () => {
-    const trials = [
-      trial('release', 0), trial('release', 8), trial('release', -5),
-      trial('lift', 24), trial('lift', 33), trial('lift', null),
-    ];
-    expect(accuracy(trials, 5)).toBeCloseTo(5 / 6);
-    expect(suggestLiftGap(trials, { min: 0, max: 60 })).toEqual({ liftGapMs: 16, accuracy: 1 });
-  });
-
-  it('is honest when the kinds overlap', () => {
-    const trials = [trial('release', 20), trial('release', 0), trial('lift', 10), trial('lift', 30)];
-    expect(suggestLiftGap(trials, { min: 0, max: 60 }).accuracy).toBe(0.75);
   });
 });
 
