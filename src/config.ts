@@ -197,7 +197,8 @@ const link = {
   maxThrow: 500,
   throwMs: 80, // how far back to look for the speed of a drag
   sendMs: 25,
-  crossed: { withinMs: 2000, withinMm: 60 }, // a finger landing like this came from the other screen
+  // A finger landing like this came from the other screen, even a little before we hear so.
+  crossed: { withinMs: 2000, withinMm: 60, earlyMs: 400 },
   pingMs: 2000,
 };
 

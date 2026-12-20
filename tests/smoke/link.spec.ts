@@ -90,6 +90,30 @@ test('a finger carrying on across the gap is measured', async ({ browser, page: 
   await two.mouse.up();
 });
 
+test('a finger that gets there before the message still carries the ball', async ({ browser, page: one }) => {
+  // Hold back everything this screen hears for a while, like a slow network.
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+  await context.routeWebSocket(/\/link\//, (ws) => {
+    const server = ws.connectToServer();
+    server.onMessage((m) => { setTimeout(() => ws.send(m), 150); });
+  });
+  await one.goto('/play/?sim=1&debug#link');
+  await one.getByRole('button', { name: 'Get a code' }).click();
+  const two = await open(context, `#link=${(await one.locator('.code').textContent())!}`);
+  await expect(two.getByRole('status')).toContainText('Swipe from the middle');
+  await drag(two, [600, 410], [200, 410]);
+  await expect(one.getByRole('status')).toContainText('Now swipe from the middle of this screen');
+  await drag(one, [600, 410], [1000, 410]);
+  for (const p of [one, two]) await expect(p.locator('.link')).toHaveAttribute('data-lined', 'true');
+  await two.mouse.move(10, 430);
+  await drag(one, [590, 410], [1170, 410]);
+  await two.mouse.down();
+  await two.mouse.move(300, 430, { steps: 4 });
+  for (const p of [one, two]) await expect(p.getByRole('status')).toContainText('landed 4 mm from');
+  await expect.poll(async () => (await look(one)).ball.x).toBeCloseTo(256 + 60, 0);
+  await two.mouse.up();
+});
+
 test('a wrong code says so, and other sites are refused', async ({ page, request }) => {
   await page.goto('/play/?sim=1#link=BBBBB');
   await expect(page.getByRole('alert')).toContainText('No screen is using that code');

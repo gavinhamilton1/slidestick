@@ -96,7 +96,7 @@ export function mountLinkTest(root: HTMLElement): () => void {
   let miss: number | null = null;
   let delayMs: number | null = null;
   /** The finger on this screen, with where it has been lately, in this screen's mm. */
-  let finger: { id: number; dragging: boolean; start: Vec; path: (Vec & { t: number })[]; sentAt: number; unsent: boolean } | null = null;
+  let finger: { id: number; dragging: boolean; start: Vec; path: (Vec & { t: number })[]; sentAt: number; downAt: number; unsent: boolean } | null = null;
 
   const linked = () => present.size > 1 && [...present].every((id) => poses.has(id));
   const send = (m: Message) => connection?.send(m);
@@ -257,6 +257,8 @@ export function mountLinkTest(root: HTMLElement): () => void {
         world.set(m.ball);
         heldBy = m.held ? from : null;
         thrown = m.thrown ? { ball: m.ball, from, at: performance.now() } : null;
+        // A quick finger can get here before the message does.
+        if (thrown && finger && performance.now() - finger.downAt < LINK.crossed.earlyMs) carryOn();
         break;
       case 'crossed':
         miss = m.mm;
@@ -299,22 +301,29 @@ export function mountLinkTest(root: HTMLElement): () => void {
     send({ type: 'ball', ball, held, thrown: isThrown });
   };
 
+  /** Takes the ball if this finger has just brought it from another screen. */
+  function carryOn(): boolean {
+    const pose = poses.get(me);
+    if (!finger || !pose || !thrown || thrown.from === me
+      || performance.now() - thrown.at >= LINK.crossed.withinMs) return false;
+    const mm = missBy(thrown.ball, toWorld(finger.start, pose));
+    if (Math.abs(mm) > LINK.crossed.withinMm) return false;
+    miss = mm;
+    send({ type: 'crossed', mm });
+    finger.dragging = true;
+    roll({ ...toWorld(finger.path.at(-1)!, pose), vx: 0, vy: 0 }, true);
+    return true;
+  }
+
   surface.addEventListener('pointerdown', (e) => {
     if (finger || !connection || present.size < 2) return;
     const p = pointAt(e);
     surface.setPointerCapture(e.pointerId);
-    finger = { id: e.pointerId, dragging: false, start: p, path: [p], sentAt: performance.now(), unsent: false };
+    finger = { id: e.pointerId, dragging: false, start: p, path: [p], sentAt: performance.now(), downAt: performance.now(), unsent: false };
     const pose = poses.get(me);
     if (!linked() || !pose) return;
     const at = toWorld(p, pose);
-    if (thrown && thrown.from !== me && performance.now() - thrown.at < LINK.crossed.withinMs) {
-      const mm = missBy(thrown.ball, at);
-      if (Math.abs(mm) <= LINK.crossed.withinMm) {
-        miss = mm;
-        send({ type: 'crossed', mm });
-        finger.dragging = true;
-      }
-    }
+    if (carryOn()) return;
     if (Math.hypot(at.x - world.ball.x, at.y - world.ball.y) <= LINK.grab) finger.dragging = true;
     if (finger.dragging) roll({ ...at, vx: 0, vy: 0 }, true);
   }, { signal });
