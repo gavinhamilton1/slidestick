@@ -3,7 +3,8 @@
 "Slidestick" 3D model, copyright (c) 2026 Gavin Hamilton.
 
 This covers `Slidestick.scad`, `Slidestick.stl`, `Slidestick-pillar.scad`, the
-`Slidestick-pillar-*.stl` files, and prints or other files made from
+`Slidestick-pillar-*.stl` files, `Slidestick-figures.scad`, the files in
+`figures/`, the `Slidestick-piece-*.stl` files, and prints or other files made from
 them. They are licensed under the Creative Commons Attribution 4.0 International licence
 (CC BY 4.0).
 

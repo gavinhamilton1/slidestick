@@ -1,6 +1,6 @@
 /** Every tunable number. Sections refer to the build spec. */
 import type {
-  CalibrationConfig, FingerConfig, PairConfig, SimulatorConfig, SolverConfig, TrackerConfig,
+  CalibrationConfig, FingerConfig, PairConfig, PieceSetConfig, SimulatorConfig, SolverConfig, TrackerConfig,
 } from './piece';
 
 const DEG = Math.PI / 180;
@@ -62,6 +62,20 @@ const pair: PairConfig = {
   reachMm: 30, // past the nose, and short of any other piece
   clusterMm: 20, // neighbouring pads are 13 to 18 mm apart
 };
+
+/** Several different pieces, told apart by where their pads are. */
+const pieceSet: PieceSetConfig = {
+  clusterMm: pair.clusterMm,
+  minFrames: tracker.acquireMinFrames,
+  maxFrames: tracker.acquireMaxFrames,
+  claimMs: 400, // give up on a match if it isn't tracking by then
+};
+
+/**
+ * The board game bases are closer together than the Slidesticks are, about
+ * 1.6 mm apart, so a 1 mm lead would turn most good readings away.
+ */
+const boardTracker: TrackerConfig = { ...tracker, acquireMarginMm: 0.5 };
 
 /** Playing with a bare hand. */
 const fingers: FingerConfig = {
@@ -148,7 +162,7 @@ const game = {
 export const CONFIG = {
   game,
   duel,
-  piece: { tracker, pair, fingers, fingerCrossMm, calibration, simulator },
+  piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
   scale: {
     // Guesses used only until the device is calibrated.
     ipadPxPerMm: 132 / 25.4,

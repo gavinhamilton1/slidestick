@@ -111,7 +111,15 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 
 The Touch Lab shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
+**Tell pieces apart**, also in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in the model. I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+
 **If you print one, I'd really like to see your data.** Please open an issue with your tablet model, your filament and the file from **Export JSON**, which includes your browser and device type along with the touches you recorded.
+
+## Board game pieces
+
+I'm also designing a set of pieces for a two player strategy game: a dragon, a hero, a guard and a scout for each player. There is no game yet, and I haven't printed them yet either, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
+
+Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, with one to eight dots underneath, and **Tell pieces apart** shows which figure goes on which. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
 ## Build your own game
 

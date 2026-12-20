@@ -1,5 +1,6 @@
 import { audio } from '../game/audio';
 import { mountDuel } from './duel';
+import { mountPieces } from './pieces';
 import { mountPlay } from './play';
 import { loadSettings } from './settings';
 import { mountSetup } from './setup';
@@ -8,7 +9,7 @@ import { mountTouchLab } from './touchLab';
 
 const SCREENS: Record<string, (root: HTMLElement) => () => void> = {
   '#lab': mountTouchLab, '#setup': mountSetup, '#play': mountPlay,
-  '#duel': mountDuel,
+  '#duel': mountDuel, '#pieces': mountPieces,
 };
 
 /** Screens are chosen by the URL hash, so the Touch Lab can be opened directly. */

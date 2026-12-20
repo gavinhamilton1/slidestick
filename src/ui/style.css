@@ -86,6 +86,11 @@ dd { margin: 0; }
 .panel section .verdict[data-status] { font-size: 24px; }
 .panel section .verdict[data-status='LIFTED'] { color: #c792ff; }
 .panel section .verdict[data-status='RELEASED'] { color: #ffd166; }
+.pieces { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pieces.two { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; }
+.pieces li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid #26314f; border-radius: 8px; color: #a9b4cf; }
+.pieces li[data-status='TRACKING'] { border-color: #7ee0a1; color: #e8eefc; }
+.pieces li.chosen { outline: 2px solid #35436b; }
 .losses { list-style: none; padding: 0; font-size: 13px; display: grid; gap: 8px; }
 
 .step { display: flex; flex-direction: column; gap: 12px; }
@@ -155,7 +160,7 @@ dd { margin: 0; }
 .menu.center p { font-size: 16px; }
 .menu fieldset { border: 0; margin: 0; padding: 0; }
 .menu legend { padding: 0 0 6px; color: #a9b4cf; }
-.controls button[aria-pressed='true'], .menu button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
+.controls button[aria-pressed='true'], .panel button[aria-pressed='true'], .menu button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
 .menu .keys { display: grid; gap: 6px; }
 .menu .keys p { font-size: 14px; color: #a9b4cf; }
 .menu .keys:empty { display: none; }

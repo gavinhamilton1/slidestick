@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import {
-  padPosition, type Contacts, type Departure, type DepartureTrial, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
+  padPosition, type Contacts, type Departure, type DepartureTrial, type PadDef, type PadId, type PieceProfile, type PieceTracker, type TouchPoint,
 } from '../piece';
 
 export const PAD_COLOURS: Record<PadId, string> = {
@@ -38,6 +38,90 @@ function traceBody(ctx: CanvasRenderingContext2D): void {
   ctx.closePath();
 }
 
+function drawGrid(ctx: CanvasRenderingContext2D, w: number, h: number, s: number): void {
+  ctx.strokeStyle = '#131b31';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const step = CONFIG.lab.gridMm * s;
+  for (let x = step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+  for (let y = step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+  ctx.stroke();
+}
+
+/** Outline a board game base, in mm: a band stretched round its pads. */
+function traceBase(ctx: CanvasRenderingContext2D, pads: readonly PadDef[]): void {
+  const rim = CONFIG.body.padDiameterMm / 2 + 0.5;
+  const at = pads.filter((p) => p.kind === 'rigid')
+    .sort((p, q) => Math.atan2(p.y, p.x) - Math.atan2(q.y, q.x));
+  ctx.beginPath();
+  at.forEach((p, i) => {
+    const before = at[(i + at.length - 1) % at.length]!, after = at[(i + 1) % at.length]!;
+    const out = (from: PadDef, to: PadDef) => Math.atan2(to.y - from.y, to.x - from.x) - Math.PI / 2;
+    ctx.arc(p.x, p.y, rim, out(before, p), out(p, after));
+  });
+  ctx.closePath();
+}
+
+export interface PieceLook {
+  name: string;
+  colour: string;
+}
+
+/** Several pieces at once, each in its own colour with its name above it. */
+export function drawPieces(
+  canvas: HTMLCanvasElement, touches: readonly TouchPoint[], trackers: readonly PieceTracker[],
+  profiles: readonly PieceProfile[], looks: readonly PieceLook[], s: number,
+): void {
+  const { ctx, w, h } = prepareCanvas(canvas);
+  drawGrid(ctx, w, h, s);
+  const padR = (CONFIG.body.padDiameterMm / 2) * s;
+  const known = new Set<number>();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  trackers.forEach(({ state, debug }, i) => {
+    for (const id of debug.touchIds.values()) known.add(id);
+    if (state.status === 'ABSENT' || state.status === 'LIFTED') return;
+    const held = state.status === 'TRACKING';
+    const x = state.x * s, y = state.y * s;
+    ctx.strokeStyle = ctx.fillStyle = looks[i]!.colour;
+    const { pads } = profiles[i]!;
+    const hasNose = pads.some((p) => p.kind === 'trigger');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(state.heading);
+    ctx.scale(s, s);
+    if (hasNose) traceBody(ctx); else traceBase(ctx, pads);
+    ctx.restore(); // before stroking, so the line keeps its width
+    ctx.globalAlpha = held ? 0.18 : 0.08;
+    ctx.fill();
+    ctx.globalAlpha = held ? 1 : 0.6;
+    ctx.lineWidth = 3;
+    ctx.setLineDash(held ? [] : [8, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const pad of pads) {
+      const down = debug.touchIds.has(pad.id);
+      const at = padPosition(pad, state);
+      ctx.beginPath();
+      ctx.arc(at.x * s, at.y * s, padR * (pad.kind === 'trigger' ? 0.8 : 1), 0, TAU);
+      ctx.lineWidth = 1.5;
+      if (down) ctx.fill(); else ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // The piece hides what is under it, so the name goes above.
+    const above = y - (CONFIG.body.lengthMm - CONFIG.body.widthMm / 2 + 8) * s;
+    ctx.font = '700 28px system-ui, sans-serif';
+    ctx.fillText(looks[i]!.name, x, above > 24 ? above : 2 * y - above);
+  });
+  ctx.fillStyle = STRAY;
+  for (const t of touches) {
+    if (known.has(t.id)) continue;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, padR * 0.55, 0, TAU);
+    ctx.fill();
+  }
+}
+
 export interface SurfaceView {
   touches: readonly TouchPoint[];
   tracker: PieceTracker;
@@ -54,13 +138,7 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
   const { ctx, w, h } = prepareCanvas(canvas);
   const { tracker, profile, pxPerMm: s, touches } = view;
 
-  ctx.strokeStyle = '#131b31';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  const step = CONFIG.lab.gridMm * s;
-  for (let x = step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.stroke();
+  drawGrid(ctx, w, h, s);
 
   const { state, debug } = tracker;
   const cx = state.x * s, cy = state.y * s;

@@ -13,42 +13,65 @@ export interface PairConfig {
 }
 
 /**
- * Shares the touches on one screen between two trackers, one for each player.
- * How a touch finds its player is up to the subclass.
+ * Shares the touches on one screen between several trackers, such as one for
+ * each player. How a touch finds its tracker is up to the subclass.
  */
-export abstract class SplitTracker<T extends ControllerTracker> {
-  private sent: [TouchPoint[], TouchPoint[]] = [[], []];
+export abstract class SplitTracker<
+  T extends ControllerTracker, All extends readonly T[] = readonly [T, T],
+> {
+  private sent: TouchPoint[][];
 
-  constructor(readonly trackers: readonly [T, T]) {}
+  constructor(readonly trackers: All) {
+    this.sent = trackers.map(() => []);
+  }
 
-  protected abstract sort(touches: readonly TouchPoint[]): [TouchPoint[], TouchPoint[]];
+  /** One group of touches for each tracker, in the same order. */
+  protected abstract sort(touches: readonly TouchPoint[], t: number): TouchPoint[][];
 
   handleFrame(frame: TouchFrame): void {
     // Timeouts first, so a piece that has just been lost gives up its touches.
     this.tick(frame.t);
-    const groups = this.sort(frame.touches);
-    for (const side of [0, 1] as const) {
-      const before = this.sent[side], now = groups[side];
+    const groups = this.sort(frame.touches, frame.t);
+    this.trackers.forEach((tracker, side) => {
+      const before = this.sent[side]!, now = groups[side]!;
       const lost = before.filter((p) => !now.some((q) => q.id === p.id)).map((p) => p.id);
       const added = now.filter((p) => !before.some((q) => q.id === p.id)).map((p) => p.id);
       const moved = now.some((p) => before.some((q) => q.id === p.id && (q.x !== p.x || q.y !== p.y)));
       this.sent[side] = now;
       // Stay quiet when only the other piece changed, or its events would
       // count as extra frames here.
-      if (lost.length === 0 && added.length === 0 && !moved) continue;
+      if (lost.length === 0 && added.length === 0 && !moved) return;
       const cancelled = frame.kind === 'cancel' && lost.length > 0;
-      this.trackers[side].handleFrame({
+      tracker.handleFrame({
         t: frame.t,
         kind: cancelled ? 'cancel' : lost.length > 0 ? 'end' : added.length > 0 ? 'start' : 'move',
         touches: now,
         changed: lost.length > 0 ? lost : added.length > 0 ? added : now.map((p) => p.id),
       });
-    }
+    });
   }
 
   tick(t: number): void {
     for (const tracker of this.trackers) tracker.tick(t);
   }
+}
+
+/** Group touches that are within `limit` px of another in the group. */
+export function clusterTouches(points: readonly TouchPoint[], limit: number): TouchPoint[][] {
+  const rest = [...points];
+  const out: TouchPoint[][] = [];
+  while (rest.length > 0) {
+    const cluster = [rest.pop()!];
+    for (let i = 0; i < cluster.length; i++) {
+      const c = cluster[i]!;
+      for (let j = rest.length - 1; j >= 0; j--) {
+        if (Math.hypot(rest[j]!.x - c.x, rest[j]!.y - c.y) <= limit) cluster.push(...rest.splice(j, 1));
+      }
+    }
+    // Keep a steady order, so nothing depends on how the search ran.
+    out.push(cluster.sort((a, b) => a.id - b.id));
+  }
+  return out;
 }
 
 /**
@@ -74,7 +97,7 @@ export class PairTracker extends SplitTracker<PieceTracker> {
       if (side === null) loose.push(p);
       else groups[side].push(p);
     }
-    for (const cluster of this.clusters(loose)) {
+    for (const cluster of clusterTouches(loose, this.pair.clusterMm * this.pxPerMm)) {
       const x = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
       groups[x < this.widthPx() / 2 ? 0 : 1].push(...cluster);
     }
@@ -94,44 +117,26 @@ export class PairTracker extends SplitTracker<PieceTracker> {
     }
     return best;
   }
-
-  private clusters(points: TouchPoint[]): TouchPoint[][] {
-    const limit = this.pair.clusterMm * this.pxPerMm;
-    const rest = [...points];
-    const out: TouchPoint[][] = [];
-    while (rest.length > 0) {
-      const cluster = [rest.pop()!];
-      for (let i = 0; i < cluster.length; i++) {
-        const c = cluster[i]!;
-        for (let j = rest.length - 1; j >= 0; j--) {
-          if (Math.hypot(rest[j]!.x - c.x, rest[j]!.y - c.y) <= limit) cluster.push(...rest.splice(j, 1));
-        }
-      }
-      // Keep a steady order, so nothing depends on how the search ran.
-      out.push(cluster.sort((a, b) => a.id - b.id));
-    }
-    return out;
-  }
 }
 
-const SECOND_IDS = 100_000;
+const NEXT_IDS = 100_000;
 
-/** Two simulated pieces on one screen, reported together as a browser would. */
-export class PairSimulator extends FrameEmitter implements FrameSource {
-  private latest: [TouchPoint[], TouchPoint[]] = [[], []];
+/** Several simulated pieces on one screen, reported together as a browser would. */
+export class PairSimulator<
+  All extends readonly PieceSimulator[] = readonly [PieceSimulator, PieceSimulator],
+> extends FrameEmitter implements FrameSource {
+  private latest: TouchPoint[][];
 
-  constructor(readonly sims: readonly [PieceSimulator, PieceSimulator]) {
+  constructor(readonly sims: All) {
     super();
-    for (const side of [0, 1] as const) {
-      const id = (n: number) => n + side * SECOND_IDS;
-      sims[side].onFrame((f) => {
+    this.latest = sims.map(() => []);
+    sims.forEach((sim, side) => {
+      const id = (n: number) => n + side * NEXT_IDS;
+      sim.onFrame((f) => {
         this.latest[side] = f.touches.map((p) => ({ ...p, id: id(p.id) }));
-        this.emit({
-          t: f.t, kind: f.kind, touches: [...this.latest[0], ...this.latest[1]],
-          changed: f.changed.map(id),
-        });
+        this.emit({ t: f.t, kind: f.kind, touches: this.latest.flat(), changed: f.changed.map(id) });
       });
-    }
+    });
   }
 
   update(now: number): void {

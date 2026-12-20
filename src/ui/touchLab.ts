@@ -66,6 +66,11 @@ export function mountTouchLab(root: HTMLElement): () => void {
         </section>
 
         <section>
+          <h2>More than one piece</h2>
+          <button data-id="pieces">Tell pieces apart</button>
+        </section>
+
+        <section>
           <h2>Trace</h2>
           <div class="row">
             <button data-id="record"></button>
@@ -425,6 +430,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
     if (kind === 'sim' && type !== 'input') (document.activeElement as HTMLElement | null)?.blur();
   });
   on('back', 'click', () => { location.hash = ''; });
+  on('pieces', 'click', () => { location.hash = '#pieces'; });
   on('spread', 'input', () => setSpread(Number(spreadInput.value)));
   on('calibrate', 'click', () => {
     cancelTest();
