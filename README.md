@@ -130,7 +130,9 @@ The Touch Lab shows every pad live. It also times how far apart the pads leave t
 
 I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
 
-Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, with one to eight dots underneath, and **Tell pieces apart** shows which figure goes on which. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, and each has its number and the name of its figure underneath, which is also what **Tell pieces apart** shows. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+
+There is also a set of robots with the same four jobs, and they fit the same bases, rings and pillars. The drone takes the place of the dragon, the runner is the hero, the blocker is the guard and the rover is the scout. The names under the bases are the medieval ones, so go by the job when you match them up. Set `theme` to `robots` in the model to see them together.
 
 ## Build your own game
 

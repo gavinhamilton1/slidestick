@@ -29,7 +29,7 @@ const GROUPS = {
       name: KIND_NAMES[kind], colour: SIDE_COLOURS[side], detail: `Player ${side + 1}, base ${i + 1}`,
     })),
     config: CONFIG.piece.boardTracker,
-    about: 'The app recognises the base, so put each figure on the base shown here. The number of dots underneath is the number of the base.',
+    about: 'The app recognises the base, so put each figure on the base shown here. Its name and number are underneath.',
     oneAtATime: true,
   },
   slidesticks: {

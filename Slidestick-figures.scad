@@ -3,6 +3,7 @@
 //
 // A board game set: a dragon, a hero and two pawns for each player. They have no trigger, but
 // each has the loose pillar that tells a lift from letting go.
+// There are also four robots to use in their place: a drone, a runner, a blocker and a rover.
 // Any figure fits any base. The base has the pads, so it is what the game recognises.
 //
 // Print without supports, as laid out by each part:
@@ -15,7 +16,8 @@
 
 /* [View] */
 part   = "set";    // [set, pieces, figure, base, pillar, ring, section]
-who    = "dragon"; // [dragon, hero, guard, scout]
+theme  = "medieval"; // [medieval, robots]
+who    = "dragon"; // [dragon, hero, guard, scout, drone, runner, blocker, rover]
 layout = 0;        // [0:7]
 
 /* [Twist lock] */
@@ -48,6 +50,18 @@ layouts = [[[-0.68, 14.98], [-13.43, -6.67], [13.91, -5.62]],
     [[11.78, 2.30], [-7.13, 13.20], [-3.14, -14.67]],
     [[7.56, 12.96], [-14.72, -2.88], [12.21, -8.71]],
     [[11.20, 9.98], [-12.20, 5.66], [2.19, -11.80]]];
+// The figure Ember expects on each base, which is also the name underneath it.
+owners = ["dragon", "guard", "hero", "scout", "scout", "guard", "dragon", "hero"];
+// Where the name and number fit between the pads: turn, then [size, x, y] for each.
+labels = [[334, [3.1, -1.0, 5.4], [4.5, 0.0, -9.9]],
+    [ 82, [2.6,  1.5, 5.6], [4.5, 3.0, -9.9]],
+    [322, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]],
+    [338, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]],
+    [124, [3.3, -1.0, 5.4], [4.5, 0.0, -9.9]],
+    [196, [3.4,  1.5, 5.4], [4.5, 0.0, -9.9]],
+    [312, [3.3,  0.5, 5.4], [4.5, 0.0, -9.9]],
+    [338, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]]];
+label_depth = 0.6;
 
 $fn = 64;
 eps = 0.01;
@@ -81,6 +95,14 @@ module shelves() intersection() {
         translate([0, 0, -1]) cylinder(r = plug_r + fit, h = 30);
     }
 }
+// The name and number cut into the underside, so you can tell the bases apart.
+module label_text(t, at) translate([at[1], at[2]])
+    text(t, size = at[0], font = "Liberation Sans:style=Bold", halign = "center", $fn = 24);
+function upper(s) = chr([for (c = s) ord(c) - 32]);
+module label_2d(n) rotate(labels[n][0]) {
+    label_text(upper(owners[n]), labels[n][1]);
+    label_text(str(n + 1), labels[n][2]);
+}
 module base(n) difference() {
     union() {
         rotate([180, 0, 0]) translate([0, 0, -plug_top]) lugs();
@@ -99,8 +121,7 @@ module base(n) difference() {
     translate([0, 0, -1]) cylinder(d = bore_d, h = seat_z + 1 + eps);
     translate([0, 0, seat_z]) cylinder(d1 = bore_d, d2 = mouth_d, h = cone_h);
     translate([0, 0, seat_z]) cylinder(d = mouth_d, h = 9);
-    // dots underneath, one to eight, to tell the bases apart
-    for (i = [0:n]) rotate(i*24) translate([6.5, 0, block_h - 0.5]) cylinder(d = 1.5, h = 1, $fn = 24);
+    translate([0, 0, block_h - label_depth]) linear_extrude(label_depth + 1) label_2d(n);
 }
 module pillar(gap = 0.3) {
     d = bore_d - 2*gap; t = mouth_d - 2*gap;
@@ -223,7 +244,129 @@ module scout() finish() {
     hull() { gem([1, -6, 16.5], 2.6, 6); gem([4.4, -11, 18.5], 2.3, 6); gem([2, -8, 11], 2, 6); }
 }
 
-module figure(w) { if (w == "dragon") dragon(); if (w == "hero") hero(); if (w == "guard") guard(); if (w == "scout") scout(); }
+// ---------- robots, with the same four jobs ----------
+// a wheel or roller lying across the robot, between y0 and y1
+module roller(x, z, r, y0, y1, n = 8) translate([x, y0, z]) rotate([-90, 0, 0]) rotate(180/n) cylinder(r = r/cos(180/n), h = y1 - y0, $fn = n);
+
+// like stack, but each slice is turned a little further: [z, radius]
+module twisted(l, n, turn) for (i = [0:len(l)-2]) hull() for (j = [i, i+1])
+    translate([0, 0, l[j][0]]) rotate(j*turn) cylinder(r = l[j][1]/cos(180/n), h = eps, $fn = n);
+
+// the dragon's job: flies, held up by its own downdraught
+module drone() finish() {
+    twisted([[0, 13.6], [4, 13.2], [9, 12], [14, 8.6], [19, 5.6], [25, 4.2], [31, 4]], 6, 15);
+    // body, with a camera in the nose and a raised back
+    stack([[30, 3.8, 3.8, 0], [35.5, 9, 7, 0.4], [39, 9.4, 7.2, 0.4], [42, 6, 4.8, -0.6], [43.2, 3.6, 2.8, -1]]);
+    hull() { gem([6, 0, 36.6], 3.4); gem([9.6, 0, 38.6], 2.8); }
+    hull() { gem([5, 0, 32.8], 2, 6); translate([10.4, 0, 38.8]) rotate([0, 72, 0]) cylinder(r = 2.4, h = 1.4, $fn = 12); }
+    translate([10.4, 0, 38.8]) rotate([0, 72, 0]) difference() { cylinder(r = 2.4, h = 2.6, $fn = 12); translate([0, 0, 1.6]) cylinder(r = 1.5, h = 2, $fn = 12); }
+    hull() { translate([-8, -0.8, 38]) cube([6, 1.6, 2]); translate([-10.6, -0.7, 47]) cube([2.4, 1.4, 0.6]); }
+    // arms and ducted rotors
+    for (a = [45, 135, 225, 315]) rotate(a) {
+        hull() { gem([4.6, 0, 35.8], 2.6, 6); gem([12.8, 0, 43.8], 2, 6); }
+        translate([12.8, 0, 42.2]) difference() {
+            union() { cylinder(r1 = 1.6, r2 = 6, h = 4.4, $fn = 12); translate([0, 0, 4.4 - eps]) cylinder(r = 6, h = 2, $fn = 12); }
+            difference() {
+                translate([0, 0, 4.6]) cylinder(r = 4.8, h = 4, $fn = 12);
+                cylinder(r = 1.5, h = 6.4, $fn = 8);
+                for (k = [0:2]) rotate(120*k + 20) translate([0, -0.7, 0]) cube([5, 1.4, 5.5]);
+            }
+        }
+    }
+}
+
+// the hero's job: carries the core home, in the pack on its back
+module runner() finish() {
+    twisted([[0, 13.6], [7, 13.2], [13, 10], [17, 6.2], [20.4, 3]], 7, 22);                                // a rock to stride over
+    // legs, in mid stride
+    chain([[[-6, -3, 14], 2.6], [[-3.6, -3.2, 20], 2.7], [[0, -2.6, 26], 2.8]]);
+    chain([[[4.6, 3, 14], 2.6], [[5.6, 3.2, 19.6], 2.8], [[0.4, 2.6, 26], 2.8]]);
+    // body, leaning forward
+    hull() { gem([0.2, 0, 26], 4); gem([0.6, 0, 28], 4.4); }
+    hull() { gem([0.4, 0, 28.6], 4.4); pair() gem([2, 4.6, 34.6], 3.2); gem([3.8, 0, 34], 3); gem([1.4, 0, 37], 3); }
+    // arms, pumping
+    chain([[[0.8, 3, 26.6], 1.6], [[-2.6, 8, 32.6], 2.2], [[1.8, 7.6, 35.8], 2.8]], 6);
+    chain([[[-2.6, 8, 32.6], 2.1], [[2.8, 9, 38.6], 2.2]], 6);
+    chain([[[0.8, -3, 26.6], 1.6], [[3.4, -8, 32.4], 2.2], [[1.8, -7.6, 35.8], 2.8]], 6);
+    chain([[[3.4, -8, 32.4], 2.1], [[8.6, -7.4, 38.2], 2.2]], 6);
+    // pack, with the core showing at the back
+    hull() { gem([-1.6, 0, 27.6], 2.4); translate([-7.4, -3.6, 33]) cube([6, 7.2, 6.6]); translate([-6.4, -2.4, 40.4]) cube([5, 4.8, 0.6]); }
+    translate([-6.6, 0, 36.4]) rotate([0, -90, 0]) rotate(22.5) difference() { cylinder(r1 = 3.8, r2 = 2.6, h = 1.8, $fn = 8); translate([0, 0, 1]) cylinder(r = 1.8, h = 2, $fn = 8); }
+    // head, with a visor and two aerials
+    stack([[36, 3, 3, 2.4], [38.6, 3, 3, 2.8], [41, 5, 4.6, 3.2], [45, 5, 4.6, 3.4], [47.4, 3, 2.8, 2.8]]);
+    difference() {
+        hull() { gem([4.4, 0, 42], 3.6); gem([7.6, 0, 43.6], 2.2); }
+        translate([7, -6, 42.8]) cube([6, 12, 1.4]);
+    }
+    pair() hull() { gem([2.4, 4.4, 43], 1.4, 6); gem([-0.6, 5, 50], 0.8, 6); }
+}
+
+// the guard's job: squat, on tracks, behind a shield
+module blocker() finish() {
+    stack([[0, 13.4, 13.4, 0], [8, 12.8, 12.8, 0], [12, 11.4, 11.4, 0], [18.5, 7.6, 8.8, 0], [19.5, 6.6, 7.8, 0]]);
+    pair() difference() {
+        hull() { roller(-8, 5.6, 5.6, 8.6, 14.4); roller(7.6, 5.6, 5.6, 8.6, 14.4); }
+        for (i = [-3:3]) translate([i*3.5 - 0.5, 8, 10.4]) cube([1, 8, 3]);                                    // treads
+        hull() { roller(-7.6, 5.6, 3.2, 13.6, 15); roller(7.2, 5.6, 3.2, 13.6, 15); }
+    }
+    pair() for (x = [-7.6, 0, 7.2]) roller(x, 5.6, 2.2, 12, 14.4);
+    // shield: a ram plate, bent back at the sides, with a slot to see through
+    difference() {
+        union() {
+            hull() { translate([12, -5, 0]) cube([3, 10, 21]); translate([12, -3.4, 23]) cube([2.4, 6.8, 0.6]); }
+            pair() hull() { translate([12, 4, 0]) cube([3, 1, 21]); translate([8.6, 11.6, 0]) cube([2.6, 1.6, 16]); }
+        }
+        translate([10, -3.6, 17]) cube([8, 7.2, 1.6]);
+        translate([14.2, -2.8, 4]) cube([2, 5.6, 1]);
+        translate([14.2, -2.8, 7]) cube([2, 5.6, 1]);
+        translate([14.2, -2.8, 10]) cube([2, 5.6, 1]);
+    }
+    translate([4, -4, 0]) cube([9, 8, 15]);
+    // engine
+    difference() {
+        hull() { translate([-15, -5.4, 0]) cube([6, 10.8, 9]); translate([-12, -4.4, 12]) cube([4, 8.8, 1]); }
+        for (z = [3, 5.4, 7.8]) translate([-16, -3.6, z]) cube([1.8, 7.2, 1]);
+    }
+    // shoulders and a small head with one eye
+    pair() { hull() { gem([0, 6, 12], 3.4); gem([-0.4, 8.6, 17.6], 3.6); } hull() { gem([0, 8.6, 17], 2.4, 6); translate([4, 5, 0]) cube([8, 4.4, 10]); translate([9.6, 5.8, 0]) cube([2.4, 3.4, 15]); } }
+    stack([[19, 4, 4, -0.6], [21.4, 5.4, 5.6, -0.6], [25, 5.4, 5.6, -0.6], [27, 3.6, 4, -1]]);
+    translate([3.6, 0, 23.2]) rotate([0, 90, 0]) difference() { rotate(22.5) cylinder(r = 1.9, h = 2.8, $fn = 8); translate([0, 0, 2]) cylinder(r = 1, h = 2, $fn = 8); }
+    hull() { translate([-5, 2, 25]) cylinder(r = 1.4, h = 1, $fn = 6); translate([-5.6, 2, 32]) cylinder(r = 0.9, h = 1, $fn = 6); }
+}
+
+// the scout's job: light, quick and always looking ahead
+module rover() finish() {
+    stack([[0, 13.4, 12.8, 0], [4, 13.4, 12.4, 0], [9.6, 12.2, 11.8, 0], [15, 8.4, 7.4, 0], [19, 5.4, 4.8, 0]]);
+    pair() for (x = [-9.4, 0, 9.4]) difference() {
+        roller(x, 3.2, 4.5, 9, 14.6, 12);
+        roller(x, 3.2, 2.6, 13.8, 16, 8);
+    }
+    pair() for (x = [-9.4, 0, 9.4]) roller(x, 3.2, 1.3, 13, 14.6, 6);
+    pair() translate([-11.6, 7, 0]) cube([23.2, 4, 6]);                                                       // chassis
+    difference() {                                                                                           // nose
+        hull() { translate([6, -5.2, 0]) cube([9, 10.4, 6]); translate([3, -3.8, 17]) cube([5.5, 7.6, 1]); }
+        translate([14.2, -3.6, 2]) cube([2, 7.2, 1]);
+        translate([14.2, -3.6, 4]) cube([2, 7.2, 1]);
+    }
+    // neck and a wide head with two lenses
+    stack([[18, 4.4, 4, 1], [23, 3, 3, 1.6], [25, 3, 3, 2]]);
+    hull() { translate([0, -3, 24.6]) cube([4.6, 6, eps]); translate([-1.6, -7.4, 29]) cube([8.6, 14.8, 4]); translate([-0.8, -5.6, 34.6]) cube([6, 11.2, 0.4]); }
+    pair() translate([6.6, 3.6, 31]) rotate([0, 90, 0]) difference() { rotate(22.5) cylinder(r = 2.6, h = 1.7, $fn = 8); translate([0, 0, 0.8]) cylinder(r = 1.5, h = 2, $fn = 8); }
+    // aerial and dish at the back
+    translate([-8.4, 0, 0]) {
+        cylinder(r = 1.9, h = 36, $fn = 8);
+        translate([0, 0, 31]) difference() { cylinder(r1 = 1.6, r2 = 6, h = 5, $fn = 12); translate([0, 0, 1.8]) cylinder(r1 = 1.6, r2 = 5.4, h = 4, $fn = 12); }
+        cylinder(r = 1.1, h = 41, $fn = 8); gem([0, 0, 41], 1.7, 6);
+    }
+    hull() { translate([-9.4, -0.9, 9]) cube([1, 1.8, 13]); translate([-4, -0.9, 9]) cube([1, 1.8, 8]); }
+}
+
+module figure(w) {
+    if (w == "dragon") dragon(); if (w == "hero") hero(); if (w == "guard") guard(); if (w == "scout") scout();
+    if (w == "drone") drone(); if (w == "runner") runner(); if (w == "blocker") blocker(); if (w == "rover") rover();
+}
+robots = ["drone", "blocker", "runner", "rover", "rover", "blocker", "drone", "runner"];
+cast = theme == "robots" ? robots : owners;
 module flip(z) translate([0, 0, z]) rotate([180, 0, 0]) children();
 module piece(w, n, c) {
     color("#4a4e57") translate([0, 0, seam_z]) figure(w);
@@ -231,11 +374,10 @@ module piece(w, n, c) {
     color(c) translate([0, 0, seam_z - 2.4]) player_ring();
     color("#34373d") flip(pad_h - head_room) pillar();
 }
-names = ["dragon", "hero", "guard", "scout"];
 if (part == "figure") figure(who);
 else if (part == "base") base(layout);
 else if (part == "pillar") pillar();
 else if (part == "ring") player_ring();
 else if (part == "section") difference() { piece(who, layout, "teal"); translate([-50, -100, -1]) cube([100, 100, 100]); }
-else if (part == "pieces") for (i = [0:3]) translate([0, 46*(1.5 - i), 0]) piece(names[i], i, "#35b6c9");
-else for (p = [0, 1]) for (i = [0:3]) translate([p*62, 46*(1.5 - i), 0]) rotate(p*180) piece(names[p ? 3 - i : i], i + 4*p, p ? "#f08a24" : "#35b6c9");
+else if (part == "pieces") for (i = [0:3]) translate([0, 46*(1.5 - i), 0]) piece(cast[i], i, "#35b6c9");
+else for (p = [0, 1]) for (i = [0:3]) translate([p*62, 46*(1.5 - i), 0]) rotate(p*180) piece(cast[i + 4*p], i + 4*p, p ? "#f08a24" : "#35b6c9");
