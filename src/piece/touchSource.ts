@@ -57,6 +57,7 @@ export class TouchSource extends FrameEmitter implements FrameSource {
     // targetTouches leaves out fingers on buttons elsewhere on the page.
     this.active = Array.from(e.targetTouches, (p) => ({
       id: p.identifier, x: p.clientX - box.left, y: p.clientY - box.top,
+      radiusX: p.radiusX, radiusY: p.radiusY, force: p.force,
     }));
     const frame: TouchFrame = {
       t: e.timeStamp,

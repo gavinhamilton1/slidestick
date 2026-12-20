@@ -26,6 +26,14 @@ export type TraceInfo = Pick<Trace, 'profile' | 'pxPerMm' | 'liftGapMs' | 'devic
 
 const round = (v: number) => Math.round(v * 100) / 100;
 
+function copyTouch(p: TouchPoint): TouchPoint {
+  const copy: TouchPoint = { id: p.id, x: round(p.x), y: round(p.y) };
+  if (p.radiusX !== undefined) copy.radiusX = round(p.radiusX);
+  if (p.radiusY !== undefined) copy.radiusY = round(p.radiusY);
+  if (p.force !== undefined) copy.force = Math.round(p.force * 10_000) / 10_000;
+  return copy;
+}
+
 export class TraceRecorder {
   private start: number | null = null;
   private frames: TouchFrame[] = [];
@@ -56,7 +64,7 @@ export class TraceRecorder {
     this.frames.push({
       t: round(frame.t - this.start),
       kind: frame.kind,
-      touches: frame.touches.map((p) => ({ id: p.id, x: round(p.x), y: round(p.y) })),
+      touches: frame.touches.map(copyTouch),
       changed: [...frame.changed],
     });
   }

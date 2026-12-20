@@ -145,6 +145,7 @@ test.describe('real touch events', () => {
         const touch = (p: string) => new Touch({
           identifier: Object.keys(pads).indexOf(p), target,
           clientX: x + pads[p]![0] * scale, clientY: 400 + pads[p]![1] * scale,
+          radiusX: 12.5, radiusY: 11, force: 0.4375,
         });
         const active = down.map(touch);
         const changed = type === 'touchmove' ? down
@@ -195,5 +196,17 @@ test.describe('real touch events', () => {
     await send('touchend', []);
     await expect(verdict).toHaveText('Lifted');
     await expect(status(page)).not.toHaveText('TRACKING');
+
+    // A recording keeps the size and pressure of every touch.
+    const record = page.locator('[data-id="record"]');
+    await record.click();
+    await send('touchstart', rest);
+    await send('touchend', []);
+    await record.click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export JSON' }).click();
+    const trace = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+    expect(trace.frames[0].touches).toHaveLength(4);
+    expect(trace.frames[0].touches[0]).toMatchObject({ radiusX: 12.5, radiusY: 11, force: 0.4375 });
   });
 });

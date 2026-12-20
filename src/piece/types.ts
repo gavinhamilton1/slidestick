@@ -34,6 +34,10 @@ export interface TouchPoint {
   id: number;
   x: number; // CSS px from the left of the play area
   y: number; // CSS px from the top of the play area
+  // As the browser reports them, for recordings only. Many screens send 0 or a constant.
+  radiusX?: number; // CSS px
+  radiusY?: number; // CSS px
+  force?: number; // 0 to 1
 }
 
 export type FrameKind = 'start' | 'move' | 'end' | 'cancel';
