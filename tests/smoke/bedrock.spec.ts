@@ -47,10 +47,22 @@ test('two people: move, dig, build, undo, fight and light a beacon', async ({ pa
   const before = (await state(page)).cells[spot]!.length;
   await tap(page, spot);
   expect((await state(page)).cells[spot]!.length).toBe(before + 1);
-  await expect(says(page)).toContainText('End your turn, or undo');
+  await expect(says(page)).toContainText('Turn over, unless you undo');
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
   expect((await state(page)).pieces[1]!.at).toBe(guard);
+
+  // Undoing stops the turn from passing.
+  await page.waitForTimeout(2000);
+  await expect(stage(page)).toHaveAttribute('data-turn', '0');
+
+  // A turn with something left to do waits for the player.
+  await tap(page, guard);
+  await tap(page, to);
+  await page.waitForTimeout(4000);
+  await expect(stage(page)).toHaveAttribute('data-turn', '0');
+  await expect(says(page)).toContainText('Now do one thing, or end your turn');
+  await page.getByRole('button', { name: 'Undo' }).click();
 
   await page.getByRole('button', { name: 'Hint (3)' }).click();
   await expect(says(page)).toContainText('Try the');
@@ -70,7 +82,9 @@ test('two people: move, dig, build, undo, fight and light a beacon', async ({ pa
   await tap(page, 20);
   expect((await state(page)).pieces[2]!.at).toBe(-1);
   await expect(says(page)).toContainText('Teal Hero is beaten');
-  await page.getByRole('button', { name: 'End turn' }).click();
+  // Nothing is left to do, so the turn passes by itself.
+  await expect(stage(page)).toHaveAttribute('data-turn', '0', { timeout: 6000 });
+  await expect(says(page)).toContainText('Teal Hero is beaten');
   await expect(page.locator('footer p')).toContainText('Teal Hero back in');
 
   await page.evaluate(() => {

@@ -170,6 +170,10 @@ const bedrock = {
   heroLives: 2,
   startEarth: 3,
   stealReach: 1, // levels above its own that a piece can steal from
+  // The turn passes by itself this long after there is nothing left to do, so there is
+  // time to undo. It waits longer when one of your pieces is in danger.
+  passAfterS: 1.5,
+  passInDangerS: 3.5,
   hints: 3,
   bot: {
     easy: { look: 0, pick: 6 }, normal: { look: 4, pick: 2 }, hard: { look: 14, pick: 1 },

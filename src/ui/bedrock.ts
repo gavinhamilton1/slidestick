@@ -34,7 +34,7 @@ const SOUNDS: Partial<Record<BedrockEvent, GameEventType>> = {
 
 const RULES = [
   'Dig up crystals and carry them home. The first to fill their beacon wins.',
-  'On your turn, move one piece and then do one thing with it: dig, build, attack, or handle a crystal. You can climb one block, and Scouts and Dragons two.',
+  'On your turn, move one piece and then do one thing with it: dig, build, attack, or handle a crystal. Your turn then passes by itself, with a moment to undo first. You can climb one block, and Scouts and Dragons two.',
   'A hit makes a piece drop its crystal. With no hearts left it goes home for a while, but beat a Hero twice and you win.',
   'The game lasts one day. If nobody has won by nightfall, the fullest beacon wins.',
 ];
@@ -81,6 +81,7 @@ export function mountBedrock(root: HTMLElement): () => void {
   let danger = new Set<number>();
   let plan: Plan | null = null;
   let botWait = 0;
+  let doneFor = 0; // seconds since there was nothing left to do this turn
 
   const isBotTurn = () => opponent === 'computer' && world.state.turn === 1;
   const canPlay = () => phase === 'playing' && !isBotTurn() && !world.state.over;
@@ -249,10 +250,28 @@ export function mountBedrock(root: HTMLElement): () => void {
   canvas.addEventListener('pointercancel', () => { pressed = -1; }, { signal: abort.signal });
 
   function endTurn(): void {
+    // Keep the news up, so the next player can see what happened.
+    const before = news.replace(' Take it home.', '');
     news = '';
     world.endTurn();
+    news ||= before;
+    doneFor = 0;
     changed();
     select(null);
+  }
+
+  /** Nothing is left for this turn's piece to do. */
+  function turnDone(): boolean {
+    const { active } = world.state;
+    return canPlay() && active !== null && world.moves(active).length === 0 && world.actions(active).length === 0;
+  }
+
+  const endangered = () => [...danger].filter((id) => world.state.pieces[id]!.side === world.state.turn);
+
+  /** Passes the turn on, after a moment to undo. */
+  function passTurn(dt: number): void {
+    doneFor = turnDone() ? doneFor + dt : 0;
+    if (doneFor >= (endangered().length > 0 ? B.passInDangerS : B.passAfterS)) endTurn();
   }
 
   // ---- bars ----
@@ -279,7 +298,7 @@ export function mountBedrock(root: HTMLElement): () => void {
   const set = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
 
   function message(): string {
-    const { pieces, active, acted } = world.state;
+    const { pieces, active } = world.state;
     if (isBotTurn()) return news || 'The computer is thinking.';
     if (hint) {
       if (hint.steps.length === 0) return 'I would end the turn here.';
@@ -289,12 +308,13 @@ export function mountBedrock(root: HTMLElement): () => void {
       })[s.type]);
       return `Try the ${KIND_NAMES[pieces[hint.id]!.kind]}: ${words.join(', then ')}.`;
     }
-    const mine = [...danger].filter((id) => pieces[id]!.side === world.state.turn);
+    const mine = endangered();
     const warning = mine.length === 0 ? ''
       : ` Careful, your ${mine.map((id) => KIND_NAMES[pieces[id]!.kind]).join(' and ')} could be beaten next turn.`;
     const next = active === null ? (selected === null ? 'Choose a piece.'
       : `Move your ${KIND_NAMES[pieces[selected]!.kind]}, or pick something to do.`)
-      : acted ? 'End your turn, or undo.' : 'Now do one thing, or end your turn.';
+      : turnDone() ? 'Turn over, unless you undo.'
+        : world.actions(active).length > 0 ? 'Now do one thing, or end your turn.' : 'Move it, or end your turn.';
     return `${news ? `${news} ` : ''}${next}${warning}`;
   }
 
@@ -304,7 +324,7 @@ export function mountBedrock(root: HTMLElement): () => void {
     set(who, SIDE_NAMES[side]);
     set(says, phase === 'menu' || over ? '' : message());
     undo.disabled = !mine || !world.canUndo;
-    help.disabled = !mine || (hintsLeft[turn] <= 0 && !hint);
+    help.disabled = !mine || turnDone() || (hintsLeft[turn] <= 0 && !hint);
     set(help, `Hint (${hintsLeft[turn]})`);
     end.disabled = !mine;
     end.classList.toggle('primary', mine && world.state.acted);
@@ -387,10 +407,7 @@ export function mountBedrock(root: HTMLElement): () => void {
     const step = plan.steps.shift();
     if (!step) {
       plan = null;
-      // Keep the news up, so the player can see what happened.
-      const what = news;
       endTurn();
-      if (!news) news = what;
       return;
     }
     if (step.type === 'move') doMove(plan.id, step.to); else doAction(plan.id, step);
@@ -413,6 +430,7 @@ export function mountBedrock(root: HTMLElement): () => void {
     phaseAge += dt;
     if (phase === 'playing' && world.state.over) go('over');
     if (phase === 'playing' && isBotTurn()) playBot(dt);
+    else passTurn(dt);
     const { pieces } = world.state;
     pieces.forEach((p, id) => {
       if (p.at < 0) return;

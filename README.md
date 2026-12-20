@@ -68,7 +68,7 @@ Drag the pieces with a mouse or a finger, or use the [printed ones](#board-game-
 
 A cross between chess and a block building game, for two or for one against the computer, and simple enough for children of about 8. Dig up crystals, carry them home and be the first to fill your beacon with three. This is a plain board for trying out the rules, so expect both the rules and the graphics to change.
 
-- On your turn, move one piece and then do one thing with it: dig, build, attack, or handle a crystal. You can undo anything until you end your turn, and there are three hints each.
+- On your turn, move one piece and then do one thing with it: dig, build, attack, or handle a crystal. The turn then passes by itself after a moment, which gives you time to undo, and you only need **End turn** if you don't want to use the rest of it. There are three hints each.
 - The numbers show how high the ground is. You can climb one block and drop any distance. Attacks from above take an extra half heart.
 - The **Hero** moves one square in any direction. The **Guard** moves two, breaks stone in one hit, is the only one who can build with it, and shoves enemies back. The **Scout** moves like a knight, climbs two blocks, digs two a turn and can act before it moves. The **Dragon** flies up to three squares in a straight line and breathes fire over two, but then has to rest for a turn. It can't carry crystals.
 - Everyone has four hearts and no turn can take more than two. A hit makes a piece drop its crystal. With no hearts left it misses three turns and comes back with two hearts, but a Hero beaten twice loses the game.
