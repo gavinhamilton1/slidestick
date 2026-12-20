@@ -1,10 +1,16 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // A static site on Cloudflare Workers: no script, only the files in dist.
+  // The website and games are the files in dist. The script only relays messages
+  // between linked screens, at /link/ and a code.
   "name": "slidestick",
   "compatibility_date": "2026-12-19",
+  "main": "relay/worker.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/link/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "LinkRoom" }] },
+  "migrations": [{ "tag": "rooms", "new_sqlite_classes": ["LinkRoom"] }]
 }

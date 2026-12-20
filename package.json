@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "relay": "wrangler dev --port 8787",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:smoke": "playwright test",

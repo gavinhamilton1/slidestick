@@ -1,6 +1,8 @@
 import { audio } from '../game/audio';
+import { mountBedrock } from './bedrock';
 import { mountDuel } from './duel';
 import { mountEmber } from './ember';
+import { mountLinkTest } from './linkTest';
 import { mountPieces } from './pieces';
 import { mountPlay } from './play';
 import { loadSettings } from './settings';
@@ -10,7 +12,8 @@ import { mountTouchLab } from './touchLab';
 
 const SCREENS: Record<string, (root: HTMLElement) => () => void> = {
   '#lab': mountTouchLab, '#setup': mountSetup, '#play': mountPlay,
-  '#duel': mountDuel, '#ember': mountEmber, '#pieces': mountPieces,
+  '#duel': mountDuel, '#ember': mountEmber, '#bedrock': mountBedrock, '#pieces': mountPieces,
+  '#link': mountLinkTest, // or #link=CODE to join straight away
 };
 
 /** Screens are chosen by the URL hash, so the Touch Lab can be opened directly. */
@@ -19,7 +22,7 @@ export function startApp(root: HTMLElement): void {
   const show = () => {
     unmount();
     root.replaceChildren();
-    unmount = (SCREENS[location.hash] ?? mountTitle)(root);
+    unmount = (SCREENS[location.hash.split('=')[0]!] ?? mountTitle)(root);
   };
   audio.muted = loadSettings().muted;
   for (const type of ['click', 'keydown', 'touchend']) {

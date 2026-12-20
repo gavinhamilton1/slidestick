@@ -148,6 +148,59 @@ const ember = {
   bot: { speed: 130, pauseS: 0.45 },
 };
 
+/** The block building game. Life and damage are in half hearts, and heights in blocks. */
+const bedrock = {
+  columns: 6, rows: 8, // each player's back row is at one end
+  maxHeight: 4,
+  crystalsToWin: 3,
+  crystalsEach: 3, // buried in each half
+  days: 20, // turns each, and then night falls
+  life: 8,
+  maxHit: 4, // the most one turn can take, so nothing goes from full life to out
+  hit: { dragon: 4, hero: 3, guard: 2, scout: 1 },
+  highGround: 1, // extra when attacking from above
+  fallFree: 1, // levels that can be fallen without getting hurt
+  climb: { dragon: 2, hero: 1, guard: 1, scout: 2 },
+  flight: 3,
+  fireRange: 2,
+  fireRest: 2, // counts down at the start of each of your turns
+  scoutDigs: 2,
+  outTurns: 3,
+  backLife: 4,
+  heroLives: 2,
+  startEarth: 3,
+  stealReach: 1, // levels above its own that a piece can steal from
+  hints: 3,
+  bot: {
+    easy: { look: 0, pick: 6 }, normal: { look: 4, pick: 2 }, hard: { look: 14, pick: 1 },
+    pauseS: 0.55,
+    value: {
+      stacked: 110, carried: 50, carriedStep: 5, nearCrystal: 1.6, buried: 2, life: 4.5, out: 12,
+      heroDown: 70, stealable: 14, beaconBase: 5, escort: 1, chase: 1.5, raid: 4, lastHero: 2,
+    },
+  },
+};
+
+/** Linking screens together. Units are mm and seconds. */
+const link = {
+  code: { letters: 'BCDFGHJKLMNPQRSTVWXZ', length: 5 }, // no vowels, so it never spells anything
+  maxScreens: 4,
+  maxMessage: 4000, // characters
+  maxMessagesPerS: 120,
+  layout: { snapRad: 25 * DEG },
+  minSwipe: 20,
+  gap: { start: 20, min: 0, max: 60 }, // between the two pictures, so it includes both borders
+  resized: 2, // a bigger change than this means the tablet was turned round
+  grid: 20,
+  ball: { radius: 8, stepHz: 120, friction: 110, minGapSpeed: 80, maxGapMm: 90 },
+  grab: 18, // how close to the ball a finger has to be
+  maxThrow: 500,
+  throwMs: 80, // how far back to look for the speed of a drag
+  sendMs: 25,
+  crossed: { withinMs: 2000, withinMm: 60 }, // a finger landing like this came from the other screen
+  pingMs: 2000,
+};
+
 const game = {
   stepHz: 120, // 7
   maxFrameMs: 100, // longer stalls are skipped, not simulated
@@ -194,6 +247,8 @@ export const CONFIG = {
   game,
   duel,
   ember,
+  bedrock,
+  link,
   piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
   scale: {
     // Guesses used only until the device is calibrated.

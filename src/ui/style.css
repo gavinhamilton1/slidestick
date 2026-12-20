@@ -163,7 +163,7 @@ dd { margin: 0; }
 .menu.center p { font-size: 16px; }
 .menu fieldset { border: 0; margin: 0; padding: 0; }
 .menu legend { padding: 0 0 6px; color: #a9b4cf; }
-.controls button[aria-pressed='true'], .panel button[aria-pressed='true'], .menu button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
+.controls button[aria-pressed='true'], .panel button[aria-pressed='true'], .menu button[aria-pressed='true'], .tools button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
 .menu .keys { display: grid; gap: 6px; }
 .menu .keys p { font-size: 14px; color: #a9b4cf; }
 .menu .keys:empty { display: none; }
@@ -196,3 +196,36 @@ a { color: #8fb8ff; }
 .turn-bar p { flex: 1; min-width: 0; color: #c6d0e8; }
 .turn-bar button { white-space: nowrap; }
 .ember .menu.center { width: 460px; }
+
+.link .surface { touch-action: none; }
+.link .menu.center { width: 440px; }
+.link .menu input { font: inherit; color: inherit; width: 100%; min-height: 52px; padding: 0 14px; font-size: 24px; letter-spacing: 0.2em; text-transform: uppercase; background: #070b16; border: 1px solid #35436b; border-radius: 8px; }
+.link .menu .code { font-size: 56px; font-weight: 800; letter-spacing: 0.14em; text-align: center; line-height: 1; }
+.link .qr { width: 220px; height: 220px; align-self: center; image-rendering: pixelated; border-radius: 8px; }
+.link .problem { color: #ffb454; }
+.link .problem:empty { display: none; }
+.link-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.link-bar[hidden] { display: none; }
+.link-bar p { flex: 1; min-width: 0; font-size: 18px; text-shadow: 0 1px 4px #070b16; }
+.link-bar button, .link-bar label { pointer-events: auto; }
+.link-bar label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-bar input { width: 130px; min-height: 44px; }
+
+.bedrock .tools { border-bottom: 0; border-top: 3px solid var(--side); }
+.bedrock .tools button { min-width: 76px; }
+.bedrock .menu fieldset[hidden] { display: none; }
+@media (max-width: 720px) {
+  .bedrock .turn-bar { flex-wrap: wrap; gap: 8px; }
+  .bedrock .turn-bar p { flex-basis: 100%; }
+  .bedrock .turn-bar button { flex: 1; min-width: 0; padding: 0 8px; }
+}

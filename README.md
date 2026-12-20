@@ -2,7 +2,7 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I designed the Slidestick: a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics at all, and the screen sees its pads as fingertips.
 
-This repo has the 3D model, the code that tracks the piece and three games: **Rocket Blaster** for one player, **Puck Duel** for two, and **Ember**, a board game for two that has its own set of pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D model, the code that tracks the piece and four games: **Rocket Blaster** for one player, **Puck Duel** for two, and two board games for two, **Ember** and **Bedrock**. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -64,6 +64,19 @@ A strategy game for two, or for one against the computer. An ember lies in the m
 
 Drag the pieces with a mouse or a finger, or use the [printed ones](#board-game-pieces). You can mix the two, so you only need to print the pieces you want. With the real Dragon, lift it off the glass and put it down where you want it to land.
 
+### Bedrock
+
+A cross between chess and a block building game, for two or for one against the computer, and simple enough for children of about 8. Dig up crystals, carry them home and be the first to fill your beacon with three. This is a plain board for trying out the rules, so expect both the rules and the graphics to change.
+
+- On your turn, move one piece and then do one thing with it: dig, build, attack, or handle a crystal. You can undo anything until you end your turn, and there are three hints each.
+- The numbers show how high the ground is. You can climb one block and drop any distance. Attacks from above take an extra half heart.
+- The **Hero** moves one square in any direction. The **Guard** moves two, breaks stone in one hit, is the only one who can build with it, and shoves enemies back. The **Scout** moves like a knight, climbs two blocks, digs two a turn and can act before it moves. The **Dragon** flies up to three squares in a straight line and breathes fire over two, but then has to rest for a turn. It can't carry crystals.
+- Everyone has four hearts and no turn can take more than two. A hit makes a piece drop its crystal. With no hearts left it misses three turns and comes back with two hearts, but a Hero beaten twice loses the game.
+- You can steal the top crystal from the other beacon, so raise yours on blocks to keep it out of reach.
+- The game lasts one day, which is 20 turns each. At nightfall the fullest beacon wins, and then whoever has the most hearts.
+
+If one player is stronger, have them collect four crystals. You play it with a finger or a mouse for now, and the printed pieces will come later.
+
 ### No Slidestick? Use your fingers
 
 On a tablet, choose **Fingers** on the title screen and hold your hand on the glass as if you were gripping a Slidestick:
@@ -76,7 +89,7 @@ If you run out of twist, lift one steering finger at a time and put it back down
 
 ### Run it without a server
 
-The games are a single static page with no backend. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
+The games are a single static page and don't need a backend; only the **Link screens** test does. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
 
 ## Before it touches your screen
 
@@ -123,6 +136,8 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 The Touch Lab shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
 **Tell pieces apart**, also in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in the model. I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+
+**Link screens**, also in the Touch Lab, is a first try at games that spread over more than one tablet. Choose **Get a code** on one, then point the camera of the other at the square or type the code. Put them side by side and swipe from the middle of each one towards the other, aiming both swipes at the same spot between them, and they work out where they are. You can then roll a ball from one to the other, and it tells you how far your finger landed from where it was expected. Calibrate each tablet first, as otherwise their sizes are a guess. It works with up to four screens, and I have only tried it with browser windows on a computer so far.
 
 **If you print one, I'd really like to see your data.** Please open an issue with your tablet model, your filament and the file from **Export JSON**, which includes your browser and device type along with the touches you recorded.
 
@@ -171,6 +186,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 |---|---|
 | `npm test` | Unit tests, including bots that play both games |
 | `npm run test:smoke` | Browser tests, using your installed Chrome |
+| `npm run relay` | The relay for linked screens, which you run next to `npm run dev` after building once |
 | `npm run build` | Type check, then build the website and games into `dist/` |
 
 | Folder | Contents |
@@ -179,6 +195,9 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/game/` | Rocket Blaster's rules, level, drawing and sound |
 | `src/duel/` | Puck Duel's rules, drawing and computer opponent |
 | `src/ember/` | Ember's rules, drawing and computer opponent |
+| `src/link/` | Linking screens: the connection, the positions and the QR code |
+| `relay/` | The relay that passes messages between linked screens |
+| `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |
@@ -191,7 +210,7 @@ Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
 ## Host the website
 
-The website and the games are plain files, hosted on Cloudflare Workers as static assets with the settings in `wrangler.jsonc`. `npm run deploy` builds and publishes them if you are signed in to Cloudflare.
+The website and the games are plain files, hosted on Cloudflare Workers as static assets with the settings in `wrangler.jsonc`. The one exception is a small relay that passes messages between linked screens. It stores nothing, and the link is gone when the last screen leaves. `npm run deploy` builds and publishes them if you are signed in to Cloudflare.
 
 ## Licence
 

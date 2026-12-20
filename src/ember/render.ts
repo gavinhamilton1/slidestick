@@ -221,7 +221,7 @@ const ICONS: Record<Kind, Path2D> = {
   scout: new Path2D('M0 -11.5 C4 -8 6.5 -3 6 1 L9.5 10 H-9.5 L-6 1 C-6.5 -3 -4 -8 0 -11.5 Z M0 -4.5 C-2.6 -3 -3.4 0 -2.8 3 H2.8 C3.4 0 2.6 -3 0 -4.5 Z'),
 };
 
-function drawIcon(ctx: CanvasRenderingContext2D, kind: Kind): void {
+export function drawIcon(ctx: CanvasRenderingContext2D, kind: Kind): void {
   ctx.fill(ICONS[kind], 'evenodd');
 }
 

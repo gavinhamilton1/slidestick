@@ -71,6 +71,11 @@ export function mountTouchLab(root: HTMLElement): () => void {
         </section>
 
         <section>
+          <h2>More than one screen</h2>
+          <button data-id="link">Link screens</button>
+        </section>
+
+        <section>
           <h2>Trace</h2>
           <div class="row">
             <button data-id="record"></button>
@@ -431,6 +436,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
   });
   on('back', 'click', () => { location.hash = ''; });
   on('pieces', 'click', () => { location.hash = '#pieces'; });
+  on('link', 'click', () => { location.hash = '#link'; });
   on('spread', 'input', () => setSpread(Number(spreadInput.value)));
   on('calibrate', 'click', () => {
     cancelTest();

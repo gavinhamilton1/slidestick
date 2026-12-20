@@ -52,13 +52,16 @@ function modelFiles(): Plugin {
   };
 }
 
+const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
+
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk
   appType: 'mpa',
   plugins: [singleFile(), modelFiles()],
   build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', GAMES, 'safety/index.html', '404.html'] } },
+  // Linked screens need the relay: run `npm run relay` next to this.
   // Listen on every interface so a tablet on the same network can connect.
-  server: { host: true, port: 5173 },
-  preview: { host: true, port: 4173 },
+  server: { host: true, port: 5173, proxy: relay },
+  preview: { host: true, port: 4173, proxy: relay },
   test: { include: ['tests/unit/**/*.test.ts'] },
 });

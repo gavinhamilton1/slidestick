@@ -27,6 +27,11 @@ export function mountTitle(root: HTMLElement): () => void {
           <p>A board game for two. Bring the ember home before the other side does.</p>
           <button class="primary" data-go="ember" aria-label="Play Ember">Play</button>
         </section>
+        <section>
+          <h2>Bedrock</h2>
+          <p>A block building battle for two. Dig up crystals and light your beacon.</p>
+          <button class="primary" data-go="bedrock" aria-label="Play Bedrock">Play</button>
+        </section>
       </div>
       <nav class="controls" hidden>
         <button data-controls="slidestick">Slidestick</button>
@@ -72,6 +77,7 @@ export function mountTitle(root: HTMLElement): () => void {
       const go = b.dataset.go!;
       // With a Slidestick the screen has to be measured before the first game.
       const ready = kind === 'sim' ? isSetupDone(kind) || go !== 'play'
+        : go === 'bedrock' ? true // played with a finger, so there is nothing to measure
         : now === 'fingers' || loadScale(kind, slidestick).calibrated;
       if (go === 'setup' || (go !== 'lab' && !ready)) openSetup(go === 'setup' ? '#play' : `#${go}`);
       else location.hash = `#${go}`;
