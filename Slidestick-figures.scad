@@ -33,7 +33,7 @@ slot_play  = 3;     // degrees of clearance each side of a lug
 
 /* [Base] */
 standoff = 4;
-block_h  = 17;     // the same chamber and pillar as Slidestick-pillar.scad
+block_h  = 17;     // the same chamber and pillar as Slidestick.scad
 pad_d    = 8;
 plug_r   = 9;      // the part that goes up inside the figure
 seam_r   = 12.5;   // where the figure meets the base

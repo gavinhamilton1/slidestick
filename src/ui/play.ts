@@ -190,7 +190,7 @@ export function mountPlay(root: HTMLElement): () => void {
       pose, speed, bannerAge, clock: now / 1000, phase: flow.phase, progress: flow.progress,
     });
     if (fingers) drawFingers(ctx, scale, fingers, '#5fd4ff');
-    // Read by the smoke test, and lets CSS hide the cursor during play.
+    // Read by the smoke test.
     const phase = alive ? flow.phase : world.outcome;
     if (stage.dataset.phase !== phase) stage.dataset.phase = phase;
     const score = String(world.score);

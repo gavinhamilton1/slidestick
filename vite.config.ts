@@ -3,7 +3,7 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const GAMES = 'play/index.html';
-const MODEL = ['Slidestick.stl', 'Slidestick.scad'];
+const MODEL = ['Slidestick-base.stl', 'Slidestick-cap.stl', 'Slidestick-pillars.stl', 'Slidestick.scad'];
 
 /**
  * Puts the games' script and styles inside their page. Browsers refuse to load

@@ -4,7 +4,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 This repo has the 3D model, the code that tracks the piece and four games: **Rocket Blaster** for one player, **Puck Duel** for two, and two board games for two, **Ember** and **Bedrock**. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
-> **Where this is today:** I am still testing the design. The centre pad didn't register on the first print, so the model now has a stronger spring that I haven't proved on a screen yet. If you print one now you are very welcome to, but expect the design to change.
+> **Where this is today:** I am still testing the design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
 ## Try the games
 
@@ -99,10 +99,10 @@ It also has small parts that can snap off, so keep it away from children under t
 
 ## Print a Slidestick
 
-The model is in [Slidestick.scad](Slidestick.scad) (the OpenSCAD source) and [Slidestick.stl](Slidestick.stl), which has both parts laid out ready to print.
+The model is [Slidestick.scad](Slidestick.scad) (the OpenSCAD source), and there are three files to print: [Slidestick-base.stl](Slidestick-base.stl), [Slidestick-cap.stl](Slidestick-cap.stl) and [Slidestick-pillars.stl](Slidestick-pillars.stl).
 
-1. Print both parts in **conductive PLA** without supports. The base prints with its pads up and the cap prints with its top face down.
-2. Flip the base over onto the cap, so that the trigger foot goes through the hole in the nose, the post goes into the centre plunger and the keys go into the slots.
+1. Print everything in **conductive PLA** without supports, the way up it loads, with the pillars at 100% infill because their weight is what holds them on the glass. There are three pillars, each slightly thinner than the last, and you only need the one that slides most freely without rattling.
+2. Drop the pillar into the flat side of the base, narrow end first. Guide the trigger foot through the hole in the nose and press the two parts together until all four clips click.
 3. Lay a sheet of fine sandpaper on something flat and gently drag the Slidestick over it a few times, pads down, so that the contacts are smooth. Wipe off all of the dust before it goes near your screen.
 
 Printers vary, so if the fit or the feel is off these are the values in the `.scad` file I would look at first:
@@ -110,10 +110,12 @@ Printers vary, so if the fit or the feel is off these are the values in the `.sc
 | Value | Changes |
 |---|---|
 | `key_fit` | How tightly the two parts join |
-| `hinge_t` | How hard the button is to press |
-| `spring_t` | How hard the centre pad presses on the glass; force goes up with the cube of the thickness, so change it one layer at a time |
-| `edge_r` | How rounded the top edges of the cap are |
-| `post_gap` | Raise it if the centre plunger sticks |
+| `clip_catch` | How firmly the clips hold; lower it if one snaps |
+| `hinge_t` | How hard the button is to press, and how strongly it comes back; force goes up with the cube of the thickness |
+| `foot_swing` | Raise it if the trigger sticks, to give the foot more room towards the centre |
+| `gaps` | How loosely each of the three pillars fits |
+
+Earlier designs and test prints are in [old-models](old-models/), and you don't need any of them to print a Slidestick.
 
 ### How it works
 
@@ -122,7 +124,7 @@ The piece has no capacitance of its own and simply carries the touch of your han
 | Pad | Job |
 |---|---|
 | `TAIL`, `LEFT`, `RIGHT` | Always on the glass, and their uneven triangle gives the direction |
-| `LIFT` | On a spring in the centre, so it leaves the glass last and we can tell a lift from letting go |
+| `LIFT` | A loose pillar in the centre, so it leaves the glass last and we can tell a lift from letting go |
 | `FIRE` | Under the nose, and touches the glass only while the button is pressed |
 
 ## Use it on a tablet
@@ -135,7 +137,7 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 
 The Touch Lab shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
-**Tell pieces apart**, also in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in the model. I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+**Tell pieces apart**, also in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
 
 **Link screens**, also in the Touch Lab, is a first try at games that spread over more than one tablet. Choose **Get a code** on one, then point the camera of the other at the square or type the code. Put them side by side and swipe from the middle of each one towards the other, aiming both swipes at the same spot between them, and they work out where they are. You can then roll a ball from one to the other, and it tells you how far your finger landed from where it was expected. Calibrate each tablet first, as otherwise their sizes are a guess. It works with up to four screens, and I have only tried it with browser windows on a computer so far.
 
@@ -199,6 +201,8 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `relay/` | The relay that passes messages between linked screens |
 | `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
+| `figures/` | The board game pieces to print |
+| `old-models/` | Earlier Slidesticks and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |
 | `src/config.ts` | Every number you might want to tune |
@@ -216,6 +220,6 @@ The website and the games are plain files, hosted on Cloudflare Workers as stati
 
 - **Code:** [MIT](LICENSE)
 - **Website fonts** (`site/fonts/`): [SIL Open Font License](site/fonts/OFL.txt)
-- **3D model** (`Slidestick.scad` and `Slidestick.stl`): [CC BY 4.0](LICENSE-3D-MODEL.md)
+- **3D models** (the `.scad` and `.stl` files): [CC BY 4.0](LICENSE-3D-MODEL.md)
 
 Both allow commercial use; I just ask that you keep the copyright notice with the code and give credit when you share the model.

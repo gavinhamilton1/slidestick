@@ -104,7 +104,6 @@ dd { margin: 0; }
 
 .play { position: relative; height: 100%; }
 .play .surface { width: 100%; cursor: default; }
-.play[data-phase='playing'] .surface, .play[data-phase='countdown'] .surface { cursor: none; }
 /* Only the buttons take touches, so the piece can be put down anywhere else. */
 .menu {
   position: absolute;

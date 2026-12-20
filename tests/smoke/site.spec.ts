@@ -34,7 +34,9 @@ test('every link inside the website works, and the model can be downloaded', asy
       if (hash) expect(await reply.text(), link).toContain(`id="${hash.slice(1)}"`);
     }
   }
-  expect((await (await request.get('/Slidestick.stl')).body()).length).toBeGreaterThan(1_000_000);
+  for (const part of ['base', 'cap', 'pillars']) {
+    expect((await (await request.get(`/Slidestick-${part}.stl`)).body()).length).toBeGreaterThan(200_000);
+  }
 });
 
 test.describe('touch', () => {
