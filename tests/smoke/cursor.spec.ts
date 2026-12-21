@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const [hash, name] of [['play', 'Rocket Blaster'], ['duel', 'Puck Duel'], ['ember', 'Ember'], ['bedrock', 'Bedrock']]) {
+for (const [hash, name] of [['play', 'Rocket Blaster'], ['duel', 'Puck Duel'], ['ember', 'Ember'], ['bedrock', 'Bedrock'], ['showdown', 'Showdown']]) {
   test(`the cursor stays visible in ${name}`, async ({ page }) => {
     await page.goto(`/play/?sim=1#${hash}`);
     const stage = page.locator('.play'), board = stage.locator('canvas.surface');

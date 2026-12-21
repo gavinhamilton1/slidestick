@@ -143,6 +143,37 @@ test('guessing: it says what you did, and you keep score', async ({ page }) => {
 test.describe('real touch events', () => {
   test.use({ hasTouch: true });
 
+  test('the touch counter keeps the most it has seen, and says when touches are cancelled', async ({ page }) => {
+    await page.goto('/play/#lab');
+    const send = (type: string, count: number, changed: number) => page.evaluate(({ type, count, changed }) => {
+      const target = document.querySelector('.surface')!;
+      const touch = (_: unknown, identifier: number) => new Touch({
+        identifier, target, clientX: 40 + identifier * 30, clientY: 200,
+      });
+      const active = Array.from({ length: count }, touch);
+      target.dispatchEvent(new TouchEvent(type, {
+        cancelable: true, bubbles: true, touches: active, targetTouches: active,
+        changedTouches: Array.from({ length: changed }, touch),
+      }));
+    }, { type, count, changed });
+    const count = page.locator('[data-id="count"]'), dropped = page.locator('[data-id="dropped"]');
+    await expect(count).toHaveText('0 now, 0 at most');
+    for (let n = 1; n <= 11; n++) await send('touchstart', n, 1);
+    await expect(count).toHaveText('11 now, 11 at most');
+    await send('touchend', 4, 7);
+    await expect(count).toHaveText('4 now, 11 at most');
+    await expect(dropped).toContainText('cancelled any touches');
+    await send('touchcancel', 0, 4);
+    await expect(dropped).toHaveText('The screen cancelled every touch when there were 4.');
+    if (process.env.SHOTS) {
+      await count.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.SHOTS}/counter.png` });
+    }
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(count).toHaveText('0 now, 0 at most');
+    await expect(dropped).toContainText('cancelled any touches');
+  });
+
   test('the DOM source tracks pads, fires, and tells a lift from a release', async ({ page }) => {
     await page.goto('/play/#lab');
     const scale = Number((await page.locator('[data-id="scale"]').textContent())!.split(' ')[0]);

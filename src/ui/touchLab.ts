@@ -8,6 +8,7 @@ import { clearScale, createInput, inputKind, loadScale, saveScale } from './inpu
 import { drawDeparture, drawSurface, drawTrials, PadHistory } from './labDraw';
 import { GuessTest, LabelledTest } from './labTest';
 import { loadLiftGap, saveLiftGap } from './settings';
+import { TouchCounter } from './touchCounter';
 
 const LAB = CONFIG.lab;
 
@@ -37,6 +38,18 @@ export function mountTouchLab(root: HTMLElement): () => void {
         <canvas class="timeline" data-id="timeline" aria-label="Pads over the last 3 seconds"></canvas>
 
         <section>
+          <button data-id="pieces">Piece identifier</button>
+        </section>
+
+        <section>
+          <h2>Touch counter</h2>
+          <p class="verdict" data-id="count"></p>
+          <p data-id="dropped" role="status"></p>
+          <p>Add fingers one at a time until the number stops going up, and that is the most this screen can see. Then stand some pieces on it and let go: it should go back to 0.</p>
+          <button data-id="resetCount">Reset</button>
+        </section>
+
+        <section>
           <h2>Lift or release</h2>
           <p class="verdict" data-id="verdict" role="status">Hold the Slidestick on the screen, then lift it or let go</p>
           <p data-id="verdictWhy"></p>
@@ -63,11 +76,6 @@ export function mountTouchLab(root: HTMLElement): () => void {
             <button data-id="clearScale">Clear</button>
           </div>
           <p data-id="scale"></p>
-        </section>
-
-        <section>
-          <h2>More than one piece</h2>
-          <button data-id="pieces">Tell pieces apart</button>
         </section>
 
         <section>
@@ -118,6 +126,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
   );
   const input = createInput(kind, surface, profile);
   const history = new PadHistory();
+  const counter = new TouchCounter();
   const recorder = new TraceRecorder(LAB.recordingMaxMs);
 
   let touches: TouchPoint[] = [];
@@ -174,7 +183,10 @@ export function mountTouchLab(root: HTMLElement): () => void {
     namePads();
     history.update(frame.t, tracker.debug.touchIds, profile.pads);
   };
-  input.source.onFrame((f) => { if (!player) handleFrame(f); });
+  input.source.onFrame((f) => {
+    if (!document.hidden) counter.handleFrame(f); // leaving the page cancels them too
+    if (!player) handleFrame(f);
+  });
 
   tracker.onEvent((e) => {
     if (e.type === 'triggerDown') presses++;
@@ -394,6 +406,14 @@ export function mountTouchLab(root: HTMLElement): () => void {
     $<HTMLButtonElement>('calibrate').disabled = player !== null;
   }
 
+  function renderCounter(): void {
+    const { now, most, dropped } = counter;
+    setText($('count'), `${now} now, ${most} at most`);
+    setText($('dropped'), !dropped ? 'The screen hasn\u2019t cancelled any touches.'
+      : dropped.count >= dropped.of ? `The screen cancelled every touch when there were ${dropped.of}.`
+        : `The screen cancelled ${dropped.count} of ${dropped.of} touches.`);
+  }
+
   function renderReadout(): void {
     const { state, debug } = tracker;
     setText($('status'), state.status);
@@ -436,6 +456,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
   });
   on('back', 'click', () => { location.hash = ''; });
   on('pieces', 'click', () => { location.hash = '#pieces'; });
+  on('resetCount', 'click', () => counter.reset());
   on('link', 'click', () => { location.hash = '#link'; });
   on('spread', 'input', () => setSpread(Number(spreadInput.value)));
   on('calibrate', 'click', () => {
@@ -514,6 +535,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
     });
     history.draw(timeline, now, profile.pads);
     renderReadout();
+    renderCounter();
   };
 
   if (input.simulator) {

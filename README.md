@@ -2,7 +2,7 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I designed the Slidestick: a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics at all, and the screen sees its pads as fingertips.
 
-This repo has the 3D model, the code that tracks the piece and four games: **Rocket Blaster** for one player, **Puck Duel** for two, and two board games for two, **Ember** and **Bedrock**. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D model, the code that tracks the piece and five games: **Rocket Blaster** for one player, **Puck Duel** for two, and three board games for two, **Ember**, **Bedrock** and **Showdown**. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -75,7 +75,22 @@ A cross between chess and a block building game, for two or for one against the 
 - You can steal the top crystal from the other beacon, so raise yours on blocks to keep it out of reach.
 - The game lasts one day, which is 20 turns each. At nightfall the fullest beacon wins, and then whoever has the most hearts.
 
-If one player is stronger, have them collect four crystals. You play it with a finger or a mouse for now, and the printed pieces will come later.
+If one player is stronger, have them collect four crystals. You can play with a finger, a mouse or the same printed pieces as Ember.
+
+The printed pieces need squares of about 38 mm, which is more than most tablets have room for, so the board changes shape around the piece you are playing. The squares it can reach grow, its own square opens up underneath it, and the rest squash up with a dotted line to every piece in them, so you can always see the whole board. To play a printed piece, put it down anywhere to choose it, slide or lift it to a lit square and let go. Only the piece you are playing needs to be on the screen, so take it off when your turn ends. The menu shows how big the squares are on your screen, which is a guess until you calibrate, and you can turn the zoom off. I haven't tried this with real pieces yet.
+
+### Showdown
+
+A 4 v 4 battle for two, or for one against the computer, in the style of Top Trumps and Pokemon. It is a plain board for trying out the rules, so expect both to change.
+
+- Before the battle there is a training camp, where each player has 20 seconds to catch as many stars as they can. Then you take turns picking power cards, such as Heal, Shield, Double hit and Pounce, and give each one to a piece. Everyone gets three, so catching more stars only means you pick first.
+- Each side secretly chooses its first fighter, and only the two fighters are on the board; the other three wait on the bench.
+- On your turn you get one move and one action, in either order. A move is a walk or a swap with someone from the bench, and an action is an attack or a power card, so you can bring on a fresh piece and attack with it straight away.
+- When you attack, both cards come up side by side before you decide. The hit is the attack take away the defence, with 2 more if you are strong against them. Dragons beat Guards, Guards beat Scouts, Scouts beat Heroes and Heroes beat Dragons.
+- Hills add attack, forests add defence and springs give life back. The board changes at the end of every round, and the dashed squares show you what is coming, including where lightning will strike. Later on the edges crumble away.
+- Knock out all four to win, or have the most life left after 12 rounds. When you lose a piece, the rest of your team gets 1 more attack.
+
+The printed pieces from Ember work here too. Put a piece from the bench down anywhere to swap it in, and lift your fighter onto a lit square to move it. Only two pieces are ever on the screen, because each base uses four touches and most tablets can only see about ten at once. The squares are bigger without the zooming that Bedrock needs, but on a folding phone they still come out at about 30 mm, so the 36 mm bases hang over the edges a little. I haven't tried this with real pieces yet.
 
 ### No Slidestick? Use your fingers
 
@@ -137,7 +152,9 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 
 The Touch Lab shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
-**Tell pieces apart**, also in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+The **Touch counter** shows how many touches the screen can see right now and the most it has seen at once. Add fingers one at a time until the number stops going up and you have the limit for your tablet, and it tells you if the screen cancels touches when you go over. A standard iPad is reported to see 11 and each piece uses four or five, so I am designing the games around no more than two pieces on the screen. It is also worth standing a few pieces on the glass and letting go, because the number should go back to 0.
+
+The **Piece identifier**, on the title screen and in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
 
 **Link screens**, also in the Touch Lab, is a first try at games that spread over more than one tablet. Choose **Get a code** on one, then point the camera of the other at the square or type the code. Put them side by side and swipe from the middle of each one towards the other, aiming both swipes at the same spot between them, and they work out where they are. You can then roll a ball from one to the other, and it tells you how far your finger landed from where it was expected. Calibrate each tablet first, as otherwise their sizes are a guess. It works with up to four screens, and I have only tried it with browser windows on a computer so far.
 
@@ -147,7 +164,7 @@ The Touch Lab shows every pad live. It also times how far apart the pads leave t
 
 I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
 
-Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, and each has its number and the name of its figure underneath, which is also what **Tell pieces apart** shows. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, and each has its number and the name of its figure underneath, which is also what the **Piece identifier** shows. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
 There is also a set of robots with the same four jobs, and they fit the same bases, rings and pillars. The drone takes the place of the dragon, the runner is the hero, the blocker is the guard and the rover is the scout. The names under the bases are the medieval ones, so go by the job when you match them up. Set `theme` to `robots` in the model to see them together.
 
@@ -200,6 +217,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/link/` | Linking screens: the connection, the positions and the QR code |
 | `relay/` | The relay that passes messages between linked screens |
 | `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
+| `src/showdown/` | Showdown's rules, drawing and computer opponent |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `figures/` | The board game pieces to print |
 | `old-models/` | Earlier Slidesticks and test prints |

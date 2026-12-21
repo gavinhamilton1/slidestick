@@ -7,12 +7,13 @@ import { mountPieces } from './pieces';
 import { mountPlay } from './play';
 import { loadSettings } from './settings';
 import { mountSetup } from './setup';
+import { mountShowdown } from './showdown';
 import { mountTitle } from './title';
 import { mountTouchLab } from './touchLab';
 
 const SCREENS: Record<string, (root: HTMLElement) => () => void> = {
   '#lab': mountTouchLab, '#setup': mountSetup, '#play': mountPlay,
-  '#duel': mountDuel, '#ember': mountEmber, '#bedrock': mountBedrock, '#pieces': mountPieces,
+  '#duel': mountDuel, '#ember': mountEmber, '#bedrock': mountBedrock, '#showdown': mountShowdown, '#pieces': mountPieces,
   '#link': mountLinkTest, // or #link=CODE to join straight away
 };
 

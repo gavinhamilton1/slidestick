@@ -2,9 +2,8 @@ import { CONFIG } from '../config';
 import { drawEffects } from '../duel/render';
 import { drawIcon, SIDE_COLOURS } from '../ember/render';
 import type { Effects } from '../game/effects';
-import {
-  BEACON_AT, CELLS, columnOf, isBeacon, rowOf, type BedrockWorld, type Block, type Side,
-} from './world';
+import { SQUARE, type BoardLayout, type Spot } from './layout';
+import { BEACON_AT, CELLS, isBeacon, type BedrockWorld, type Block, type Side } from './world';
 
 /**
  * The plain test board, seen from straight above. Lighter ground is higher, and
@@ -14,42 +13,10 @@ import {
 const B = CONFIG.bedrock;
 const TAU = Math.PI * 2;
 const FONT = 'system-ui, sans-serif';
-/** A square on the board is this big in the units things are drawn in. */
-export const SQUARE = 34;
 const GOOD = '#7ee0a1', BAD = '#ff6b6b', GOLD = '#ffd166', CRYSTAL = '#8df3ff';
 export const BLOCK_COLOURS: Record<Block, readonly [number, number, number]> = {
   earth: [105, 60, 33], wood: [32, 62, 42], stone: [215, 10, 46], crystal: [188, 85, 62],
 }; // hue, saturation and lightness
-
-export interface Spot { x: number; y: number }
-
-/** Where everything is on the page. The board lies on its side on a wide screen. */
-export class BoardLayout {
-  readonly wide: boolean;
-  readonly scale: number;
-  readonly left: number;
-  readonly top: number;
-  constructor(readonly width: number, readonly height: number) {
-    this.wide = width >= height;
-    const [across, down] = this.wide ? [B.rows, B.columns] : [B.columns, B.rows];
-    this.scale = Math.max(0.1, Math.min(width / (across + 0.4), height / (down + 0.4)) / SQUARE);
-    this.left = (width - across * SQUARE * this.scale) / 2;
-    this.top = (height - down * SQUARE * this.scale) / 2;
-  }
-  /** The middle of a square, in drawing units. */
-  middle(cell: number): Spot {
-    const c = columnOf(cell), r = rowOf(cell);
-    const [x, y] = this.wide ? [B.rows - 1 - r, c] : [c, r];
-    return { x: (x + 0.5) * SQUARE, y: (y + 0.5) * SQUARE };
-  }
-  /** The square at a point on the canvas, or -1. */
-  cellAt(px: number, py: number): number {
-    const x = Math.floor((px - this.left) / this.scale / SQUARE);
-    const y = Math.floor((py - this.top) / this.scale / SQUARE);
-    const [c, r] = this.wide ? [y, B.rows - 1 - x] : [x, y];
-    return c < 0 || r < 0 || c >= B.columns || r >= B.rows ? -1 : r * B.columns + c;
-  }
-}
 
 export type Mark =
   | { kind: 'go' }
@@ -74,12 +41,11 @@ const hsl = ([h, s, l]: readonly [number, number, number], light = 0, alpha = 1)
 export function drawBedrock(
   ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, fx: Effects, view: BedrockView,
 ): void {
-  const { width, height, left, top, scale } = layout;
+  const { width, height, scale } = layout;
   const day = Math.min(1, (world.state.turnNumber - 1) / (B.days * 2));
   ctx.fillStyle = '#0b0f1b';
   ctx.fillRect(0, 0, width, height);
   ctx.save();
-  ctx.translate(left, top);
   ctx.scale(scale, scale);
   if (fx.shake > 0 && !fx.reducedMotion) {
     ctx.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake);
@@ -89,10 +55,11 @@ export function drawBedrock(
   ctx.lineJoin = ctx.lineCap = 'round';
   for (let cell = 0; cell < CELLS; cell++) drawSquare(ctx, layout, world, cell, view);
   drawShadows(ctx, layout, world, day);
+  if (view.selected !== null) drawLinks(ctx, layout, world, view.selected, view.shown);
   for (const side of [0, 1] as const) drawBeacon(ctx, layout, world, side, view);
-  view.marks.forEach((m, cell) => { if (m.kind !== 'attack') drawMark(ctx, layout.middle(cell), m); });
-  world.state.pieces.forEach((p, id) => { if (p.at >= 0) drawPiece(ctx, world, id, view); });
-  view.marks.forEach((m, cell) => { if (m.kind === 'attack') drawMark(ctx, layout.middle(cell), m); });
+  view.marks.forEach((m, cell) => { if (m.kind !== 'attack') drawMark(ctx, layout.box(cell), m); });
+  world.state.pieces.forEach((p, id) => { if (p.at >= 0) drawPiece(ctx, layout, world, id, view); });
+  view.marks.forEach((m, cell) => { if (m.kind === 'attack') drawMark(ctx, layout.box(cell), m); });
   drawEffects(ctx, fx);
   for (const f of view.floating) {
     ctx.globalAlpha = Math.max(0, 1 - f.age / 1.4);
@@ -100,13 +67,54 @@ export function drawBedrock(
   }
   ctx.globalAlpha = 1;
   // Warm at both ends of the day, and dark by the end.
-  const [w, h] = layout.wide ? [B.rows * SQUARE, B.columns * SQUARE] : [B.columns * SQUARE, B.rows * SQUARE];
+  const { x, y, w, h } = layout.whole;
   const warm = Math.abs(day - 0.45) / 0.55;
   ctx.fillStyle = `rgba(255, 120, 40, ${0.13 * warm * warm})`;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(x, y, w, h);
   ctx.fillStyle = `rgba(8, 12, 50, ${0.4 * Math.max(0, (day - 0.75) / 0.25)})`;
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillRect(x, y, w, h);
   ctx.restore();
+}
+
+/**
+ * Draws in a square as if it were full size and at the origin. Squashed squares
+ * are drawn stretched, and `keep` keeps what is on them in proportion.
+ */
+function inSquare(ctx: CanvasRenderingContext2D, layout: BoardLayout, cell: number, draw: () => void, keep = false): void {
+  const { x, y, w, h } = layout.box(cell), small = Math.min(w, h);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale((keep ? small : w) / SQUARE, (keep ? small : h) / SQUARE);
+  draw();
+  ctx.restore();
+}
+
+/** Squares this much smaller than usual only have room for a token. */
+const TOKEN = 0.62;
+const tokenAt = (layout: BoardLayout, cell: number) => {
+  const { w, h } = layout.box(cell);
+  return Math.min(w, h) < SQUARE * TOKEN;
+};
+
+/** Ties the pieces in squashed squares to the one being played, so none of them get lost. */
+function drawLinks(
+  ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, id: number, shown: readonly Spot[],
+): void {
+  if (world.state.pieces[id]!.at < 0) return;
+  const from = shown[id]!;
+  ctx.setLineDash([1, 3.5]);
+  ctx.lineWidth = 1.1;
+  world.state.pieces.forEach((p, i) => {
+    if (i === id || p.at < 0 || !tokenAt(layout, p.at)) return;
+    ctx.strokeStyle = SIDE_COLOURS[p.side];
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(shown[i]!.x, shown[i]!.y);
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 }
 
 function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, colour: string): void {
@@ -138,7 +146,12 @@ function gem(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, alp
 function drawSquare(
   ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, cell: number, view: BedrockView,
 ): void {
-  const { x, y } = layout.middle(cell), half = SQUARE / 2;
+  inSquare(ctx, layout, cell, () => drawGround(ctx, world, cell));
+  inSquare(ctx, layout, cell, () => drawOnGround(ctx, world, cell, view, tokenAt(layout, cell)), true);
+}
+
+function drawGround(ctx: CanvasRenderingContext2D, world: BedrockWorld, cell: number): void {
+  const x = 0, y = 0, half = SQUARE / 2;
   const column = world.state.cells[cell]!, top = column.at(-1), high = column.length;
   ctx.fillStyle = top ? hsl(BLOCK_COLOURS[top], (high - 2) * 7) : '#1b1a20';
   ctx.fillRect(x - half, y - half, SQUARE, SQUARE);
@@ -162,7 +175,17 @@ function drawSquare(
     ctx.lineTo(x + 8, y - 12);
     ctx.stroke();
   }
-  if (top === 'crystal') gem(ctx, x, y, 10);
+  ctx.strokeStyle = 'rgba(5, 8, 18, 0.45)';
+  ctx.lineWidth = 0.6;
+  ctx.strokeRect(x - half, y - half, SQUARE, SQUARE);
+}
+
+function drawOnGround(
+  ctx: CanvasRenderingContext2D, world: BedrockWorld, cell: number, view: BedrockView, token: boolean,
+): void {
+  const x = 0, y = 0, half = SQUARE / 2;
+  const column = world.state.cells[cell]!, top = column.at(-1), high = column.length;
+  if (top === 'crystal') gem(ctx, x, y, token ? 13 : 10);
   else if (column.includes('crystal')) {
     // Buried, but it shines through.
     const beat = 0.6 + 0.2 * Math.sin(view.clock * 2.5 + cell);
@@ -172,39 +195,34 @@ function drawSquare(
     ctx.setLineDash([3, 3]);
     ctx.strokeRect(x - half + 3, y - half + 3, SQUARE - 6, SQUARE - 6);
     ctx.setLineDash([]);
-    gem(ctx, x, y, 5, beat);
+    gem(ctx, x, y, token ? 9 : 5, beat);
   }
-  ctx.strokeStyle = 'rgba(5, 8, 18, 0.45)';
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(x - half, y - half, SQUARE, SQUARE);
-  if (!isBeacon(cell)) label(ctx, String(high), x, y - half + 4.2, 5.5, '#eef3ff');
+  if (!isBeacon(cell) && !token) label(ctx, String(high), x, y - half + 4.2, 5.5, '#eef3ff');
 }
 
 /** Higher squares throw a shadow that moves and grows through the day. */
 function drawShadows(ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, day: number): void {
   const slant = (day - 0.5) * 2; // the sun goes from left to right
-  const half = SQUARE / 2;
   for (let cell = 0; cell < CELLS; cell++) {
-    const { x, y } = layout.middle(cell);
+    const { x, y, w, h } = layout.box(cell);
     for (const [dx, dy, lean] of [[-1, 0, -slant], [1, 0, slant], [0, -1, 0.35]] as const) {
-      const from = layout.cellAt(
-        layout.left + (x + dx * SQUARE) * layout.scale, layout.top + (y + dy * SQUARE) * layout.scale);
+      const from = layout.beside(cell, dx, dy);
       if (from < 0 || lean <= 0) continue;
       const drop = world.height(from) - world.height(cell);
       if (drop <= 0) continue;
-      const long = Math.min(SQUARE, drop * (2.5 + 7 * lean));
+      const long = Math.min(1, (drop * (2.5 + 7 * lean)) / SQUARE);
       ctx.fillStyle = 'rgba(4, 6, 16, 0.38)';
-      if (dy !== 0) ctx.fillRect(x - half, y - half, SQUARE, long);
-      else ctx.fillRect(dx < 0 ? x - half : x + half - long, y - half, long, SQUARE);
+      if (dy !== 0) ctx.fillRect(x - w / 2, y - h / 2, w, h * long);
+      else ctx.fillRect(dx < 0 ? x - w / 2 : x + w / 2 - w * long, y - h / 2, w * long, h);
     }
     // A bright edge where the ground drops away.
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
     ctx.lineWidth = 1;
-    const below = layout.cellAt(layout.left + x * layout.scale, layout.top + (y + SQUARE) * layout.scale);
+    const below = layout.beside(cell, 0, 1);
     if (below >= 0 && world.height(below) < world.height(cell)) {
       ctx.beginPath();
-      ctx.moveTo(x - half + 1, y + half - 1);
-      ctx.lineTo(x + half - 1, y + half - 1);
+      ctx.moveTo(x - w / 2 + 1, y + h / 2 - 1);
+      ctx.lineTo(x + w / 2 - 1, y + h / 2 - 1);
       ctx.stroke();
     }
   }
@@ -214,7 +232,12 @@ function drawBeacon(
   ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, side: Side, view: BedrockView,
 ): void {
   const { beacons, goals } = world.state, { base, crystals } = beacons[side], goal = goals[side];
-  const { x, y } = layout.middle(BEACON_AT[side]), half = SQUARE / 2;
+  const x = 0, y = 0, half = SQUARE / 2, cell = BEACON_AT[side];
+  const { x: atX, y: atY, w, h } = layout.box(cell), s = Math.min(w, h) / SQUARE;
+  ctx.save();
+  ctx.translate(atX, atY);
+  ctx.save();
+  ctx.scale(w / SQUARE, h / SQUARE);
   ctx.fillStyle = '#12182a';
   ctx.fillRect(x - half, y - half, SQUARE, SQUARE);
   ctx.strokeStyle = SIDE_COLOURS[side];
@@ -222,6 +245,8 @@ function drawBeacon(
     ctx.lineWidth = 1.6;
     ctx.strokeRect(x - half + 1.5 + i * 2.6, y - half + 1.5 + i * 2.6, SQUARE - 3 - i * 5.2, SQUARE - 3 - i * 5.2);
   }
+  ctx.restore();
+  ctx.scale(s, s);
   if (crystals > 0) {
     const r = 14 + 2 * Math.sin(view.clock * 3) + crystals * 4;
     const g = ctx.createRadialGradient(x, y, 1, x, y, r);
@@ -234,35 +259,52 @@ function drawBeacon(
     const a = (i / goal) * TAU;
     gem(ctx, x + 6 * Math.sin(a), y - 6 * Math.cos(a), 4.4, i < crystals ? 1 : 0.16);
   }
+  ctx.restore();
 }
 
-function drawMark(ctx: CanvasRenderingContext2D, { x, y }: Spot, m: Mark): void {
-  const half = SQUARE / 2;
+function drawMark(ctx: CanvasRenderingContext2D, { x, y, w, h }: { x: number; y: number; w: number; h: number }, m: Mark): void {
+  const s = Math.min(1.3, Math.min(w, h) / SQUARE), left = x - w / 2, top = y - h / 2;
   if (m.kind === 'go') {
     ctx.fillStyle = GOOD;
     ctx.globalAlpha = 0.3;
-    ctx.fillRect(x - half + 1, y - half + 1, SQUARE - 2, SQUARE - 2);
+    ctx.fillRect(left + 1, top + 1, w - 2, h - 2);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(5, 8, 18, 0.8)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, TAU);
+    ctx.arc(x, y, 4.5 * s, 0, TAU);
     ctx.fill();
     ctx.stroke();
     return;
   }
   const colour = m.kind === 'attack' ? BAD : m.kind === 'hint' ? GOLD : m.colour;
   ctx.strokeStyle = colour;
-  ctx.lineWidth = 2.2;
-  ctx.strokeRect(x - half + 2, y - half + 2, SQUARE - 4, SQUARE - 4);
+  ctx.lineWidth = 2.2 * s;
+  ctx.strokeRect(left + 2 * s, top + 2 * s, w - 4 * s, h - 4 * s);
   const text = m.text ?? '';
-  if (text) label(ctx, text, x, m.kind === 'attack' ? y - half + 6 : y + half - 6.5, m.kind === 'attack' ? 8 : 6, colour);
+  if (text && m.kind === 'attack') label(ctx, text, x, top + 6 * s, 8 * s, colour);
+  else if (text) label(ctx, text, x, top + h - 6.5 * s, 6 * s, colour);
 }
 
 const HEART = new Path2D('M0 3.2 C-4.6 -0.4 -3.2 -3.6 -1.6 -3.6 C-0.7 -3.6 0 -2.9 0 -2.2 C0 -2.9 0.7 -3.6 1.6 -3.6 C3.2 -3.6 4.6 -0.4 0 3.2 Z');
 
-function drawPiece(ctx: CanvasRenderingContext2D, world: BedrockWorld, id: number, view: BedrockView): void {
-  const p = world.state.pieces[id]!, { x, y } = view.shown[id]!;
+function drawPiece(
+  ctx: CanvasRenderingContext2D, layout: BoardLayout, world: BedrockWorld, id: number, view: BedrockView,
+): void {
+  const p = world.state.pieces[id]!, { w, h } = layout.box(p.at), token = tokenAt(layout, p.at);
+  const x = 0, y = 0, size = Math.min(w, h) / SQUARE * (token ? 1.25 : 1);
+  ctx.save();
+  ctx.translate(view.shown[id]!.x, view.shown[id]!.y);
+  ctx.scale(size, size);
+  drawToken(ctx, world, id, view, x, y, token);
+  ctx.restore();
+}
+
+function drawToken(
+  ctx: CanvasRenderingContext2D, world: BedrockWorld, id: number, view: BedrockView,
+  x: number, y: number, token: boolean,
+): void {
+  const p = world.state.pieces[id]!;
   const colour = SIDE_COLOURS[p.side], half = SQUARE / 2, r = 11.5;
   if (p.crystal) {
     const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, half + 5);
@@ -302,6 +344,7 @@ function drawPiece(ctx: CanvasRenderingContext2D, world: BedrockWorld, id: numbe
   ctx.fillStyle = '#eef3ff';
   drawIcon(ctx, p.kind);
   ctx.restore();
+  if (token) return; // no room for the rest
   // A heart in each corner of the square, so they can be seen round a real piece.
   const hearts = B.life / 2, out = half - 4.4;
   for (let i = 0; i < hearts; i++) {

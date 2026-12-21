@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('three pieces are told apart, and a released one stays where it was', async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=1#lab');
-  await page.getByRole('button', { name: 'Tell pieces apart' }).click();
+  await page.getByRole('button', { name: 'Piece identifier' }).click();
   await page.getByRole('button', { name: 'Slidesticks' }).click();
   const row = (n: number) => page.locator('.pieces li').nth(n - 1);
   for (const n of [1, 2, 3]) await expect(row(n)).toContainText(`Piece ${n}Held, facing 0°`);
@@ -34,7 +34,7 @@ test('three pieces are told apart, and a released one stays where it was', async
 test('the eight board game bases are named, and stay where they are left', async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=1#lab');
-  await page.getByRole('button', { name: 'Tell pieces apart' }).click();
+  await page.getByRole('button', { name: 'Piece identifier' }).click();
   const row = (n: number) => page.locator('.pieces li').nth(n - 1);
   await expect(row(1)).toContainText('DragonPlayer 1, base 1Held');
   for (let n = 2; n <= 8; n++) {

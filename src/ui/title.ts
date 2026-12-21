@@ -32,6 +32,11 @@ export function mountTitle(root: HTMLElement): () => void {
           <p>A block building battle for two. Dig up crystals and light your beacon.</p>
           <button class="primary" data-go="bedrock" aria-label="Play Bedrock">Play</button>
         </section>
+        <section>
+          <h2>Showdown</h2>
+          <p>A 4 v 4 battle for two. Train up, pick your powers and knock out the other team.</p>
+          <button class="primary" data-go="showdown" aria-label="Play Showdown">Play</button>
+        </section>
       </div>
       <nav class="controls" hidden>
         <button data-controls="slidestick">Slidestick</button>
@@ -42,6 +47,7 @@ export function mountTitle(root: HTMLElement): () => void {
       <nav>
         <button data-go="setup">Setup</button>
         <button data-go="lab">Touch Lab</button>
+        <button data-go="pieces">Piece identifier</button>
       </nav>
       <nav data-settings></nav>
     </main>`;
@@ -77,9 +83,9 @@ export function mountTitle(root: HTMLElement): () => void {
       const go = b.dataset.go!;
       // With a Slidestick the screen has to be measured before the first game.
       const ready = kind === 'sim' ? isSetupDone(kind) || go !== 'play'
-        : go === 'bedrock' ? true // played with a finger, so there is nothing to measure
+        : go === 'bedrock' || go === 'showdown' ? true // played with a finger, so there is nothing to measure
         : now === 'fingers' || loadScale(kind, slidestick).calibrated;
-      if (go === 'setup' || (go !== 'lab' && !ready)) openSetup(go === 'setup' ? '#play' : `#${go}`);
+      if (go === 'setup' || (go !== 'lab' && go !== 'pieces' && !ready)) openSetup(go === 'setup' ? '#play' : `#${go}`);
       else location.hash = `#${go}`;
     });
   }

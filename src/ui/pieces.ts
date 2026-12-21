@@ -64,7 +64,7 @@ function mountGroup(
     <div class="lab">
       <canvas class="surface" aria-label="Touch surface"></canvas>
       <aside class="panel">
-        <header><button data-id="back">Back</button><h1>Tell pieces apart</h1></header>
+        <header><button data-id="back">Back</button><h1>Piece identifier</h1></header>
         <div class="row">
           <button data-group="board">Board game</button>
           <button data-group="slidesticks">Slidesticks</button>
@@ -79,7 +79,7 @@ function mountGroup(
         <p class="hint">${kind === 'sim'
     ? `Simulator: press 1 to ${profiles.length} to choose a piece, then move the mouse. Wheel or Q and E rotate. ${
       oneAtATime ? '' : 'Space fires. '}R releases, L lifts, N adds noise.`
-    : `A piece uses four touches${oneAtATime ? '' : ', and five with the trigger pressed'}. Most tablets see ten at once, which is two pieces being held.`}</p>
+    : `A piece uses four touches${oneAtATime ? '' : ', and five with the trigger pressed'}. Most tablets see about ten at once, so keep to two pieces on the screen.`}</p>
       </aside>
     </div>`;
   const $ = (id: string) => root.querySelector<HTMLElement>(`[data-id="${id}"]`)!;

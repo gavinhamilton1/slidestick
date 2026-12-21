@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { BoardLayout } from '../../src/bedrock/layout';
 import type { BedrockWorld } from '../../src/bedrock/world';
 
-declare global { interface Window { bedrockWorld: BedrockWorld } }
+declare global { interface Window { bedrockWorld: BedrockWorld; bedrockLayout: () => BoardLayout } }
 
 const says = (page: Page) => page.locator('header p');
 const stage = (page: Page) => page.locator('.bedrock');
@@ -115,4 +116,81 @@ test('the computer takes its turn, and the board fits a phone', async ({ page })
   await page.getByRole('button', { name: 'End turn' }).click();
   await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.menu')).toContainText('Night fell');
+});
+
+test.describe('on a small touchscreen', () => {
+  test.use({ hasTouch: true, viewport: { width: 780, height: 690 } }); // about a folding phone, opened out
+
+  const box = (page: Page, cell: number) => page.evaluate((c) => {
+    const l = window.bedrockLayout(), b = l.box(c);
+    return { x: b.x * l.scale, y: b.y * l.scale, w: (b.w * l.scale) / l.pxPerMm, h: (b.h * l.scale) / l.pxPerMm };
+  }, cell);
+
+  test('the squares a piece can use grow, and printed pieces play on them', async ({ page }) => {
+    await page.goto('/play/?sim=0&debug=1&seed=4#bedrock');
+    await expect(page.locator('.menu')).toContainText(/The squares are \d+ mm on this screen/);
+    await shot(page, 'fold-menu');
+    await page.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: 'Person' }).click();
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.waitForTimeout(300);
+    const HERO = [[12, 9], [-14.98, 0.79], [-1.13, -11.95], [0, 0]]; // base 3
+    const mm = await page.evaluate(() => window.bedrockLayout().pxPerMm);
+    let nextId = 0;
+    const send = (type: string, points: number[][]) => page.evaluate(({ type, points, first }) => {
+      const target = document.querySelector('.surface')!, b = target.getBoundingClientRect();
+      const touches = points.map(([x, y], i) => new Touch({ identifier: first + i, target, clientX: b.left + x!, clientY: b.top + y! }));
+      const now = type === 'touchend' ? [] : touches;
+      target.dispatchEvent(new TouchEvent(type, { cancelable: true, bubbles: true, touches: now, targetTouches: now, changedTouches: touches }));
+    }, { type, points, first: nextId });
+    const pads = (x: number, y: number) => HERO.map(([px, py]) => [x + px! * mm, y + py! * mm]);
+
+    // Put the Hero down in the middle, and its square opens up.
+    const at = (await state(page)).pieces[2]!.at, before = await box(page, at);
+    await send('touchstart', pads(390, 270));
+    await expect(says(page)).toContainText('Slide or lift it to a lit square');
+    await page.waitForTimeout(700);
+    const own = await box(page, at);
+    expect(before.h).toBeLessThan(25);
+    expect(Math.min(own.w, own.h)).toBeGreaterThan(37.5);
+    await shot(page, 'fold-hero');
+    await send('touchend', pads(390, 270));
+    await page.waitForTimeout(600);
+    expect((await state(page)).moved).toBe(false);
+
+    // Lift it over to a lit square.
+    nextId += 10;
+    const to = await page.evaluate(() => window.bedrockWorld.moves(2)[0]!), there = await box(page, to);
+    await send('touchstart', pads(there.x, there.y));
+    await page.waitForTimeout(300);
+    await send('touchend', pads(there.x, there.y));
+    await expect.poll(async () => (await state(page)).pieces[2]!.at).toBe(to);
+    await expect(says(page)).toContainText('Now do one thing');
+    await page.waitForTimeout(700);
+    await shot(page, 'fold-moved');
+
+    // A finger does the digging.
+    nextId += 10;
+    const dig = await page.evaluate(() => window.bedrockWorld.actions(2).find((a) => a.type === 'dig')!.at);
+    const high = (await state(page)).cells[dig]!.length, spot = await box(page, dig);
+    await send('touchstart', [[spot.x, spot.y]]);
+    await page.waitForTimeout(40);
+    await send('touchend', [[spot.x, spot.y]]);
+    expect((await state(page)).cells[dig]!.length).toBeLessThan(high);
+    await expect(stage(page)).toHaveAttribute('data-turn', '1', { timeout: 6000 });
+
+    // The wrong side's piece is turned away.
+    nextId += 10;
+    await send('touchstart', pads(390, 270));
+    await expect(says(page)).toContainText('That is the Teal Hero');
+    await send('touchend', pads(390, 270));
+
+    // The Dragon reaches furthest, and a finger can play it.
+    nextId += 10;
+    const dragon = await box(page, (await state(page)).pieces[6]!.at);
+    await send('touchstart', [[dragon.x, dragon.y]]);
+    await page.waitForTimeout(40);
+    await send('touchend', [[dragon.x, dragon.y]]);
+    await page.waitForTimeout(900);
+    await shot(page, 'fold-dragon');
+  });
 });

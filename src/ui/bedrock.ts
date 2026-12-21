@@ -1,7 +1,6 @@
 import { planTurn, type Level, type Plan } from '../bedrock/bot';
-import {
-  BLOCK_COLOURS, BoardLayout, drawBedrock, type Floating, type Mark, type Spot,
-} from '../bedrock/render';
+import { BoardLayout, type Spot } from '../bedrock/layout';
+import { BLOCK_COLOURS, drawBedrock, type Floating, type Mark } from '../bedrock/render';
 import {
   BedrockWorld, KIND_NAMES, SIDE_NAMES, type Action, type BedrockEvent,
   type Material, type Side,
@@ -11,6 +10,9 @@ import { SIDE_COLOURS } from '../ember/render';
 import { audio } from '../game/audio';
 import { Effects } from '../game/effects';
 import type { GameEventType } from '../game/world';
+import { slidestick } from '../piece';
+import { BedrockInput } from './bedrockInput';
+import { inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
 import { button, choice, line, options } from './menuParts';
 import { loadSettings, settingsButtons } from './settings';
@@ -21,6 +23,8 @@ const OPPONENTS = ['person', 'computer'] as const;
 type Opponent = (typeof OPPONENTS)[number];
 const LEVELS: readonly Level[] = ['easy', 'normal', 'hard'];
 const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', normal: 'Medium', hard: 'Hard' };
+const VIEWS = ['zoom', 'whole'] as const;
+type View = (typeof VIEWS)[number];
 const GOALS = [B.crystalsToWin, B.crystalsToWin + 1] as const;
 type Tool = 'move' | 'dig' | Material;
 const TOOL_NAMES: Record<Tool, string> = {
@@ -61,6 +65,9 @@ export function mountBedrock(root: HTMLElement): () => void {
   const abort = new AbortController();
 
   let opponent: Opponent = choice<Opponent>('bedrock.opponent', OPPONENTS, 'computer');
+  const kind = inputKind();
+  const { pxPerMm, calibrated } = loadScale(kind, slidestick);
+  let view: View = choice<View>(`bedrock.view.${kind}`, VIEWS, kind === 'touch' ? 'zoom' : 'whole');
   let level: Level = choice<Level>('bedrock.level', LEVELS, 'easy');
   const goals: [number, number] = [
     choice<number>('bedrock.goal.0', GOALS, GOALS[0]), choice<number>('bedrock.goal.1', GOALS, GOALS[0]),
@@ -69,7 +76,10 @@ export function mountBedrock(root: HTMLElement): () => void {
   let phaseAge = 0;
 
   let world: BedrockWorld;
-  let layout = new BoardLayout(1, 1);
+  let layout = new BoardLayout(1, 1, pxPerMm);
+  let aimed = ''; // what the board is zoomed in on
+  let over: Spot | null = null; // where the chosen piece or finger is on the screen, in pixels
+  let printed: number | null = null; // the printed piece in play
   let fx: Effects;
   let shown: Spot[] = [];
   let floating: Floating[] = [];
@@ -96,9 +106,11 @@ export function mountBedrock(root: HTMLElement): () => void {
     news = '';
     hintsLeft = [B.hints, B.hints];
     plan = null;
+    over = null;
+    printed = null;
     changed();
     select(null);
-    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { bedrockWorld: world });
+    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { bedrockWorld: world, bedrockLayout: () => layout });
   }
 
   function go(next: typeof phase): void {
@@ -154,6 +166,8 @@ export function mountBedrock(root: HTMLElement): () => void {
   function select(id: number | null): void {
     selected = id;
     tool = id !== null && world.moves(id).length === 0 ? 'dig' : 'move';
+    if (id !== printed) printed = null;
+    if (id === null) over = null;
   }
 
   function doAction(id: number, action: Action): void {
@@ -228,26 +242,65 @@ export function mountBedrock(root: HTMLElement): () => void {
   }
 
   let pressed = -1;
-  const cellOf = (e: PointerEvent) => {
-    const box = canvas.getBoundingClientRect();
-    return layout.cellAt(e.clientX - box.left, e.clientY - box.top);
-  };
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) return;
-    pressed = cellOf(e);
+  function press(x: number, y: number): void {
+    pressed = layout.cellAt(x, y);
     // Choosing a piece straight away shows where it can go while it is dragged.
     const id = pressed < 0 ? -1 : world.pieceAt(pressed);
-    if (canPlay() && id >= 0 && id !== selected && world.canUse(id)) { hint = null; select(id); }
-  }, { signal: abort.signal });
-  canvas.addEventListener('pointerup', (e) => {
-    if (!e.isPrimary || pressed < 0) return;
-    const cell = cellOf(e), from = pressed;
+    if (canPlay() && id >= 0 && id !== selected && world.canUse(id)) { hint = null; news = ''; select(id); over = { x, y }; }
+  }
+  function release(x: number, y: number): void {
+    if (pressed < 0) return;
+    const cell = layout.cellAt(x, y), from = pressed, was = selected === null ? -1 : world.state.pieces[selected]!.at;
     pressed = -1;
     if (cell === from) tap(cell);
     else if (canPlay() && selected !== null && world.state.pieces[selected]!.at === from
       && world.moves(selected).includes(cell)) doMove(selected, cell);
-  }, { signal: abort.signal });
+    // The square that was just moved to opens up under the finger.
+    if (selected !== null && world.state.pieces[selected]!.at !== was) { over = { x, y }; printed = null; }
+  }
+
+  const spot = (e: PointerEvent): [number, number] => {
+    const box = canvas.getBoundingClientRect();
+    return [e.clientX - box.left, e.clientY - box.top];
+  };
+  // On a touchscreen the touches are sorted into fingers and pieces first.
+  const ours = (e: PointerEvent) => e.isPrimary && (kind === 'sim' || e.pointerType === 'mouse');
+  canvas.addEventListener('pointerdown', (e) => { if (ours(e)) press(...spot(e)); }, { signal: abort.signal });
+  canvas.addEventListener('pointerup', (e) => { if (ours(e)) release(...spot(e)); }, { signal: abort.signal });
   canvas.addEventListener('pointercancel', () => { pressed = -1; }, { signal: abort.signal });
+
+  /** A printed piece can go down anywhere to be chosen, and then moves to a lit square. */
+  let rested: Spot = { x: 0, y: 0 };
+  const touches = kind !== 'touch' ? null : new BedrockInput(canvas, pxPerMm, {
+    press, release, cancel: () => { pressed = -1; },
+    landed(id, x, y) {
+      if (!canPlay()) return;
+      hint = null;
+      if (printed === id && selected === id) return;
+      if (!world.canUse(id)) {
+        const p = world.state.pieces[id]!;
+        news = p.side !== world.state.turn ? `That is the ${name(id)}, and it is ${SIDE_NAMES[world.state.turn]}’s turn.`
+          : p.at < 0 ? `The ${name(id)} isn’t back yet.` : 'You have already used another piece this turn.';
+        return;
+      }
+      news = '';
+      if (selected !== id) select(id);
+      printed = id;
+      aimed = ''; // open its square up under it, even while it is held
+      over = rested = { x, y };
+    },
+    placed(id, x, y) {
+      if (!canPlay() || printed !== id || selected !== id) return;
+      if (Math.hypot(x - rested.x, y - rested.y) < B.zoom.movedMm * pxPerMm) return;
+      rested = { x, y };
+      const to = layout.cellAt(x, y);
+      if (to === world.state.pieces[id]!.at) over = rested;
+      else if (world.moves(id).includes(to)) { doMove(id, to); over = rested; } else {
+        news = world.moves(id).length > 0 ? `The ${KIND_NAMES[world.state.pieces[id]!.kind]} can’t go there.`
+          : `The ${KIND_NAMES[world.state.pieces[id]!.kind]} has already moved, so put it back on its square.`;
+      }
+    },
+  });
 
   function endTurn(): void {
     // Keep the news up, so the next player can see what happened.
@@ -311,7 +364,8 @@ export function mountBedrock(root: HTMLElement): () => void {
     const mine = endangered();
     const warning = mine.length === 0 ? ''
       : ` Careful, your ${mine.map((id) => KIND_NAMES[pieces[id]!.kind]).join(' and ')} could be beaten next turn.`;
-    const next = active === null ? (selected === null ? 'Choose a piece.'
+    const next = active === null ? (selected === null ? (kind === 'touch' ? 'Tap a piece, or put down a printed one.' : 'Choose a piece.')
+      : printed === selected ? 'Slide or lift it to a lit square, or pick something to do.'
       : `Move your ${KIND_NAMES[pieces[selected]!.kind]}, or pick something to do.`)
       : turnDone() ? 'Turn over, unless you undo.'
         : world.actions(active).length > 0 ? 'Now do one thing, or end your turn.' : 'Move it, or end your turn.';
@@ -348,6 +402,15 @@ export function mountBedrock(root: HTMLElement): () => void {
 
   // ---- menus ----
 
+  /** What this screen is big enough for. */
+  function sizes(): string {
+    if (kind !== 'touch') return 'Zoom in makes the squares a piece can reach bigger, which helps on a small screen.';
+    const mm = Math.round(layout.even / pxPerMm);
+    return `The squares are ${mm} mm on this screen. ${layout.roomy ? 'The printed pieces fit.'
+      : `The printed pieces need ${B.zoom.pieceMm} mm, so zoom in to use them.`}${
+      calibrated ? '' : ' That is a guess until you calibrate in the Touch Lab.'}`;
+  }
+
   let menuFor = '';
   function updateMenu(): void {
     const wanted = phase === 'over' && phaseAge < 1.6 ? '' : phase === 'playing' ? '' : phase;
@@ -372,6 +435,9 @@ export function mountBedrock(root: HTMLElement): () => void {
         levels,
         ...([0, 1] as const).map((side) => options(`Crystals ${SIDE_NAMES[side]} needs`, GOALS, String,
           () => goals[side], (v) => { goals[side] = v; save(`bedrock.goal.${side}`, v); })),
+        options('Squares', VIEWS, (v) => (v === 'zoom' ? 'Zoom in' : 'All the same'), () => view,
+          (v) => { view = v; save(`bedrock.view.${kind}`, v); }),
+        line(sizes()),
         line('To make it fairer, give the stronger player four.'),
         start('Start'), quit);
     } else if (wanted === 'paused') {
@@ -417,8 +483,24 @@ export function mountBedrock(root: HTMLElement): () => void {
 
   function resize(): void {
     if (canvas.clientWidth < 1 || canvas.clientHeight < 1) return;
-    layout = new BoardLayout(canvas.clientWidth, canvas.clientHeight);
+    layout = new BoardLayout(canvas.clientWidth, canvas.clientHeight, pxPerMm);
+    aimed = '';
+    over = null;
     shown = world.state.pieces.map((p) => layout.middle(Math.max(0, p.at)));
+  }
+
+  /** Grows the squares the chosen piece can use, and leaves them alone while one is being chosen. */
+  function zoom(dt: number): void {
+    if (pressed < 0 && !(touches?.holding && aimed.startsWith(`${selected}:`))) {
+      const lit = [...marks().keys()], at = selected === null ? -1 : world.state.pieces[selected]!.at;
+      const on = view === 'zoom' && canPlay() && at >= 0 && lit.length > 0;
+      const key = on ? `${selected}:${[at, ...lit, over?.x, over?.y, printed, tool].join()}` : '';
+      if (key !== aimed) {
+        aimed = key;
+        layout.aim(on ? { at, reach: lit, over, printed: printed === selected, leaving: tool === 'move' } : null);
+      }
+    }
+    layout.update(fx.reducedMotion ? 1 : 1 - Math.exp(-dt * 12));
   }
 
   let last = performance.now(), raf = 0;
@@ -431,6 +513,8 @@ export function mountBedrock(root: HTMLElement): () => void {
     if (phase === 'playing' && world.state.over) go('over');
     if (phase === 'playing' && isBotTurn()) playBot(dt);
     else passTurn(dt);
+    touches?.update(now);
+    zoom(dt);
     const { pieces } = world.state;
     pieces.forEach((p, id) => {
       if (p.at < 0) return;
@@ -459,6 +543,7 @@ export function mountBedrock(root: HTMLElement): () => void {
   return () => {
     cancelAnimationFrame(raf);
     watch.disconnect();
+    touches?.dispose();
     abort.abort();
   };
 }

@@ -170,6 +170,15 @@ const bedrock = {
   heroLives: 2,
   startEarth: 3,
   stealReach: 1, // levels above its own that a piece can steal from
+  // On a screen too small for the printed pieces, the squares a piece can reach grow.
+  zoom: {
+    pieceMm: 38, // the bases are up to 36 mm across
+    smallMm: 5.5, // the squares out of reach get no smaller than this, if there is room
+    reachMm: 16, // nor the ones in reach than this
+    movedMm: 9, // a printed piece that has gone less than this has stayed where it was
+    settleMs: 400, // it has to be let go for this long to count as put down
+    fingerDelayMs: 120, // so the first pad of a printed piece isn't taken for a finger
+  },
   // The turn passes by itself this long after there is nothing left to do, so there is
   // time to undo. It waits longer when one of your pieces is in danger.
   passAfterS: 1.5,
@@ -181,6 +190,48 @@ const bedrock = {
     value: {
       stacked: 110, carried: 50, carriedStep: 5, nearCrystal: 1.6, buried: 2, life: 4.5, out: 12,
       heroDown: 70, stealable: 14, beaconBase: 5, escort: 1, chase: 1.5, raid: 4, lastHero: 2,
+    },
+  },
+};
+
+/** The 4 v 4 battle game. One fighter each is on the board, and the rest wait on the bench. */
+const showdown = {
+  columns: 5, rows: 3, // each side starts at one end
+  pieceMm: 38,
+  rounds: 12,
+  cards: {
+    dragon: { attack: 6, defence: 1, life: 10, moves: 3, reach: 2, strong: 'guard' },
+    guard: { attack: 4, defence: 3, life: 12, moves: 1, reach: 1, strong: 'scout' },
+    scout: { attack: 4, defence: 1, life: 8, moves: 3, reach: 1, strong: 'hero' },
+    hero: { attack: 5, defence: 2, life: 10, moves: 2, reach: 1, strong: 'dragon' },
+  },
+  strongBonus: 2,
+  minHit: 1, // and never more than half a full life
+  hill: 1, // extra attack from a hill
+  forest: 1, // extra defence in a forest
+  spring: 2, // life back at the start of your turn
+  lightning: 3,
+  rage: 1, // extra attack for the rest of a team, for each of them knocked out
+  hills: 2, forests: 2, // at the start, on each side
+  lightningEvery: 2, // rounds
+  crumbleRounds: [7, 10],
+  power: { tough: 4, strong: 2, armour: 1, heal: 5, boost: 3, double: 2 },
+  cardsEach: 3,
+  camp: {
+    seconds: 20,
+    starEveryS: 0.65, starLifeS: 1.7, starMm: 16,
+    bot: { easy: [5, 9], normal: [9, 13], hard: [13, 17] }, // stars the computer catches
+  },
+  passAfterS: 1.5,
+  bot: {
+    easy: { look: false, pick: 5 }, normal: { look: true, pick: 2 }, hard: { look: true, pick: 1 },
+    pauseS: 0.6,
+    value: { life: 1, out: 9, rage: 2, power: 2.5, terrain: 0.6, near: 0.3, risk: 0.8 },
+    // Which power cards the computer likes, best first, and who it gives them to.
+    likes: ['double', 'shield', 'strong', 'jump', 'boost', 'heal', 'tough', 'armour'],
+    gives: {
+      tough: 'scout', strong: 'hero', armour: 'dragon', heal: 'guard',
+      shield: 'hero', boost: 'dragon', double: 'scout', jump: 'guard',
     },
   },
 };
@@ -253,6 +304,7 @@ export const CONFIG = {
   duel,
   ember,
   bedrock,
+  showdown,
   link,
   piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
   scale: {
