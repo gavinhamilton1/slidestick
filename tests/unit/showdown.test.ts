@@ -100,6 +100,16 @@ describe('Showdown', () => {
     expect(w.choices(1)).not.toContain(guardOf(1));
   });
 
+  it('keeps the guard at home when it hits while looking after the crystal', () => {
+    const w = new ShowdownWorld({ seed: 1 });
+    w.state.pieces[DRAGON]!.steps = S.steps;
+    w.state.duel = { side: 0, id: DRAGON };
+    const round = w.play(picks(DRAGON, O_GUARD), lines(false, true));
+    expect(round.damage[1]).toBe(S.cards.guard.attack);
+    expect(round.stepped).toEqual([false, false]);
+    expect(w.state.pieces[O_GUARD]!.steps).toBe(0);
+  });
+
   it('gives the game to the other side when a whole team is out', () => {
     const w = new ShowdownWorld({ seed: 1 });
     for (const id of [O_SCOUT, O_DRAGON, O_HERO]) w.state.pieces[id]!.defence = 0;

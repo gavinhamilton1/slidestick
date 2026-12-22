@@ -4,7 +4,9 @@
 // A board game set: a dragon, a hero and two pawns for each player. They have no trigger, but
 // each has the loose pillar that tells a lift from letting go.
 // There are also four robots to use in their place: a drone, a runner, a blocker and a rover.
-// Any figure fits any base. The base has the pads, so it is what the game recognises.
+// Any figure fits any base. The base has the pads, so it is what the game recognises, and each
+// base has the name of its figure underneath. Set theme to robots for the robot names. The pads
+// are the same in both sets, so a Drone base is still a Dragon base to the screen.
 //
 // Print without supports, as laid out by each part:
 //   figure : standing up, conductive PLA, light infill so it isn't top heavy
@@ -50,8 +52,10 @@ layouts = [[[-0.68, 14.98], [-13.43, -6.67], [13.91, -5.62]],
     [[11.78, 2.30], [-7.13, 13.20], [-3.14, -14.67]],
     [[7.56, 12.96], [-14.72, -2.88], [12.21, -8.71]],
     [[11.20, 9.98], [-12.20, 5.66], [2.19, -11.80]]];
-// The figure Ember expects on each base, which is also the name underneath it.
+// The figure that goes on each base in each set, which is also the name underneath it.
 owners = ["dragon", "guard", "hero", "scout", "scout", "guard", "dragon", "hero"];
+robots = ["drone", "blocker", "runner", "rover", "rover", "blocker", "drone", "runner"];
+cast = theme == "robots" ? robots : owners;
 // Where the name and number fit between the pads: turn, then [size, x, y] for each.
 labels = [[334, [3.1, -1.0, 5.4], [4.5, 0.0, -9.9]],
     [ 82, [2.6,  1.5, 5.6], [4.5, 3.0, -9.9]],
@@ -61,6 +65,15 @@ labels = [[334, [3.1, -1.0, 5.4], [4.5, 0.0, -9.9]],
     [196, [3.4,  1.5, 5.4], [4.5, 0.0, -9.9]],
     [312, [3.3,  0.5, 5.4], [4.5, 0.0, -9.9]],
     [338, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]]];
+// The same for the robot names. A fourth number narrows the letters, where the name is a tight fit.
+robot_labels = [[334, [3.2,  0.0, 5.4], [4.5, 0.0, -9.9]],
+    [ 82, [2.6,  1.5, 6.0, 0.74], [4.5, 3.0, -9.9]],
+    [322, [2.8,  1.0, 5.7], [4.5, 0.0, -9.9]],
+    [338, [3.4,  1.0, 5.5], [4.5, 0.0, -9.9]],
+    [124, [3.2, -1.0, 5.5], [4.5, 0.0, -9.9]],
+    [196, [2.7,  1.5, 5.7], [4.5, 0.0, -9.9]],
+    [312, [3.4,  1.5, 5.7], [4.5, 0.0, -9.9]],
+    [338, [3.0,  1.5, 5.4], [4.5, 0.0, -9.9]]];
 label_depth = 0.6;
 
 $fn = 64;
@@ -96,12 +109,15 @@ module shelves() intersection() {
     }
 }
 // The name and number cut into the underside, so you can tell the bases apart.
-module label_text(t, at) translate([at[1], at[2]])
+module label_text(t, at) translate([at[1], at[2]]) scale([len(at) > 3 ? at[3] : 1, 1])
     text(t, size = at[0], font = "Liberation Sans:style=Bold", halign = "center", $fn = 24);
 function upper(s) = chr([for (c = s) ord(c) - 32]);
-module label_2d(n) rotate(labels[n][0]) {
-    label_text(upper(owners[n]), labels[n][1]);
-    label_text(str(n + 1), labels[n][2]);
+module label_2d(n) {
+    at = theme == "robots" ? robot_labels[n] : labels[n];
+    rotate(at[0]) {
+        label_text(upper(cast[n]), at[1]);
+        label_text(str(n + 1), at[2]);
+    }
 }
 module base(n) difference() {
     union() {
@@ -365,8 +381,6 @@ module figure(w) {
     if (w == "dragon") dragon(); if (w == "hero") hero(); if (w == "guard") guard(); if (w == "scout") scout();
     if (w == "drone") drone(); if (w == "runner") runner(); if (w == "blocker") blocker(); if (w == "rover") rover();
 }
-robots = ["drone", "blocker", "runner", "rover", "rover", "blocker", "drone", "runner"];
-cast = theme == "robots" ? robots : owners;
 module flip(z) translate([0, 0, z]) rotate([180, 0, 0]) children();
 module piece(w, n, c) {
     color("#4a4e57") translate([0, 0, seam_z]) figure(w);

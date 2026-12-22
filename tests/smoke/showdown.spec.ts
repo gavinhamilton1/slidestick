@@ -34,6 +34,9 @@ test('two people with a mouse: each chooses in secret, then the lines are drawn'
   await page.goto('/play/?sim=1&debug=1&seed=7');
   await page.getByRole('button', { name: 'Play Showdown' }).click();
   await page.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: 'Person' }).click();
+  // The intro card shows how to play.
+  await expect(page.locator('.menu .steps li')).toHaveCount(4);
+  await expect(page.locator('.menu .fighters li')).toHaveCount(4);
   await shot(page, 'menu');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick');
@@ -96,6 +99,8 @@ test.describe('on a small touchscreen with printed pieces', () => {
     const { boardSet } = await import('../../src/piece/profiles');
     await page.goto('/play/?sim=0&debug=1&fast=1&seed=7#showdown');
     await expect(page.locator('.menu')).toContainText(/The boxes are \d+ mm on this screen/);
+    // Everything to choose from is in view, without scrolling.
+    await expect(page.getByRole('group', { name: 'Opponent' })).toBeInViewport({ ratio: 1 });
     await shot(page, 'fold-menu');
     await page.getByRole('group', { name: 'Opponent' }).getByRole('button', { name: 'Person' }).click();
     await page.getByRole('button', { name: 'Start' }).click();

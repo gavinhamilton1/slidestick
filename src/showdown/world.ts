@@ -170,8 +170,10 @@ export class ShowdownWorld {
       them.defence -= round.damage[side];
       if (round.damage[side] > 0 && them.defence <= 0) { round.out.push(id); this.onEvent('out', other(side), id); }
     }
-    // A hit takes you a step closer to the crystal, unless you're already there.
+    // A hit takes you a step closer to the crystal, unless you're already there
+    // or you are the guard looking after your own.
     for (const side of [0, 1] as const) {
+      if (s.duel && s.duel.side !== side) continue;
       const me = s.pieces[ids[side]]!;
       if (!round.hits[side] || me.defence <= 0 || me.steps >= S.steps) continue;
       me.steps++;

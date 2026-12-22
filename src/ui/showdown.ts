@@ -15,6 +15,7 @@ import { prepareCanvas } from './labDraw';
 import { button, choice, line, options } from './menuParts';
 import { loadSettings, settingsButtons } from './settings';
 import { ShowdownInput } from './showdownInput';
+import { introBanner, introSteps, introTeam } from './showdownIntro';
 import { save } from './storage';
 
 const S = CONFIG.showdown;
@@ -27,13 +28,6 @@ type Phase = 'menu' | 'pick' | 'draw' | 'show' | 'paused' | 'over';
 const SOUNDS: Partial<Record<ShowdownEvent, GameEventType>> = {
   hit: 'damage', out: 'kill', crystal: 'bossPhase', duel: 'shield', won: 'won',
 };
-
-const RULES = [
-  'Each player has four pieces and three boxes on their side of the screen. Every round you both hold one piece in one of your boxes at the same time.',
-  'Once you are both holding, a line is drawn from every box to a random box on the other side. If the line from your box ends on the box the other piece is in, you hit it and its defence goes down by your attack, and at 0 it is out.',
-  `Every hit moves that piece a step towards the other side’s crystal, which is ${S.steps} steps away. When it gets there it has to fight the guard, and beating the guard takes the crystal and wins the game.`,
-  'The scout is weak, but the round after you play it your line is sure to land, and it can’t go two rounds running. The guard stays home to look after the crystal until everyone else is out, and if a whole team is knocked out the other side wins.',
-];
 
 const kindName = (id: number) => KIND_NAMES[ROSTER[id]!.kind];
 const pieceName = (id: number) => `${SIDE_NAMES[sideOf(id)]} ${kindName(id)}`;
@@ -374,6 +368,7 @@ export function mountShowdown(root: HTMLElement): () => void {
     if (wanted === menuFor) return;
     menuFor = wanted;
     menu.hidden = wanted === '';
+    menu.classList.toggle('intro', phase === 'menu' || phase === 'paused'); // these show how to play
     const quit = button('Quit', () => { location.hash = ''; });
     const title = (text: string) => {
       const h = document.createElement('h1');
@@ -383,16 +378,21 @@ export function mountShowdown(root: HTMLElement): () => void {
     if (phase === 'menu') {
       const levels = options('Computer', LEVELS, (v) => LEVEL_NAMES[v], () => level, (v) => { level = v; save('showdown.level', v); });
       levels.hidden = opponent === 'person';
-      menu.replaceChildren(title('Showdown'), ...RULES.map(line),
+      const choices = document.createElement('div');
+      choices.className = 'choices';
+      choices.append(
         options('Opponent', OPPONENTS, (v) => (v === 'person' ? 'Person' : 'Computer'), () => opponent,
           (v) => { opponent = v; levels.hidden = v === 'person'; save('showdown.opponent', v); }),
-        levels,
-        ...(sizes() ? [line(sizes())] : []),
-        button('Start', () => { newGame(); go('pick'); }, true), quit);
+        levels);
+      const start = document.createElement('div');
+      start.className = 'start';
+      start.append(quit, button('Start', () => { newGame(); go('pick'); }, true));
+      menu.replaceChildren(introBanner(), introSteps(kind), introTeam(), choices,
+        ...(sizes() ? [line(sizes())] : []), start);
     } else if (phase === 'paused') {
       menu.replaceChildren(title('Paused'), button('Carry on', () => go(resume), true),
-        ...RULES.map(line), ...settingsButtons((s) => { fx.reducedMotion = s.reducedMotion; }),
-        button('New game', () => { newGame(); go('menu'); }), quit);
+        ...settingsButtons((s) => { fx.reducedMotion = s.reducedMotion; }),
+        button('New game', () => { newGame(); go('menu'); }), quit, introSteps(kind), introTeam());
     } else if (phase === 'over') {
       const { winner, why } = world.state.over!;
       const loser = SIDE_NAMES[other(winner ?? 0)];

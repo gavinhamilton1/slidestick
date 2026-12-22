@@ -210,16 +210,19 @@ function drawPiece(ctx: CanvasRenderingContext2D, world: EmberWorld, id: number,
   ctx.globalAlpha = 1;
 }
 
-const ICONS: Record<Kind, Path2D> = {
+/** Each kind of piece as an SVG path, about 24 units across. */
+export const ICON_PATHS: Record<Kind, string> = {
   // A spread pair of wings with a horned head between them.
-  dragon: new Path2D('M0 -11 L2 -7 L4.6 -9.5 L4 -4.5 L2.6 -1.5 L6 -5.5 L13.5 -7.5 L11.5 -1 L8.5 -.5 L7.5 3.5 L4.5 3 L2.2 6 L0 11 L-2.2 6 L-4.5 3 L-7.5 3.5 L-8.5 -.5 L-11.5 -1 L-13.5 -7.5 L-6 -5.5 L-2.6 -1.5 L-4 -4.5 L-4.6 -9.5 L-2 -7 Z'),
+  dragon: 'M0 -11 L2 -7 L4.6 -9.5 L4 -4.5 L2.6 -1.5 L6 -5.5 L13.5 -7.5 L11.5 -1 L8.5 -.5 L7.5 3.5 L4.5 3 L2.2 6 L0 11 L-2.2 6 L-4.5 3 L-7.5 3.5 L-8.5 -.5 L-11.5 -1 L-13.5 -7.5 L-6 -5.5 L-2.6 -1.5 L-4 -4.5 L-4.6 -9.5 L-2 -7 Z',
   // A sword, point down.
-  hero: new Path2D('M-1.5 -11.5 H1.5 V-6 H7 V-3 H2 V6.5 L0 11 L-2 6.5 V-3 H-7 V-6 H-1.5 Z'),
+  hero: 'M-1.5 -11.5 H1.5 V-6 H7 V-3 H2 V6.5 L0 11 L-2 6.5 V-3 H-7 V-6 H-1.5 Z',
   // A shield with a boss in the middle.
-  guard: new Path2D('M0 -10 L8.5 -7 V0 C8.5 5.5 4 8.8 0 11 C-4 8.8 -8.5 5.5 -8.5 0 V-7 Z M0 -3.4 A3 3 0 1 0 .01 -3.4 Z'),
+  guard: 'M0 -10 L8.5 -7 V0 C8.5 5.5 4 8.8 0 11 C-4 8.8 -8.5 5.5 -8.5 0 V-7 Z M0 -3.4 A3 3 0 1 0 .01 -3.4 Z',
   // A pointed hood, with the face left open.
-  scout: new Path2D('M0 -11.5 C4 -8 6.5 -3 6 1 L9.5 10 H-9.5 L-6 1 C-6.5 -3 -4 -8 0 -11.5 Z M0 -4.5 C-2.6 -3 -3.4 0 -2.8 3 H2.8 C3.4 0 2.6 -3 0 -4.5 Z'),
+  scout: 'M0 -11.5 C4 -8 6.5 -3 6 1 L9.5 10 H-9.5 L-6 1 C-6.5 -3 -4 -8 0 -11.5 Z M0 -4.5 C-2.6 -3 -3.4 0 -2.8 3 H2.8 C3.4 0 2.6 -3 0 -4.5 Z',
 };
+const ICONS = Object.fromEntries(
+  Object.entries(ICON_PATHS).map(([kind, d]) => [kind, new Path2D(d)])) as Record<Kind, Path2D>;
 
 export function drawIcon(ctx: CanvasRenderingContext2D, kind: Kind): void {
   ctx.fill(ICONS[kind], 'evenodd');

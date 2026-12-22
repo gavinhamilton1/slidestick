@@ -163,11 +163,24 @@ The **Piece identifier**, on the title screen and in the Touch Lab, is for games
 
 ## Board game pieces
 
-I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures](figures/).
+I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures/medieval](figures/medieval/) and [figures/robots](figures/robots/), with the pillar and ring that both sets use in [figures](figures/).
 
-Each piece is a figure on a base, and it is the base that the screen recognises. There are eight, and each has its number and the name of its figure underneath, which is also what the **Piece identifier** shows. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+Each piece is a figure on a base, and it is the base that the screen recognises. There are eight in a set, and each has its number and the name of its figure underneath. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
-There is also a set of robots with the same four jobs, and they fit the same bases, rings and pillars. The drone takes the place of the dragon, the runner is the hero, the blocker is the guard and the rover is the scout. The names under the bases are the medieval ones, so go by the job when you match them up. Set `theme` to `robots` in the model to see them together.
+There is also a set of robots with the same four jobs, with their own names under their bases. The pads are the same in both sets, so the games see a drone as a dragon, a runner as a hero, a blocker as a guard and a rover as a scout, and those medieval names are the ones the games and the **Piece identifier** show. Set `theme` to `robots` in the model to see them together.
+
+This is the base to print for each figure, and the file names say the same:
+
+| Medieval | Robot | Teal base | Orange base |
+|---|---|---|---|
+| Dragon | Drone | 1 | 7 |
+| Hero | Runner | 3 | 8 |
+| Scout | Rover | 4 | 5 |
+| Guard | Blocker | 2 | 6 |
+
+![The robot figures, each above its two bases](docs/images/bases-robots.png)
+
+![The medieval figures, each above its two bases](docs/images/bases-medieval.png)
 
 ## Build your own game
 
@@ -219,6 +232,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `relay/` | The relay that passes messages between linked screens |
 | `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
 | `src/showdown/` | Showdown's rules, drawing and computer opponent |
+| `docs/` | [A brief on Showdown](docs/showdown-brief.md), its rules and its pieces, for anyone (or any AI agent) working on it |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `figures/` | The board game pieces to print |
 | `old-models/` | Earlier Slidesticks and test prints |
