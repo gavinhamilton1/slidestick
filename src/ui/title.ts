@@ -34,7 +34,7 @@ export function mountTitle(root: HTMLElement): () => void {
         </section>
         <section>
           <h2>Showdown</h2>
-          <p>A 4 v 4 battle for two. Train up, pick your powers and knock out the other team.</p>
+          <p>A 4 v 4 battle for two. Hold out your pieces, watch the lines and race to the other side’s crystal.</p>
           <button class="primary" data-go="showdown" aria-label="Play Showdown">Play</button>
         </section>
       </div>

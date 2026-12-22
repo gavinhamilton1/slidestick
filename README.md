@@ -81,16 +81,17 @@ The printed pieces need squares of about 38 mm, which is more than most tablets 
 
 ### Showdown
 
-A 4 v 4 battle for two, or for one against the computer, in the style of Top Trumps and Pokemon. It is a plain board for trying out the rules, so expect both to change.
+A 4 v 4 battle for two, or for one against the computer, where you race to take the other side's crystal.
 
-- Before the battle there is a training camp, where each player has 20 seconds to catch as many stars as they can. Then you take turns picking power cards, such as Heal, Shield, Double hit and Pounce, and give each one to a piece. Everyone gets three, so catching more stars only means you pick first.
-- Each side secretly chooses its first fighter, and only the two fighters are on the board; the other three wait on the bench.
-- On your turn you get one move and one action, in either order. A move is a walk or a swap with someone from the bench, and an action is an attack or a power card, so you can bring on a fresh piece and attack with it straight away.
-- When you attack, both cards come up side by side before you decide. The hit is the attack take away the defence, with 2 more if you are strong against them. Dragons beat Guards, Guards beat Scouts, Scouts beat Heroes and Heroes beat Dragons.
-- Hills add attack, forests add defence and springs give life back. The board changes at the end of every round, and the dashed squares show you what is coming, including where lightning will strike. Later on the edges crumble away.
-- Knock out all four to win, or have the most life left after 12 rounds. When you lose a piece, the rest of your team gets 1 more attack.
+- Each player has a Dragon, a Hero, a Scout and a Guard, and three boxes on their side of the screen. Every round you both hold one piece in one of your boxes at the same time, and nothing happens until both of you are holding.
+- Then a line is drawn from every box to a random box on the other side. If the line from your box ends on the box the other piece is in, you hit it, and your attack comes off its defence. Defence is the piece's life, so at 0 it is out.
+- Every hit moves that piece a step towards the other side's crystal, which is 5 steps away. A piece that gets there has to fight the Guard, round after round, and beating the Guard takes the crystal and wins the game. If a whole team is knocked out the other side wins instead.
+- The Dragon hits hardest (attack 4, defence 8), the Hero is good at both (3 and 9), the Scout is weak (2 and 5) and the Guard has the most defence but hardly any attack (1 and 10). The Guard stays home to look after the crystal until everyone else is out.
+- Playing the Scout makes your line in the next round certain to land, which is worth a lot, but it is easy to knock out and it can't go two rounds running.
 
-The printed pieces from Ember work here too. Put a piece from the bench down anywhere to swap it in, and lift your fighter onto a lit square to move it. Only two pieces are ever on the screen, because each base uses four touches and most tablets can only see about ten at once. The squares are bigger without the zooming that Bedrock needs, but on a folding phone they still come out at about 30 mm, so the 36 mm bases hang over the edges a little. I haven't tried this with real pieces yet.
+Each game is about 25 rounds. In computer-against-computer games just over half end with the crystal taken, and the hard computer beats the easy one about 6 times in 10, so the luck of the lines matters more than the choices, which suits younger players.
+
+The printed pieces from Ember work here too, and only two are ever on the screen because each base uses four touches. A printed piece only shows up while a hand is on it, which is what holding means here, and the game knows which piece it is from its base. With fingers, tap the piece on your cards and hold a finger in a box. With a mouse, click a card and then a box, and against another person your choice stays hidden until both of you have picked. The boxes go down each side of the screen, or along the top and bottom with the players facing each other when that makes them bigger, so on a folding phone they should come out at the full 38 mm. I haven't tried this with real pieces yet.
 
 ### No Slidestick? Use your fingers
 

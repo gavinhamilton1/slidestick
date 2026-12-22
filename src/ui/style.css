@@ -229,26 +229,26 @@ a { color: #8fb8ff; }
   .bedrock .turn-bar button { flex: 1; min-width: 0; padding: 0 8px; }
 }
 
-.showdown .team { border-bottom: 0; border-top: 3px solid var(--side); align-items: stretch; gap: 8px; overflow-x: auto; }
+.showdown .team { border-bottom: 0; border-top: 1px solid #26314f; align-items: stretch; gap: 16px; padding: 6px 8px; }
 .showdown .team[hidden] { display: none; }
-.showdown .team .card { flex: 1 1 0; min-width: 120px; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; background: #131b30; border: 1px solid #26314f; border-radius: 8px; }
-.showdown .team .card[data-state='fighting'] { border: 2px solid var(--side); background: #1b2742; }
-.showdown .team .card[data-state='out'] { opacity: 0.45; }
-.showdown .team .card strong { font-size: 16px; color: #e8eefc; }
-.showdown .team .card span, .showdown .team .card p { font-size: 12px; color: #a9b4cf; }
-.showdown .team .card button { min-height: 40px; padding: 0 8px; font-size: 14px; }
-.showdown .team .card.them { flex: 0.8 1 0; min-width: 96px; border-color: var(--them); }
-.showdown .team .card.them strong { color: var(--them); }
-.showdown[data-turn='0'] { --them: #f08a24; }
-.showdown[data-turn='1'] { --them: #35b6c9; }
-.showdown .menu .cards { display: flex; gap: 12px; }
-.showdown .menu .cards .card { flex: 1; padding: 12px; border: 3px solid var(--side); border-radius: 12px; background: #131b30; display: grid; gap: 4px; }
-.showdown .menu .cards .card strong { color: var(--side); font-size: 20px; }
-.showdown .menu .cards .card p { font-size: 17px; }
-.showdown .menu button.power { text-align: left; padding: 8px 14px; }
+.showdown .team .half { flex: 1 1 0; display: flex; gap: 6px; align-items: stretch; min-width: 0; border-top: 3px solid var(--side); padding-top: 6px; }
+.showdown .team .half[data-side='1'] { flex-direction: row-reverse; }
+.showdown .team .who { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--side); font-size: 13px; text-align: center; }
+.showdown .team .half[data-side='1'] .who { transform: none; }
+.showdown .team .card { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; background: #131b30; border: 1px solid #26314f; border-radius: 8px; color: inherit; font: inherit; text-align: left; min-height: 0; }
+.showdown .team button.card:not(:disabled) { cursor: pointer; }
+.showdown .team .card[data-state='chosen'] { border: 2px solid var(--side); background: #1f2c4c; box-shadow: 0 0 0 2px color-mix(in srgb, var(--side) 35%, transparent); }
+.showdown .team .card[data-state='resting'] { opacity: 0.6; }
+.showdown .team .card[data-state='out'] { opacity: 0.35; }
+.showdown .team .card strong { font-size: 15px; color: #e8eefc; }
+.showdown .team .card span { font-size: 12px; color: #a9b4cf; }
 .showdown .menu fieldset[hidden] { display: none; }
 @media (max-width: 720px) {
   .showdown .turn-bar:not(.team) { flex-wrap: wrap; gap: 8px; }
   .showdown .turn-bar:not(.team) p { flex-basis: 100%; }
-  .showdown .team .card { min-width: 100px; }
+  .showdown .team { gap: 8px; }
+  .showdown .team .card { padding: 4px 5px; }
+  .showdown .team .card strong { font-size: 13px; }
+  .showdown .team .card span { font-size: 10px; }
 }
+

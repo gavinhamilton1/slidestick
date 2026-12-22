@@ -194,45 +194,28 @@ const bedrock = {
   },
 };
 
-/** The 4 v 4 battle game. One fighter each is on the board, and the rest wait on the bench. */
+/**
+ * The 4 v 4 crystal game. Each player holds one piece in one of their three
+ * boxes, and random lines across the board decide who hits.
+ */
 const showdown = {
-  columns: 5, rows: 3, // each side starts at one end
-  pieceMm: 38,
-  rounds: 12,
+  boxes: 3, // on each side
+  steps: 5, // from the start to the other side's crystal
+  pieceMm: 38, // the box a printed piece needs
+  // Defence is the piece's life: a hit takes the attack off it.
   cards: {
-    dragon: { attack: 6, defence: 1, life: 10, moves: 3, reach: 2, strong: 'guard' },
-    guard: { attack: 4, defence: 3, life: 12, moves: 1, reach: 1, strong: 'scout' },
-    scout: { attack: 4, defence: 1, life: 8, moves: 3, reach: 1, strong: 'hero' },
-    hero: { attack: 5, defence: 2, life: 10, moves: 2, reach: 1, strong: 'dragon' },
+    dragon: { attack: 4, defence: 8 },
+    hero: { attack: 3, defence: 9 },
+    scout: { attack: 2, defence: 5 },
+    guard: { attack: 1, defence: 10 },
   },
-  strongBonus: 2,
-  minHit: 1, // and never more than half a full life
-  hill: 1, // extra attack from a hill
-  forest: 1, // extra defence in a forest
-  spring: 2, // life back at the start of your turn
-  lightning: 3,
-  rage: 1, // extra attack for the rest of a team, for each of them knocked out
-  hills: 2, forests: 2, // at the start, on each side
-  lightningEvery: 2, // rounds
-  crumbleRounds: [7, 10],
-  power: { tough: 4, strong: 2, armour: 1, heal: 5, boost: 3, double: 2 },
-  cardsEach: 3,
-  camp: {
-    seconds: 20,
-    starEveryS: 0.65, starLifeS: 1.7, starMm: 16,
-    bot: { easy: [5, 9], normal: [9, 13], hard: [13, 17] }, // stars the computer catches
-  },
-  passAfterS: 1.5,
+  scoutTwice: false, // whether the scout can play two rounds running
+  holdS: 0.8, // both pieces held still this long before the lines are drawn
+  drawS: 2.2, // the lines being drawn
+  showS: 2.4, // the result, before the next round
   bot: {
-    easy: { look: false, pick: 5 }, normal: { look: true, pick: 2 }, hard: { look: true, pick: 1 },
-    pauseS: 0.6,
-    value: { life: 1, out: 9, rage: 2, power: 2.5, terrain: 0.6, near: 0.3, risk: 0.8 },
-    // Which power cards the computer likes, best first, and who it gives them to.
-    likes: ['double', 'shield', 'strong', 'jump', 'boost', 'heal', 'tough', 'armour'],
-    gives: {
-      tough: 'scout', strong: 'hero', armour: 'dragon', heal: 'guard',
-      shield: 'hero', boost: 'dragon', double: 'scout', jump: 'guard',
-    },
+    easy: { wander: 1 }, normal: { wander: 0.3 }, hard: { wander: 0 }, // how often it picks at random
+    value: { defence: 1, out: 8, step: 2.2, stepPower: 1.6, sure: 2.5, guard: 0.6 },
   },
 };
 

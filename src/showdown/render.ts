@@ -2,78 +2,143 @@ import { CONFIG } from '../config';
 import { drawEffects } from '../duel/render';
 import { drawIcon, SIDE_COLOURS } from '../ember/render';
 import type { Effects } from '../game/effects';
-import { OUT, type ShowdownWorld, type Side, type Terrain } from './world';
+import { KIND_NAMES, seeded, teamOf, type Round, type ShowdownWorld, type Side } from './world';
 
 /**
- * A plain board for trying out the rules, seen from above, with each team's
- * cards down its own side. Units are CSS pixels.
+ * Each side's three boxes face each other across the field, where the lines
+ * are drawn. Teal's way to Orange's crystal runs along the top and Orange's
+ * way to Teal's crystal along the bottom. Units are CSS pixels.
  */
 
 const S = CONFIG.showdown;
 const TAU = Math.PI * 2;
 const FONT = 'system-ui, sans-serif';
-const GOOD = '#7ee0a1', BAD = '#ff6b6b', GOLD = '#ffd166', SKY = '#8df3ff';
-export const TERRAIN: Record<Terrain, { fill: string; name: string; help: string }> = {
-  plain: { fill: '#18223a', name: '', help: '' },
-  hill: { fill: '#5b4a30', name: 'Hill', help: `+${S.hill} attack` },
-  forest: { fill: '#1d4a30', name: 'Forest', help: `+${S.forest} defence` },
-  spring: { fill: '#1b5466', name: 'Spring', help: `+${S.spring} life` },
-  gone: { fill: '#05070d', name: '', help: '' },
-};
+const GOOD = '#7ee0a1', BAD = '#ff6b6b', GOLD = '#ffd166', CRYSTAL = '#8df3ff';
 
 export interface Spot { x: number; y: number }
+export interface Rect { x: number; y: number; w: number; h: number }
 
-/** Where everything goes on a screen of this size. */
+/**
+ * Where everything goes on a screen of this size. The boxes go down each
+ * side, or along the top and bottom with the players facing each other,
+ * whichever makes them bigger.
+ */
 export class ShowdownLayout {
-  readonly square: number;
-  readonly left: number;
-  readonly top: number;
-  readonly cardWidth: number;
+  readonly size: number; // of a box
+  readonly band: number; // how wide each way to a crystal is
+  readonly gap: number;
+  /** Teal's boxes along the bottom and Orange's along the top. */
+  readonly facing: boolean;
 
-  constructor(
-    readonly width: number, readonly height: number, readonly columns: number, readonly rows: number,
-    /** Each team's cards take a strip down its own side, unless the squares need the room. */
-    readonly strips = true,
-  ) {
-    this.square = Math.max(1, Math.min(width / (columns + (strips ? 1.7 : 0)), height / rows));
-    this.cardWidth = Math.max(1, Math.min(this.square * 0.85, (width - this.square * columns) / 2 - 12));
-    this.left = (width - this.square * columns) / 2;
-    this.top = (height - this.square * rows) / 2;
+  constructor(readonly width: number, readonly height: number, wanted: number) {
+    const short = Math.min(width, height);
+    this.band = Math.max(34, Math.min(70, short * 0.12));
+    this.gap = Math.max(6, Math.min(16, short * 0.02));
+    const fits = (along: number, across: number) => Math.max(10, Math.min(wanted,
+      (along - this.band * 2 - this.gap * 4) / S.boxes, // three boxes in a line
+      (across - this.gap * 2 - Math.max(60, across * 0.18)) / 2)); // two lines of them, with the field between
+    const across = fits(height, width), facing = fits(width, height);
+    this.facing = facing > across + 1;
+    this.size = Math.max(across, facing);
   }
 
-  box(cell: number): { x: number; y: number; w: number; h: number } {
-    const s = this.square;
-    return { x: this.left + (cell % this.columns) * s, y: this.top + Math.floor(cell / this.columns) * s, w: s, h: s };
+  /** Turns a spot in a picture with the boxes down each side into this one. */
+  private turn(along: number, across: number): Spot {
+    return this.facing ? { x: along, y: this.height - across } : { x: across, y: along };
   }
 
-  middle(cell: number): Spot {
-    const b = this.box(cell);
-    return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  private get long(): number { return this.facing ? this.width : this.height; } // along the boxes
+  private get wide(): number { return this.facing ? this.height : this.width; } // from one side to the other
+
+  box(side: Side, i: number): Rect {
+    const s = this.size, edge = this.facing ? this.gap : Math.max(this.gap, Math.min(this.wide * 0.06, s * 0.35));
+    const total = s * S.boxes + this.gap * (S.boxes - 1);
+    const start = this.band + (this.long - this.band * 2 - total) / 2 + i * (s + this.gap);
+    const from = side === 0 ? edge : this.wide - edge - s;
+    const a = this.turn(start, from), b = this.turn(start + s, from + s);
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: s, h: s };
   }
 
-  cellAt(x: number, y: number): number {
-    const c = Math.floor((x - this.left) / this.square), r = Math.floor((y - this.top) / this.square);
-    return c < 0 || r < 0 || c >= this.columns || r >= this.rows ? -1 : r * this.columns + c;
+  boxAt(side: Side, x: number, y: number): number {
+    for (let i = 0; i < S.boxes; i++) {
+      const b = this.box(side, i);
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
+    }
+    return -1;
   }
 
-  /** The strip of cards for a side. */
-  card(side: Side, slot: number): { x: number; y: number; w: number; h: number } {
-    const w = this.cardWidth, gap = 6;
-    const h = Math.min(w * 1.15, (this.height - gap * 5) / 4);
-    const x = side === 0 ? this.left / 2 : this.width - this.left / 2; // the middle of the card
-    const top = (this.height - (h * 4 + gap * 3)) / 2;
-    return { x, y: top + slot * (h + gap), w, h };
+  /** Either side, whichever box this is in. */
+  anyBoxAt(x: number, y: number): { side: Side; box: number } | null {
+    for (const side of [0, 1] as const) {
+      const box = this.boxAt(side, x, y);
+      if (box >= 0) return { side, box };
+    }
+    return null;
+  }
+
+  /** Where a side's line leaves from, or arrives at, one of its boxes. */
+  port(side: Side, i: number): Spot {
+    const b = this.box(side, i);
+    if (this.facing) return { x: b.x + b.w / 2, y: side === 0 ? b.y : b.y + b.h };
+    return { x: side === 0 ? b.x + b.w : b.x, y: b.y + b.h / 2 };
+  }
+
+  /** The space between the two sides' boxes, where the lines go. */
+  field(): Rect {
+    const a = this.box(0, 0), b = this.box(1, S.boxes - 1), g = this.gap;
+    if (this.facing) {
+      const last = this.box(0, S.boxes - 1), top = this.box(1, 0);
+      return { x: a.x - g, y: top.y + top.h + g, w: last.x + last.w - a.x + g * 2, h: a.y - top.y - top.h - g * 2 };
+    }
+    return { x: a.x + a.w + g, y: a.y - g, w: b.x - a.x - a.w - g * 2, h: b.y + b.h - a.y + g * 2 };
+  }
+
+  /** The strip that a side's way to the other side's crystal runs along. */
+  way(side: Side): Rect {
+    const r0 = this.turn(0, 0), r1 = this.turn(this.band, this.wide);
+    const strip = { x: Math.min(r0.x, r1.x), y: Math.min(r0.y, r1.y), w: Math.abs(r1.x - r0.x), h: Math.abs(r1.y - r0.y) };
+    // Teal's runs along the top, or down the right when facing, and Orange's opposite.
+    if (this.facing) return { ...strip, x: side === 0 ? this.width - this.band : 0 };
+    return { ...strip, y: side === 0 ? 0 : this.height - this.band };
+  }
+
+  /** Which way a side's pieces go along their way. */
+  forward(side: Side): Spot {
+    if (this.facing) return { x: 0, y: side === 0 ? -1 : 1 };
+    return { x: side === 0 ? 1 : -1, y: 0 };
+  }
+
+  /** The way along to the crystal: the start is step 0 and the crystal is the last. */
+  step(side: Side, n: number): Spot {
+    const w = this.way(side), f = this.forward(side);
+    const length = this.facing ? w.h : w.w;
+    // Room at the start for three pieces side by side.
+    const from = this.band * 1.4, to = length - this.band * 1.5;
+    const along = from + ((to - from) * n) / S.steps - length / 2;
+    return { x: w.x + w.w / 2 + f.x * along, y: w.y + w.h / 2 + f.y * along };
+  }
+
+  /** Each side's own crystal, at the far end of the other side's way. */
+  crystal(side: Side): Spot {
+    const enemy: Side = side === 0 ? 1 : 0;
+    const w = this.way(enemy), f = this.forward(enemy);
+    const half = (this.facing ? w.h : w.w) / 2 - this.band * 0.55;
+    return { x: w.x + w.w / 2 + f.x * half, y: w.y + w.h / 2 + f.y * half };
   }
 }
 
-export type Mark = { kind: 'go' } | { kind: 'attack'; text: string } | { kind: 'jump'; text: string };
+/** What a side has in its boxes. */
+export interface Held { id: number | null; box: number; hidden: boolean; locked: boolean }
 export interface Floating { text: string; at: Spot; age: number; colour: string }
 export interface ShowdownView {
   clock: number;
-  shown: readonly Spot[]; // where each fighter is drawn
-  marks: ReadonlyMap<number, Mark>;
+  held: [Held | null, Held | null];
+  /** The round whose lines are being drawn or shown, and how far along they are, from 0 to 1. */
+  round: Round | null;
+  drawn: number;
   floating: readonly Floating[];
-  active: boolean; // the side to play can play now
+  /** Boxes a side can use now, lit up. */
+  open: [boolean, boolean];
 }
 
 export function drawShowdown(
@@ -89,189 +154,158 @@ export function drawShowdown(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = ctx.lineCap = 'round';
-  for (let cell = 0; cell < world.cellCount; cell++) drawSquare(ctx, layout, world, cell, view.clock);
-  drawChanges(ctx, layout, world, view.clock);
-  view.marks.forEach((m, cell) => drawMark(ctx, layout, cell, m));
+  for (const side of [0, 1] as const) drawWay(ctx, layout, world, side, view.clock);
+  drawField(ctx, layout);
+  if (view.round) drawLines(ctx, layout, view.round, view.drawn);
   for (const side of [0, 1] as const) {
-    const id = world.fighter(side);
-    if (id >= 0) drawFighter(ctx, layout, world, id, view.shown[id] ?? layout.middle(world.state.pieces[id]!.at), view);
+    for (let i = 0; i < S.boxes; i++) drawBox(ctx, layout, world, side, i, view);
   }
-  if (layout.strips) for (const side of [0, 1] as const) drawTeam(ctx, layout, world, side);
   for (const f of view.floating) {
-    const t = f.age / 1.4;
+    const t = f.age / 1.6;
     ctx.globalAlpha = Math.max(0, 1 - t * t);
     ctx.fillStyle = f.colour;
-    ctx.font = `800 ${Math.round(layout.square * 0.24)}px ${FONT}`;
-    ctx.fillText(f.text, f.at.x, f.at.y - layout.square * (0.35 + t * 0.4));
+    ctx.font = `800 ${Math.round(layout.size * 0.26)}px ${FONT}`;
+    ctx.fillText(f.text, f.at.x, f.at.y - layout.size * (0.2 + t * 0.4));
   }
   ctx.globalAlpha = 1;
   drawEffects(ctx, fx);
   ctx.restore();
 }
 
-function drawSquare(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, cell: number, clock: number): void {
-  const b = layout.box(cell), s = layout.square;
-  const terrain = world.state.cells[cell]!;
-  ctx.fillStyle = TERRAIN[terrain].fill;
-  ctx.fillRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
-  ctx.save();
-  ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
-  const u = s / 100;
-  if (terrain === 'hill') {
-    ctx.fillStyle = '#7d6743';
-    ctx.beginPath();
-    ctx.moveTo(-34 * u, 22 * u); ctx.lineTo(-8 * u, -18 * u); ctx.lineTo(4 * u, 0); ctx.lineTo(14 * u, -12 * u); ctx.lineTo(36 * u, 22 * u);
-    ctx.fill();
-  } else if (terrain === 'forest') {
-    ctx.fillStyle = '#2e7048';
-    for (const [x, y, r] of [[-20, -4, 13], [6, -14, 15], [20, 8, 12], [-6, 12, 11]] as const) {
-      ctx.beginPath();
-      ctx.arc(x * u, y * u, r * u, 0, TAU);
-      ctx.fill();
+function drawField(ctx: CanvasRenderingContext2D, layout: ShowdownLayout): void {
+  const f = layout.field();
+  ctx.fillStyle = '#0f1628';
+  ctx.beginPath();
+  ctx.roundRect(f.x, f.y, f.w, f.h, 12);
+  ctx.fill();
+}
+
+/** A wandering path from one box to another, the same every time for the same round. */
+function path(layout: ShowdownLayout, round: number, side: Side, from: number, to: number): Spot[] {
+  const random = seeded(round * 31 + side * 7 + from + 1);
+  const a = layout.port(side, from), b = layout.port(side === 0 ? 1 : 0, to);
+  const f = layout.field();
+  // A short field gets gentler bends, so the lines don't zigzag.
+  const wobble = Math.min(layout.size * 1.1, (layout.facing ? f.h : f.w) * 0.9);
+  const knots: Spot[] = [a];
+  const turns = 3;
+  for (let k = 1; k <= turns; k++) {
+    const t = k / (turns + 1), off = (random() - 0.5) * wobble * 2;
+    const x = a.x + (b.x - a.x) * t + (layout.facing ? off : 0), y = a.y + (b.y - a.y) * t + (layout.facing ? 0 : off);
+    knots.push({ x: Math.max(f.x, Math.min(f.x + f.w, x)), y: Math.max(f.y, Math.min(f.y + f.h, y)) });
+  }
+  knots.push(b);
+  // Smooth it out with a curve through the knots.
+  const out: Spot[] = [];
+  for (let k = 0; k < knots.length - 1; k++) {
+    const p0 = knots[Math.max(0, k - 1)]!, p1 = knots[k]!, p2 = knots[k + 1]!, p3 = knots[Math.min(knots.length - 1, k + 2)]!;
+    for (let j = 0; j < 16; j++) {
+      const t = j / 16, t2 = t * t, t3 = t2 * t;
+      const f = (u0: number, u1: number, u2: number, u3: number) =>
+        0.5 * (2 * u1 + (-u0 + u2) * t + (2 * u0 - 5 * u1 + 4 * u2 - u3) * t2 + (-u0 + 3 * u1 - 3 * u2 + u3) * t3);
+      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) });
     }
-  } else if (terrain === 'spring') {
-    ctx.strokeStyle = SKY;
-    ctx.lineWidth = 2.5 * u;
-    for (let i = 0; i < 3; i++) {
-      const r = ((clock * 0.5 + i / 3) % 1) * 34 * u;
-      ctx.globalAlpha = 1 - r / (34 * u);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r, r * 0.6, 0, 0, TAU);
-      ctx.stroke();
+  }
+  out.push(b);
+  return out;
+}
+
+function drawLines(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, round: Round, drawn: number): void {
+  const n = layout.size;
+  for (const pass of [false, true]) {
+    for (const side of [0, 1] as const) {
+      round.lines[side].forEach((to, from) => {
+        const mine = from === round.picks[side].box;
+        if (mine !== pass) return;
+        const points = path(layout, round.picks[0].id * 13 + round.picks[1].id + round.lines[0][0]! * 3, side, from, to);
+        const upto = Math.max(1, Math.floor(points.length * Math.min(1, drawn)));
+        const done = drawn >= 1;
+        const hit = done && mine && round.hits[side];
+        ctx.strokeStyle = hit ? '#ffffff' : SIDE_COLOURS[side];
+        ctx.globalAlpha = mine ? 1 : 0.28;
+        ctx.lineWidth = mine ? Math.max(4, n * 0.045) : Math.max(2, n * 0.02);
+        if (mine && round.sure[side]) ctx.setLineDash([n * 0.08, n * 0.06]);
+        ctx.beginPath();
+        points.slice(0, upto).forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (mine && !done) {
+          const tip = points[upto - 1]!;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, Math.max(4, n * 0.04), 0, TAU);
+          ctx.fill();
+        }
+      });
     }
-    ctx.globalAlpha = 1;
-  } else if (terrain === 'gone') {
-    ctx.strokeStyle = '#1b2236';
-    ctx.lineWidth = 2 * u;
-    ctx.beginPath();
-    ctx.moveTo(-30 * u, -20 * u); ctx.lineTo(-5 * u, 0); ctx.lineTo(-12 * u, 25 * u);
-    ctx.moveTo(-5 * u, 0); ctx.lineTo(28 * u, -10 * u);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBox(
+  ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, side: Side, i: number, view: ShowdownView,
+): void {
+  const b = layout.box(side, i), s = layout.size;
+  const held = view.held[side];
+  const here = held && held.box === i ? held : null;
+  const round = view.round, done = view.drawn >= 1;
+  const target = round && done && round.hits[side === 0 ? 1 : 0] && round.picks[side].box === i;
+  ctx.fillStyle = here ? '#1c2742' : '#121a2e';
+  ctx.strokeStyle = SIDE_COLOURS[side];
+  ctx.lineWidth = here ? Math.max(3, s * 0.035) : Math.max(1.5, s * 0.015);
+  ctx.globalAlpha = view.open[side] || here ? 1 : 0.5;
+  if (view.open[side] && !here) ctx.globalAlpha = 0.65 + 0.3 * Math.sin(view.clock * 3 + i);
+  ctx.beginPath();
+  ctx.roundRect(b.x, b.y, b.w, b.h, s * 0.1);
+  ctx.fill();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (target) {
+    ctx.strokeStyle = BAD;
+    ctx.lineWidth = Math.max(4, s * 0.05);
     ctx.stroke();
   }
-  ctx.restore();
-  const { name, help } = TERRAIN[terrain];
-  if (name) {
-    ctx.fillStyle = 'rgba(230, 238, 252, 0.75)';
-    ctx.font = `700 ${Math.round(s * 0.11)}px ${FONT}`;
-    ctx.fillText(`${name} ${help}`, b.x + b.w / 2, b.y + b.h - s * 0.1);
-  }
-}
-
-/** What happens at the end of the round, shown from the start of it. */
-function drawChanges(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, clock: number): void {
-  const s = layout.square, pulse = 0.55 + 0.45 * Math.sin(clock * 5);
-  for (const { cell, to } of world.state.next) {
-    const b = layout.box(cell);
-    ctx.save();
-    ctx.setLineDash([s * 0.06, s * 0.05]);
-    ctx.lineWidth = Math.max(2, s * 0.03);
-    ctx.globalAlpha = pulse;
-    ctx.strokeStyle = to === 'lightning' ? GOLD : to === 'gone' ? BAD : TERRAIN[to].fill === TERRAIN.plain.fill ? '#9aa6c4' : lighten(to);
-    ctx.strokeRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
-    ctx.restore();
-    ctx.font = `700 ${Math.round(s * 0.11)}px ${FONT}`;
-    ctx.fillStyle = to === 'lightning' ? GOLD : to === 'gone' ? BAD : '#dfe6f7';
-    const text = to === 'lightning' ? 'Lightning' : to === 'gone' ? 'Crumbling' : to === 'plain' ? 'Clearing' : `${TERRAIN[to].name} growing`;
-    ctx.fillText(text, b.x + b.w / 2, b.y + s * 0.12);
-    if (to === 'lightning') {
-      ctx.save();
-      ctx.translate(b.x + b.w * 0.82, b.y + b.h * 0.3);
-      ctx.scale(s / 160, s / 160);
-      ctx.fillStyle = GOLD;
-      ctx.globalAlpha = pulse;
-      ctx.beginPath();
-      ctx.moveTo(4, -16); ctx.lineTo(-8, 2); ctx.lineTo(0, 2); ctx.lineTo(-4, 16); ctx.lineTo(8, -2); ctx.lineTo(0, -2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-}
-
-const lighten = (t: Terrain) => ({ hill: '#c9a46a', forest: '#5fd08a', spring: SKY, plain: '#9aa6c4', gone: BAD })[t];
-
-function drawMark(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, cell: number, m: Mark): void {
-  const b = layout.box(cell), s = layout.square, c = layout.middle(cell);
-  if (m.kind === 'go' || m.kind === 'jump') {
-    ctx.fillStyle = m.kind === 'go' ? 'rgba(126, 224, 161, 0.18)' : 'rgba(255, 209, 102, 0.2)';
-    ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
-    ctx.strokeStyle = m.kind === 'go' ? GOOD : GOLD;
-    ctx.lineWidth = Math.max(2, s * 0.025);
-    ctx.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
-    if (m.kind === 'jump') {
-      ctx.fillStyle = GOLD;
-      ctx.font = `800 ${Math.round(s * 0.16)}px ${FONT}`;
-      ctx.fillText(m.text, c.x, c.y);
-    }
+  const mx = b.x + b.w / 2, my = b.y + b.h / 2;
+  if (!here) {
+    ctx.fillStyle = '#2a3654';
+    ctx.font = `800 ${Math.round(s * 0.3)}px ${FONT}`;
+    ctx.fillText(`${i + 1}`, mx, my);
     return;
   }
-  // The other fighter can be attacked, and this is how much it would lose.
-  ctx.strokeStyle = BAD;
-  ctx.lineWidth = Math.max(3, s * 0.04);
-  ctx.beginPath();
-  ctx.arc(c.x, c.y, s * 0.44, 0, TAU);
-  ctx.stroke();
-  badge(ctx, c.x + s * 0.3, c.y - s * 0.32, m.text, BAD, s);
-}
-
-function badge(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, colour: string, s: number): void {
-  ctx.font = `800 ${Math.round(s * 0.15)}px ${FONT}`;
-  const w = ctx.measureText(text).width / 2 + s * 0.06, h = s * 0.12;
-  ctx.fillStyle = colour;
-  ctx.beginPath();
-  ctx.roundRect(x - w, y - h, w * 2, h * 2, h);
-  ctx.fill();
-  ctx.fillStyle = '#0b0f1b';
-  ctx.fillText(text, x, y + 1);
-}
-
-function drawFighter(
-  ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, id: number, at: Spot, view: ShowdownView,
-): void {
-  const p = world.state.pieces[id]!, s = layout.square, r = s * 0.36;
-  const mine = view.active && p.side === world.state.turn;
-  if (mine) {
-    ctx.strokeStyle = '#ffffff';
-    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(view.clock * 4);
-    ctx.lineWidth = Math.max(2, s * 0.03);
-    ctx.beginPath();
-    ctx.arc(at.x, at.y, r + s * 0.06, 0, TAU);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+  if (here.hidden || here.id === null) {
+    ctx.fillStyle = SIDE_COLOURS[side];
+    ctx.font = `800 ${Math.round(s * (here.hidden ? 0.42 : 0.16))}px ${FONT}`;
+    ctx.fillText(here.hidden ? '?' : 'Choose', mx, my);
+    return;
   }
-  ctx.fillStyle = '#0d1426';
-  ctx.strokeStyle = SIDE_COLOURS[p.side];
-  ctx.lineWidth = Math.max(3, s * 0.05);
-  ctx.beginPath();
-  ctx.arc(at.x, at.y, r, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
+  const p = world.state.pieces[here.id]!;
   ctx.save();
-  ctx.translate(at.x, at.y - s * 0.03);
-  ctx.scale(r / 15, r / 15);
-  ctx.fillStyle = SIDE_COLOURS[p.side];
+  ctx.translate(mx, my - s * 0.1);
+  ctx.scale(s / 52, s / 52);
+  ctx.fillStyle = SIDE_COLOURS[side];
   drawIcon(ctx, p.kind);
   ctx.restore();
-  if (p.shield) {
-    ctx.strokeStyle = SKY;
-    ctx.lineWidth = Math.max(2, s * 0.025);
-    ctx.setLineDash([s * 0.05, s * 0.03]);
-    ctx.beginPath();
-    ctx.arc(at.x, at.y, r + s * 0.09, 0, TAU);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 ${Math.round(Math.max(10, s * 0.11))}px ${FONT}`;
+  ctx.fillText(KIND_NAMES[p.kind], mx, b.y + s * 0.13);
+  const w = s * 0.7, h = Math.max(6, s * 0.08);
+  bar(ctx, mx - w / 2, b.y + s * 0.74, w, h, p.defence, p.max, s);
+  if (!here.locked) {
+    // Holding, but not long enough yet.
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = 0.5 + 0.4 * Math.sin(view.clock * 8);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
+    ctx.globalAlpha = 1;
   }
-  lifeBar(ctx, at.x - r, at.y + r * 0.78, r * 2, Math.max(5, s * 0.07), p.life, p.max, s);
 }
 
-function lifeBar(
-  ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, life: number, max: number, s: number,
-): void {
+function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, now: number, max: number, s: number): void {
   ctx.fillStyle = '#05070d';
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, h / 2);
   ctx.fill();
-  const k = Math.max(0, life / max);
+  const k = Math.max(0, now / max);
   ctx.fillStyle = k > 0.5 ? GOOD : k > 0.25 ? GOLD : BAD;
   if (k > 0) {
     ctx.beginPath();
@@ -279,57 +313,72 @@ function lifeBar(
     ctx.fill();
   }
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 ${Math.round(Math.max(10, s * 0.11))}px ${FONT}`;
-  ctx.fillText(`${life}`, x + w / 2, y + h / 2 + s * 0.08);
+  ctx.font = `800 ${Math.round(Math.max(10, s * 0.1))}px ${FONT}`;
+  ctx.fillText(`${Math.max(0, now)}`, x + w / 2, y + h + s * 0.07);
 }
 
-/** The four cards of a team down its side of the board. */
-function drawTeam(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, side: Side): void {
-  const team = world.state.pieces.map((p, id) => ({ p, id })).filter(({ p }) => p.side === side);
-  const s = layout.square;
-  team.forEach(({ p }, slot) => {
-    const b = layout.card(side, slot);
-    const out = p.at === OUT, fighting = p.at >= 0;
-    ctx.globalAlpha = out ? 0.35 : 1;
-    ctx.fillStyle = fighting ? '#22304f' : '#131b30';
-    ctx.strokeStyle = SIDE_COLOURS[side];
-    ctx.lineWidth = fighting ? 3 : 1;
+function gem(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string, glow: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.shadowColor = CRYSTAL;
+  ctx.shadowBlur = r * glow;
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.7, -r * 0.2);
+  ctx.lineTo(r * 0.45, r);
+  ctx.lineTo(-r * 0.45, r);
+  ctx.lineTo(-r * 0.7, -r * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A side's way to the other side's crystal, with its pieces on their steps. */
+function drawWay(ctx: CanvasRenderingContext2D, layout: ShowdownLayout, world: ShowdownWorld, side: Side, clock: number): void {
+  const band = layout.band, colour = SIDE_COLOURS[side];
+  const enemy: Side = side === 0 ? 1 : 0;
+  const strip = layout.way(side), forward = layout.forward(side);
+  ctx.fillStyle = '#10182c';
+  ctx.fillRect(strip.x, strip.y, strip.w, strip.h);
+  // The other side's crystal, guarded.
+  const c = layout.crystal(enemy);
+  const guarded = world.alive(teamOf(enemy)[1]!);
+  gem(ctx, c.x, c.y, band * 0.32, SIDE_COLOURS[enemy], guarded ? 0.6 + 0.3 * Math.sin(clock * 2) : 0.2);
+  const r = band * 0.11;
+  for (let n = 0; n <= S.steps; n++) {
+    const p = layout.step(side, n);
+    ctx.fillStyle = n === S.steps ? GOLD : '#2a3654';
     ctx.beginPath();
-    ctx.roundRect(b.x - b.w / 2, b.y, b.w, b.h, 6);
+    ctx.arc(p.x, p.y, n === S.steps ? r * 1.5 : r, 0, TAU);
     ctx.fill();
-    ctx.stroke();
-    const icon = Math.min(b.w, b.h) * 0.22;
-    ctx.save();
-    ctx.translate(b.x - b.w / 2 + icon * 1.2, b.y + icon * 1.2);
-    ctx.scale(icon / 13, icon / 13);
-    ctx.fillStyle = SIDE_COLOURS[side];
-    drawIcon(ctx, p.kind);
-    ctx.restore();
-    const text = Math.max(10, Math.min(b.h * 0.16, s * 0.12));
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#e8eefc';
-    ctx.font = `800 ${Math.round(text)}px ${FONT}`;
-    ctx.fillText(`${p.attack + world.state.rage[side] * S.rage}`, b.x - b.w / 2 + icon * 2.6, b.y + icon * 0.8);
-    ctx.fillStyle = '#9fb0d6';
-    ctx.fillText(`${p.defence}`, b.x - b.w / 2 + icon * 2.6, b.y + icon * 1.7);
-    ctx.font = `600 ${Math.round(text * 0.6)}px ${FONT}`;
-    ctx.fillStyle = '#9fb0d6';
-    ctx.textAlign = 'right';
-    ctx.fillText('ATK', b.x + b.w / 2 - 4, b.y + icon * 0.8);
-    ctx.fillText('DEF', b.x + b.w / 2 - 4, b.y + icon * 1.7);
-    ctx.textAlign = 'center';
-    if (out) {
-      ctx.fillStyle = BAD;
-      ctx.font = `800 ${Math.round(text)}px ${FONT}`;
-      ctx.fillText('Out', b.x, b.y + b.h * 0.72);
-    } else {
-      lifeBar(ctx, b.x - b.w / 2 + 6, b.y + b.h * 0.62, b.w - 12, Math.max(5, b.h * 0.09), p.life, p.max, s * 0.8);
-    }
-    if (p.powers.length > 0 || p.shield) {
-      ctx.fillStyle = GOLD;
-      ctx.font = `700 ${Math.round(text * 0.7)}px ${FONT}`;
-      ctx.fillText(`${p.powers.length} power${p.powers.length === 1 ? '' : 's'}`, b.x, b.y + b.h * 0.9);
-    }
-    ctx.globalAlpha = 1;
+  }
+  const ids = teamOf(side).filter((id) => world.alive(id) && world.state.pieces[id]!.kind !== 'guard');
+  const at = new Map<number, number[]>();
+  for (const id of ids) at.set(world.state.pieces[id]!.steps, [...(at.get(world.state.pieces[id]!.steps) ?? []), id]);
+  at.forEach((group, n) => {
+    const p = layout.step(side, n);
+    group.forEach((id, k) => {
+      const along = (k - (group.length - 1) / 2) * band * 0.66;
+      const dx = forward.x * along, dy = forward.y * along;
+      const kind = world.state.pieces[id]!.kind;
+      ctx.fillStyle = '#0b0f1b';
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x + dx, p.y + dy, band * 0.3, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(p.x + dx, p.y + dy);
+      ctx.scale(band / 70, band / 70);
+      ctx.fillStyle = colour;
+      drawIcon(ctx, kind);
+      ctx.restore();
+    });
   });
 }
