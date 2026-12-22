@@ -6,6 +6,7 @@ export default defineConfig({
     baseURL: 'http://localhost:5199',
     channel: 'chrome', // uses the installed Chrome, so no browser download is needed
     viewport: { width: 1180, height: 820 },
+    serviceWorkers: 'block', // only the app tests need it, and it saves the whole site each time
   },
   webServer: [
     {

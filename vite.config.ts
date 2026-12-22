@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { build } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -73,12 +74,35 @@ function clashPage(): Plugin {
   };
 }
 
+/** Lists everything the games and the website need, so that sw.js can save it for playing offline. */
+function offline(): Plugin {
+  return {
+    name: 'offline',
+    apply: 'build',
+    closeBundle: {
+      order: 'post',
+      sequential: true, // Portal Clash has to be built first
+      handler() {
+        const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidestick.*)$|\.DS_Store$/;
+        const names = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+          .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').replace(/^dist\//, '')).filter((n) => !skip.test(n)).sort();
+        if (!names.includes('play/clash/index.html')) throw new Error('Portal Clash is missing from the offline files');
+        const worker = readFileSync('src/sw.js', 'utf8'), hash = createHash('sha256').update(worker);
+        for (const n of names) hash.update(n).update(readFileSync(`dist/${n}`));
+        // Cloudflare sends /play/index.html on to /play/, so ask for the short one.
+        const files = names.map((n) => `./${n.replace(/(^|\/)index\.html$/, '$1')}`);
+        writeFileSync('dist/sw.js', worker.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__FILES__', () => JSON.stringify(files)));
+      },
+    },
+  };
+}
+
 const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
 
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk
   appType: 'mpa',
-  plugins: [singleFile(), modelFiles(), clashPage()],
+  plugins: [singleFile(), modelFiles(), clashPage(), offline()],
   build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', GAMES, 'safety/index.html', '404.html'] } },
   // Linked screens need the relay: run `npm run relay` next to this.
   // Listen on every interface so a tablet on the same network can connect.

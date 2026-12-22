@@ -8,6 +8,7 @@ import type { Level } from '../showdown/bot';
 import { other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
 import { inputKind, loadScale } from '../ui/input';
 import { button, choice, line, options } from '../ui/menuParts';
+import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
 import { ShowdownInput } from '../ui/showdownInput';
 import { save } from '../ui/storage';
@@ -491,6 +492,7 @@ async function start(root: HTMLElement): Promise<void> {
   }
 }
 
+saveForOffline('../../');
 const root = document.querySelector<HTMLElement>('#app')!;
 start(root).catch((e: unknown) => {
   console.error(e);

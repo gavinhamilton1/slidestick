@@ -6,6 +6,7 @@
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { padding-top: env(safe-area-inset-top); } /* full screen, there can be a camera or a clock up there */
 h1, h2, p, dl, ol { margin: 0; }
 canvas { display: block; }
 
@@ -39,6 +40,7 @@ button.primary { background: #2f6fed; border-color: #2f6fed; color: #fff; }
 .title nav { display: flex; gap: 12px; }
 .title button { min-width: 160px; min-height: 56px; font-size: 18px; }
 .title p { color: #97a3c0; }
+.title [data-install]:empty { display: none; }
 
 .lab { display: flex; height: 100%; }
 .surface { flex: 1; min-width: 0; height: 100%; cursor: crosshair; }

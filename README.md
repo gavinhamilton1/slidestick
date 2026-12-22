@@ -110,6 +110,16 @@ The new version of Showdown, for two or for one against the computer. Medieval c
 
 It has a page of its own at [slidestick.fun/play/clash](https://slidestick.fun/play/clash/), because it uses [PixiJS](https://pixijs.com) for the animation. I haven't tried it with real pieces yet.
 
+### Install it as an app
+
+You can install the site so that the games open full screen from their own icon, and it saves everything on the device so they work without the internet too. Linked screens are the exception, because they talk to each other through the relay.
+
+- **Android:** open [slidestick.fun/play](https://slidestick.fun/play/) in Chrome and tap **Install full screen app** at the bottom of the menu. If the button isn't there, use **Add to Home screen** in Chrome's own menu.
+- **iPad:** open the same page in Safari, tap **Share** and then **Add to Home Screen**. The browser goes away but iPadOS keeps the clock and battery at the top, and a website can't turn those off. The app keeps its own settings, so you will need to go through **Setup** again if you had already done it in Safari.
+- **Laptop or PC:** Chrome and Edge show an install icon in the address bar, and the app opens in a window of its own.
+
+When I push a new version you get it the next time you open the app with a connection.
+
 ### No Slidestick? Use your fingers
 
 On a tablet, choose **Fingers** on the title screen and hold your hand on the glass as if you were gripping a Slidestick:

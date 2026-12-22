@@ -1,4 +1,4 @@
-.clash { position: fixed; inset: 0; display: flex; flex-direction: column; background: #070b16; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.clash { position: fixed; inset: env(safe-area-inset-top) 0 0; display: flex; flex-direction: column; background: #070b16; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .clash .field { position: relative; flex: 1; min-height: 0; }
 .clash .surface { position: absolute; inset: 0; width: 100%; touch-action: none; cursor: default; }
 .clash .surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

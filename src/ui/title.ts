@@ -3,6 +3,7 @@ import { canTouch, hasMouse, inputKind, loadScale } from './input';
 import { isSetupDone, loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
 import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
+import { showInstall } from './pwa';
 import { openSetup } from './setup';
 
 export function mountTitle(root: HTMLElement): () => void {
@@ -55,8 +56,10 @@ export function mountTitle(root: HTMLElement): () => void {
         <button data-go="pieces">Piece identifier</button>
       </nav>
       <nav data-settings></nav>
+      <div data-install></div>
     </main>`;
   root.querySelector('[data-settings]')!.append(...settingsButtons());
+  showInstall(root.querySelector<HTMLElement>('[data-install]')!);
 
   // Without a touchscreen there is only the mouse, so there is nothing to choose.
   root.querySelector<HTMLElement>('.controls')!.hidden = !canTouch();
