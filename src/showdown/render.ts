@@ -30,8 +30,8 @@ export class ShowdownLayout {
   /** Teal's boxes along the bottom and Orange's along the top. */
   readonly facing: boolean;
 
-  /** `upright` has the players face each other on a tall screen even if the boxes would be no bigger. */
-  constructor(readonly width: number, readonly height: number, wanted: number, upright = false) {
+  /** `upright` has the players face each other on a tall screen even if the boxes would be no bigger, or on any screen. */
+  constructor(readonly width: number, readonly height: number, wanted: number, upright: boolean | 'always' = false) {
     const short = Math.min(width, height);
     this.band = Math.max(34, Math.min(70, short * 0.12));
     this.gap = Math.max(6, Math.min(16, short * 0.02));
@@ -39,8 +39,8 @@ export class ShowdownLayout {
       (along - this.band * 2 - this.gap * 4) / S.boxes, // three boxes in a line
       (across - this.gap * 2 - Math.max(60, across * 0.18)) / 2)); // two lines of them, with the field between
     const across = fits(height, width), facing = fits(width, height);
-    this.facing = facing > across + 1 || (upright && height > width && facing > across - 1);
-    this.size = Math.max(across, facing);
+    this.facing = upright === 'always' || facing > across + 1 || (upright && height > width && facing > across - 1);
+    this.size = upright === 'always' ? facing : Math.max(across, facing);
   }
 
   /** Turns a spot in a picture with the boxes down each side into this one. */

@@ -10,6 +10,7 @@ declare global {
 
 const stage = (page: Page) => page.locator('.clash');
 const says = (page: Page) => page.locator('.says');
+const saysFar = (page: Page) => page.locator('.says-far'); // the same, for the player at the other end
 const state = (page: Page) => page.evaluate(() => window.clash.world().state);
 const card = (page: Page, side: 0 | 1, name: string) =>
   page.locator(`.team[data-side="${side}"] .card`).filter({ has: page.locator('strong', { hasText: name }) });
@@ -22,6 +23,28 @@ async function press(page: Page, side: 0 | 1, box: number): Promise<void> {
   const surface = (await page.locator('.surface').boundingBox())!, at = await middle(page, side, box);
   await page.mouse.move(surface.x + at.x, surface.y + at.y);
   await page.mouse.down();
+}
+
+const pxPerMm = 132 / 25.4; // the iPad guess, until it is calibrated
+/** Puts touches on the board, in pixels from its corner. */
+function glass(page: Page) {
+  let first = 0;
+  const send = (type: string, points: number[][]) => page.evaluate(({ type, points, first }) => {
+    const target = document.querySelector('.surface')!, b = target.getBoundingClientRect();
+    const touches = points.map(([x, y], i) => new Touch({ identifier: first + i, target, clientX: b.left + x!, clientY: b.top + y! }));
+    const now = type === 'touchend' ? [] : touches;
+    target.dispatchEvent(new TouchEvent(type, { cancelable: true, bubbles: true, touches: now, targetTouches: now, changedTouches: touches }));
+  }, { type, points, first });
+  const lift = async (points: number[][]) => { await send('touchend', points); first += 20; };
+  const holdUntil = async (points: number[][], phase: string) => {
+    await send('touchstart', points);
+    for (let i = 0; i < 60 && (await stage(page).getAttribute('data-phase')) !== phase; i++) {
+      await page.waitForTimeout(50);
+      await send('touchmove', points);
+    }
+    await expect(stage(page)).toHaveAttribute('data-phase', phase);
+  };
+  return { send, holdUntil, lift };
 }
 
 /** Plays every round from inside the page, choosing a card and holding a box as a person would. */
@@ -159,33 +182,29 @@ test.describe('on a touchscreen with printed pieces', () => {
     const { boardSet } = await import('../../src/piece/profiles');
     await page.goto('/play/clash/?sim=0&debug=1&seed=5');
     await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
+    await shot(page, 'menu-small');
     await page.getByRole('button', { name: 'Person' }).click();
     await page.getByRole('button', { name: 'Start' }).click();
-    const pxPerMm = 132 / 25.4; // the iPad guess, until it is calibrated
-    let first = 0;
-    const send = (type: string, points: number[][]) => page.evaluate(({ type, points, first }) => {
-      const target = document.querySelector('.surface')!, b = target.getBoundingClientRect();
-      const touches = points.map(([x, y], i) => new Touch({ identifier: first + i, target, clientX: b.left + x!, clientY: b.top + y! }));
-      const now = type === 'touchend' ? [] : touches;
-      target.dispatchEvent(new TouchEvent(type, { cancelable: true, bubbles: true, touches: now, targetTouches: now, changedTouches: touches }));
-    }, { type, points, first });
+    const { send, holdUntil, lift } = glass(page);
     const pads = (base: number, { x, y }: { x: number; y: number }) =>
       boardSet[base]!.pads.map((p) => [x + p.x * pxPerMm, y + p.y * pxPerMm]);
-    const holdUntil = async (points: number[][], phase: string) => {
-      await send('touchstart', points);
-      for (let i = 0; i < 60 && (await stage(page).getAttribute('data-phase')) !== phase; i++) {
-        await page.waitForTimeout(50);
-        await send('touchmove', points);
-      }
-      await expect(stage(page)).toHaveAttribute('data-phase', phase);
-    };
 
+    // Each player reads from their own end, with their own cards in front of them.
+    await expect(says(page)).toHaveText('Hold a piece in a box!');
+    await expect(saysFar(page)).toHaveText('Hold a piece in a box!');
+    const top = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
+    expect(await top('.team[data-seat="1"]')).toBeLessThan(await top('.surface'));
+    expect(await top('.team[data-seat="0"]')).toBeGreaterThan(await top('.surface'));
+    expect(await top('.says-far')).toBeLessThan(await top('.says'));
+    for (const sel of ['.team[data-seat="1"]', '.says-far']) {
+      expect(await page.locator(sel).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)).toBeCloseTo(-1);
+    }
     // A piece in the other side's box doesn't count.
     const wrong = pads(6, await middle(page, 0, 0));
     await send('touchstart', wrong);
     await expect(says(page)).toHaveText('The Drone goes in one of Orange’s boxes.');
-    await send('touchend', wrong);
-    first += 20;
+    await expect(saysFar(page)).toHaveText('The Drone goes in one of Orange’s boxes.');
+    await lift(wrong);
 
     // The Hero is base 3 and the Rover is base 5.
     const both = [...pads(2, await middle(page, 0, 0)), ...pads(4, await middle(page, 1, 2))];
@@ -198,16 +217,28 @@ test.describe('on a touchscreen with printed pieces', () => {
       await page.waitForTimeout(ms);
       await shot(page, `pieces-${i}`);
     }
-    // Still down, so they have to be let go before the next round.
+    // Still down, so they have to be taken off before the next round.
     await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
-    await expect(says(page)).toHaveText('Now let go!');
-    await send('touchend', both);
-    first += 20;
+    await expect(says(page)).toHaveText('Remove your pieces!');
+    await expect(saysFar(page)).toHaveText('Remove your pieces!');
+    await lift(both);
     await expect(stage(page)).toHaveAttribute('data-phase', 'pick');
 
-    // Fingers work too, once a card is chosen. The Rover got back, so Orange's next shot has a box ruled out.
-    await page.evaluate(() => { window.clash.world().aim = () => [2, 1]; });
+    // Fingers work too, once a card is chosen. The Rover got back, so one of Teal's boxes is blocked.
+    expect(await page.evaluate(() => {
+      const w = window.clash.world(), was = w.state.blocked;
+      w.state.blocked = [0, null];
+      w.aim = () => [2, 1];
+      return was[0] !== null;
+    })).toBe(true);
     await card(page, 0, 'Dragon').tap();
+    const shut = await middle(page, 0, 0);
+    await send('touchstart', [[shut.x, shut.y]]);
+    await expect(says(page)).toHaveText('That box is blocked!');
+    await expect(saysFar(page)).toHaveText('Hold a piece in a box!'); // which isn't the other player's problem
+    expect(await page.evaluate(() => window.clash.charge.who[0])).toBeNull();
+    await shot(page, 'blocked');
+    await lift([[shut.x, shut.y]]);
     await card(page, 1, 'Drone').tap();
     const a = await middle(page, 0, 1), b = await middle(page, 1, 0), fingers = [[a.x, a.y], [b.x, b.y]];
     await holdUntil(fingers, 'clash');
@@ -217,7 +248,94 @@ test.describe('on a touchscreen with printed pieces', () => {
     expect(after.rest).toEqual([2, 0, 0, 0, 0, 0, 2, 0]);
     expect(after.pieces[0]!.defence).toBe(4);
     await page.waitForTimeout(500);
-    await shot(page, 'ruled-out');
+    await shot(page, 'blocked-fire');
+    await lift(fingers);
+
+    // One more hit for Orange, and the robots gather round the crystal before the result comes up at both ends.
+    await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
+    await page.evaluate(() => {
+      const w = window.clash.world();
+      w.state.energy = [0, 5];
+      w.state.blocked = [null, null];
+      w.aim = () => [0, 1];
+    });
+    await card(page, 0, 'Guard').tap();
+    await card(page, 1, 'Blocker').tap();
+    await holdUntil(fingers, 'clash');
     await send('touchend', fingers);
+    await expect.poll(drawn, { timeout: 15_000 }).toBe(5); // all four of them, and the Guard they beat
+    await page.waitForTimeout(900);
+    await shot(page, 'winners');
+    await expect(page.locator('.menu h1')).toHaveText('Orange wins this battle!', { timeout: 10_000 });
+    await expect(page.locator('.menu .far')).toContainText('Orange wins this battle!');
+    expect(await drawn()).toBe(0);
+  });
+});
+
+test.describe('on a touchscreen without printed pieces', () => {
+  test.use({ hasTouch: true, viewport: { width: 1180, height: 820 } });
+  const using = (page: Page, who: string, what: string) => page.getByRole('group', { name: who, exact: true }).getByRole('button', { name: what });
+
+  test('one person plays with fingers against the computer', async ({ page }) => {
+    await page.goto('/play/clash/?sim=0&debug=1&seed=5');
+    await page.getByRole('button', { name: 'Computer' }).click();
+    await expect(page.getByRole('group', { name: /plays with/ })).toHaveCount(0);
+    await using(page, 'Play with', 'Fingers').click();
+    await expect(page.locator('.how')).toContainText('Tap one of your cards');
+    await page.reload(); // it is remembered
+    await expect(using(page, 'Play with', 'Fingers')).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, 'fingers-menu');
+    await page.getByRole('button', { name: 'Start' }).click();
+    const { send, holdUntil, lift } = glass(page);
+    await expect(says(page)).toHaveText('Tap a card!');
+    await expect(page.locator('.team[data-side="0"]')).toHaveAttribute('data-ask', 'pulse');
+    await expect(page.locator('.team[data-side="1"]')).toHaveAttribute('data-ask', '');
+    await shot(page, 'fingers-ask');
+    const m = await middle(page, 0, 1);
+    await send('touchstart', [[m.x, m.y]]);
+    await expect(says(page)).toHaveText('Tap a card first!');
+    await lift([[m.x, m.y]]);
+    await card(page, 0, 'Hero').tap();
+    await expect(says(page)).toHaveText('Hold a finger in a box!');
+    await expect(page.locator('.team[data-side="0"]')).toHaveAttribute('data-ask', '');
+    // Two fingers side by side are as good as one.
+    const two = [[m.x - 30, m.y], [m.x + 30, m.y]];
+    await holdUntil(two, 'clash');
+    expect((await state(page)).rest[2]).toBe(1);
+    await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
+    await expect(says(page)).toHaveText('Lift your finger!');
+    await lift(two);
+    await expect(says(page)).toHaveText('Tap a card!');
+    await card(page, 0, 'Hero').tap();
+    await expect(says(page)).toHaveText('The Hero is resting for this round.');
+  });
+
+  test('one player has the figures and the other uses fingers', async ({ page }) => {
+    const { boardSet } = await import('../../src/piece/profiles');
+    await page.goto('/play/clash/?sim=0&debug=1&seed=5');
+    await page.getByRole('button', { name: 'Person' }).click();
+    await using(page, 'Orange plays with', 'Fingers').click();
+    await expect(using(page, 'Teal plays with', 'Figures')).toHaveAttribute('aria-pressed', 'true');
+    // The seats keep what they play with when the colours change over.
+    await page.getByRole('button', { name: 'Orange Medieval and Teal Robots' }).click();
+    await expect(using(page, 'Teal plays with', 'Fingers')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Teal Medieval and Orange Robots' }).click();
+    await expect(using(page, 'Orange plays with', 'Fingers')).toHaveAttribute('aria-pressed', 'true');
+    await shot(page, 'mixed-menu');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(says(page)).toHaveText('Hold a piece in a box!');
+    await expect(saysFar(page)).toHaveText('Tap a card!');
+    await shot(page, 'mixed');
+    await card(page, 1, 'Rover').tap();
+    await expect(saysFar(page)).toHaveText('Hold a finger in a box!');
+    const { holdUntil, lift } = glass(page), t = await middle(page, 0, 0), o = await middle(page, 1, 2);
+    const down = [...boardSet[2]!.pads.map((p) => [t.x + p.x * pxPerMm, t.y + p.y * pxPerMm]), [o.x, o.y]];
+    await holdUntil(down, 'clash');
+    expect((await state(page)).rest).toEqual([0, 0, 1, 0, 1, 0, 0, 0]);
+    await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
+    await expect(says(page)).toHaveText('Remove your pieces!');
+    await expect(saysFar(page)).toHaveText('Lift your finger!');
+    await lift(down);
+    await expect(stage(page)).toHaveAttribute('data-phase', 'pick');
   });
 });

@@ -24,7 +24,7 @@ Portal Clash has its own page at `/play/clash/`, with all eight champions, the f
 | Name and story | Showdown, with a crystal on each side | Showdown: Portal Clash, with one Time Crystal that both sides want |
 | Figures on screen | Medieval names for both sides | Medieval against Robots, in either colour. Against the computer you choose which you play |
 | Where they stand | In the box, as a symbol | On the box, unless there is a printed piece there, which takes the champion's place |
-| After a Scout | The next line is certain to land, even if the Scout was knocked out | One empty box is ruled out for the next shot, but only if the Scout or Rover survived |
+| After a Scout | The next line is certain to land, even if the Scout was knocked out | One of the other side's boxes is blocked for the next round, but only if the Scout or Rover survived |
 | Repeat plays | Only the Scout has to rest | Every piece rests for a round after it plays, and the Dragon and Drone for two |
 | The Guard | Stays home until its team is out | Plays like anybody else |
 | Holding a piece | A silent wait of 0.8 seconds | A ring that fills from 0% to 100% in the same 0.8 seconds |
@@ -50,7 +50,7 @@ Portal Clash has its own page at `/play/clash/`, with all eight champions, the f
 | Crystal Vault | The 6 part energy container that each team fills with hits |
 | Time Crystal | The one prize that both sides are after |
 | Resting, recharging | Sitting out after playing. Medieval champions rest and robots recharge |
-| Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's empty boxes is ruled out for its side's next shot |
+| Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's boxes is blocked for the next one |
 | Next hit wins | What happens when both vaults fill in the same round |
 
 Say "out" or "knocked out", or "out of power" for robots, and never "killed" or "dead". Don't call defence "health" or "HP".
@@ -61,7 +61,7 @@ Say "out" or "knocked out", or "out of power" for robots, and never "killed" or 
 |---|---|---|---|---|---|
 | `dragon` | Dragon | Drone | 4 | 8 | Hits the hardest, but rests for 2 rounds |
 | `hero` | Hero | Runner | 3 | 9 | Good at both |
-| `scout` | Scout | Rover | 2 | 5 | If it survives, it rules out one box for its side's next shot |
+| `scout` | Scout | Rover | 2 | 5 | If it survives, it blocks one of the other side's boxes for the next round |
 | `guard` | Guard | Blocker | 1 | 10 | The hardest to knock out |
 
 Hits needed to knock out a piece with full defence:
@@ -79,8 +79,8 @@ The table uses the medieval names, and each robot has the same numbers as the pi
 
 ### A round
 
-1. **Pick and charge.** Each player holds one piece they are allowed to play in one of their three boxes. The charge ring fills over 0.8 seconds while it stays there.
-2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random, leaving out any box its Scout has ruled out. The screen shows one shot and then the other, and the sides take it in turns to go first. Every shot goes through the Time Crystal, and a thinner version of the same fire, laser, arrows or bolts runs ahead of it to the box it is aimed at. An empty box never fires.
+1. **Pick and charge.** Each player holds one piece they are allowed to play in one of their three boxes, unless it is blocked. The charge ring fills over 0.8 seconds while it stays there.
+2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random, leaving out any box that is blocked. The screen shows one shot and then the other, and the sides take it in turns to go first. Every shot goes through the Time Crystal, and a thinner version of the same fire, laser, arrows or bolts runs ahead of it to the box it is aimed at. An empty box never fires.
 3. **Hit.** If the attack lands on the box their piece is in, your attack comes off its defence. Both sides always get their shot, whoever went first, so both can hit, both can miss, and a piece that is knocked out still does its damage.
 4. **Fill the vault.** Every hit adds 1 energy to that team's vault, whatever the attack was, and 6 fills it. It belongs to the team, so it is kept when a piece is knocked out.
 5. **Rest.** The piece that just played sits out the next round. The Dragon sits out the next two, and so does the Drone, which has to recharge.
@@ -93,11 +93,11 @@ The table uses the medieval names, and each robot has the same numbers as the pi
 
 ### Scouted
 
-After a side plays its Scout or Rover, it reports back one box where the other side isn't. In the next round that box is ruled out, so the shot has a 1 in 2 chance of hitting instead of 1 in 3. It doesn't matter whether the Scout hit anything.
+When a side's Scout or Rover gets back, one of the other side's three boxes is blocked for the next round. That side can't play there and nothing is fired at it, so the shot has a 1 in 2 chance of hitting instead of 1 in 3. It doesn't matter whether the Scout hit anything.
 
-**The Scout has to survive the round.** If it is knocked out it never gets back to its team, so nothing is ruled out. Its own shot in that round still counts, like anybody else's. A Scout that is hit but still in does report back.
+**The Scout has to survive the round.** If it is knocked out it never gets back to its team, so nothing is blocked. Its own shot in that round still counts, like anybody else's. A Scout that is hit but still in does get back.
 
-The team's card says "Scouted!" while both sides choose. Once they have, a cross in the attacker's colour goes over the box that is ruled out, and stays until the shot lands. It is always an empty box, picked at random after both sides have chosen, so nobody can use it to work out where to stand. With both sides picking at random, about one Scout in twelve is knocked out in the round it plays.
+The box is picked at random as soon as the round is over, before anybody chooses, and a cross in the Scout's colour goes over it. The cross stays until the shot lands. Holding a piece there doesn't charge it, and the screen says "That box is blocked!". The team's card says "Scouted!" for that round. If both sides played their Scouts, each has a box blocked. With both sides picking at random, about one Scout in twelve is knocked out in the round it plays.
 
 ### Winning
 
@@ -109,8 +109,8 @@ The team's card says "Scouted!" while both sides choose. Once they have, a cross
 
 Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 5,000 battles each:
 
-- The best order, which is Scout, Dragon, Hero, Guard, wins 56%. Anything that uses the Scout regularly wins 48% to 56%, and leaving the Scout until last wins about 40%.
-- The hard computer beats the easy one 55% of the time, so luck matters more than choices, which suits younger players.
+- The best orders start with the Scout and then the Hero or the Dragon, and win about 55%. Anything that uses the Scout regularly wins 48% to 56%, and leaving the Scout until last wins about 40%.
+- The hard computer beats the easy one about 53% of the time, so luck matters more than choices, which suits younger players.
 - **The Scout used to make the next shot certain to hit, and that was the winning path.** Playing it whenever it was rested won about 69%, whatever was played in between and however long the Dragon rested.
 
 There is a test for this in `clash.test.ts`, so run the simulations again if you change the rests, the vault or the Scout. Giving the Dragon 2 energy for a hit was tried, and made one order win about 80%.
@@ -196,7 +196,7 @@ The Runner's guns also deserve a thought with 6 year olds playing. Glowing hands
 
 ## The printed pieces
 
-![The eight figures, rendered from the print files](images/all-figures.png)
+![The sixteen figures, rendered from the print files](images/all-figures.png)
 
 Each piece is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The figure is only for show. The base is what the screen recognises.
 
@@ -217,25 +217,35 @@ Each piece is a **figure** twisted onto a **base**, with a coloured **ring** bet
 | Runner | In mid stride over a rock, two aerials, a pack with a core showing at the back | 63 mm |
 | Rover | Six wheels, a wide head with two lenses, a dish at the back | 55 mm |
 | Blocker | Squat, on tracks, behind a ram plate, with one eye and one aerial | 46 mm |
+| Phoenix | Rising out of flames, wings held up in long feathers, a crest and three tail plumes | 72 mm |
+| Sorcerer | A big figure with a pointed hat, long beard and cloak, a staff in one hand and a flame in the other | 72 mm |
+| Witch | A crooked hat and long hair, holding up a wand with a star on it over a bubbling cauldron | 61 mm |
+| Dwarf | As wide as he is tall, with a horned helmet and a big beard, leaning on a hammer | 50 mm |
+| Jet | A fighter jet climbing straight up on a column of smoke, with its cockpit facing forward | 71 mm |
+| Ranger | A special forces soldier with one boot up on a rock, goggles pushed up on the helmet, and a rifle held across the chest | 64 mm |
+| Soldier | A lookout behind sandbags with binoculars and a radio on the back | 61 mm |
+| Tank | Low and heavy, with its gun raised | 48 mm |
 
-The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The files to print are in [figures/medieval/](../figures/medieval/) and [figures/robots/](../figures/robots/), and the pillar and ring in [figures/](../figures/) are the same for both sets.
+The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The files to print are in [figures/medieval/](../figures/medieval/), [figures/robots/](../figures/robots/), [figures/magic/](../figures/magic/) and [figures/military/](../figures/military/), and the pillar and ring in [figures/](../figures/) are the same for every set.
+
+**The magic and military sets can be printed but aren't in the game yet.** They have the same four jobs and the same pads, so a Phoenix or Jet base plays as a Dragon or a Drone, but there is no artwork, story or choice in the menu for them.
 
 **For this game, print Medieval bases 1 to 4 with teal rings and Robot bases 5 to 8 with orange rings.** If you print the rings the other way round, swap the colours in the menu to match. The other bases are there for anyone who wants both sides from the same set. They still work, because the screen only sees the pads, but the pictures won't match.
 
 ### Which base is which
 
-| Base | Piece id in code | Side | Medieval name underneath | Robot name underneath |
-|---|---|---|---|---|
-| 1 | 0 | Teal | Dragon | Drone |
-| 2 | 1 | Teal | Guard | Blocker |
-| 3 | 2 | Teal | Hero | Runner |
-| 4 | 3 | Teal | Scout | Rover |
-| 5 | 4 | Orange | Scout | Rover |
-| 6 | 5 | Orange | Guard | Blocker |
-| 7 | 6 | Orange | Dragon | Drone |
-| 8 | 7 | Orange | Hero | Runner |
+| Base | Piece id in code | Side | Medieval name underneath | Robot name underneath | Magic name underneath | Military name underneath |
+|---|---|---|---|---|---|---|
+| 1 | 0 | Teal | Dragon | Drone | Phoenix | Jet |
+| 2 | 1 | Teal | Guard | Blocker | Dwarf | Tank |
+| 3 | 2 | Teal | Hero | Runner | Sorcerer | Ranger |
+| 4 | 3 | Teal | Scout | Rover | Witch | Soldier |
+| 5 | 4 | Orange | Scout | Rover | Witch | Soldier |
+| 6 | 5 | Orange | Guard | Blocker | Dwarf | Tank |
+| 7 | 6 | Orange | Dragon | Drone | Phoenix | Jet |
+| 8 | 7 | Orange | Hero | Runner | Sorcerer | Ranger |
 
-The two sides are in a different order, so look pieces up in `ROSTER` and don't work it out from the number. These pictures show each figure above its bases: [medieval](images/bases-medieval.png) and [robots](images/bases-robots.png).
+The two sides are in a different order, so look pieces up in `ROSTER` and don't work it out from the number. These pictures show each figure above its bases: [medieval](images/bases-medieval.png), [robots](images/bases-robots.png), [magic](images/bases-magic.png) and [military](images/bases-military.png).
 
 ### How the screen sees them
 
@@ -249,20 +259,22 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 
 ## The screen
 
-- **Two layouts.** The boxes go down the left and right, or along the bottom and top with the players facing each other. Against the computer you choose which figures you play, and you always sit on the left or at the bottom. With two people that is the Medieval side. The game uses whichever makes the boxes bigger.
+- **Two layouts.** The boxes go down the left and right, or along the bottom and top with the players facing each other. Against the computer you choose which figures you play, and you always sit on the left or at the bottom. With two people that is the Medieval side. The game uses whichever makes the boxes bigger, except that two people on a touchscreen always sit at the bottom and the top.
 - **On the box:** the champion stands on its box. If there is a printed piece in the box instead, no champion is drawn for that side, and the shots leave from and land on the piece itself.
 - **At the box:** the charge ring goes round the piece. Its attack and defence are under the champion, or beside a printed piece, and so is the hit sign. A hand and a figure cover most of the box, so keep both outside the 38 mm.
 - **When a side fires:** a thinner version of its attack runs through the crystal to the box it is aimed at, which gets a border in the attacker's colour. The real attack follows it, and the crystal flares as it goes through.
-- **Instructions:** large gold lettering with a navy outline, like the HIT! sign, as big as fits between the boxes. Keep them short, such as "Choose a card!".
+- **Instructions:** large gold lettering with a navy outline, like the HIT! sign, as big as fits between the boxes. Keep them short, such as "Choose a card!". Once a round is over they say "Remove your pieces!", or "Lift your finger!" to somebody playing with fingers, until everything is off the glass.
+- **Readable from both ends:** two people have the tablet between them, so each has their own cards, box numbers and instructions facing them. Anything both of them need, such as the attack and defence numbers, "Miss", the damage, "Next hit wins!" and the result, is shown twice with one copy turned round. Against the computer, or with a mouse, everything faces the same way.
+- **The celebration:** the board goes dark and the Time Crystal comes forward with beams of light behind it, then it floats over to the winners. All four of their figures gather round it and jump about with fireworks going off, including any that were knocked out, and "Teal wins!" goes across the other half. It takes about 7 seconds, faces the winner, and then the result comes up. With reduced motion turned on nobody jumps and there are no fireworks.
 - **For each team:** the vault with its 6 parts, which glows when it is one hit from full, and a small card with all four pieces. In a best of three, the crystals beside its name show the battles it has won.
 - **On pieces that can't play:** the resting badge.
 
-**The menu** has the opponent, how good the computer is, which figures you play, the colours, the length, sound and reduced motion. It remembers what you chose.
+**The menu** has the opponent, how good the computer is, which figures you play, whether each player has printed figures or uses fingers, the colours, the length, sound and reduced motion. It remembers what you chose.
 
 | Playing with | How you pick |
 |---|---|
 | Printed pieces | Hold the piece in a box. The game knows which one it is |
-| Fingers | Tap a card, then hold a finger in a box |
+| Fingers | Tap a card, then hold a finger in a box. The cards you can play glow until you tap one, and any touch in your boxes counts as a finger |
 | Mouse | Click a card, then a box. Against another person the first choice stays hidden until both have picked |
 
 The computer has already chosen when the round starts, and shows a question mark until both are charged.
@@ -334,7 +346,7 @@ It is at `/play/#showdown`, and takes the same options before the `#`.
 
 ## What is settled and what isn't
 
-**Gavin decided:** the name and the story, one Time Crystal, Medieval against Robots with a choice of who is Teal and who is Orange, every piece resting after it plays, the charge ring, a team vault with 6 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout ruling out one box and having to survive to do it, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+**Gavin decided:** the name and the story, one Time Crystal, Medieval against Robots with a choice of who is Teal and who is Orange, every piece resting after it plays, the charge ring, a team vault with 6 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
 
 **Still open:**
 

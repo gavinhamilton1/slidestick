@@ -20,7 +20,7 @@ export interface Round {
   picks: [Pick, Pick];
   to: [number, number]; // the box each side fired at
   hits: [boolean, boolean];
-  ruled: [number | null, number | null]; // the box on the other side that each side's Scout ruled out
+  blocked: [number | null, number | null]; // the box each side couldn't use in this round
   before: [number, number]; // each champion's defence, before and after
   after: [number, number];
   filled: [number, number]; // in each vault after the hits
@@ -34,8 +34,8 @@ export interface State {
   energy: [number, number];
   /** How many more rounds each piece has to rest. */
   rest: number[];
-  /** The Scout got back, so it rules out one of the other side's empty boxes for the next shot. */
-  scouted: [boolean, boolean];
+  /** The box each side can't use this round, because the other side's Scout got back and blocked it. */
+  blocked: [number | null, number | null];
   over: Over | null;
 }
 /** Why a piece can't be played now. */
@@ -49,7 +49,7 @@ export class ClashWorld {
         const { attack, defence } = S.cards[kind];
         return { kind, side, attack, defence, max: defence };
       }),
-      round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), scouted: [false, false], over: null,
+      round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), blocked: [null, null], over: null,
     };
   }
 
@@ -58,7 +58,7 @@ export class ClashWorld {
   /** A copy to try things out on. */
   clone(): ClashWorld {
     const copy = new ClashWorld(this.random), s = this.state;
-    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], rest: [...s.rest], scouted: [...s.scouted] };
+    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], rest: [...s.rest], blocked: [...s.blocked] };
     return copy;
   }
 
@@ -83,29 +83,25 @@ export class ClashWorld {
 
   private any(boxes: number[]): number { return boxes[Math.floor(this.random() * boxes.length)]!; }
 
-  /** The empty box each side's Scout rules out. If it's settled where a shot goes, that box is never the one. */
-  report(picks: [Pick, Pick], to?: [number, number]): Round['ruled'] {
-    const at = (side: Side) => (this.state.scouted[side] ? this.any(BOXES.filter((b) => b !== picks[other(side)].box && b !== to?.[side])) : null);
-    return [at(0), at(1)];
-  }
+  /** The boxes a side can use this round. */
+  boxes(side: Side): number[] { return BOXES.filter((b) => b !== this.state.blocked[side]); }
 
-  /** Where each champion fires: any box its Scout hasn't ruled out. */
-  aim(ruled: Round['ruled']): [number, number] {
-    const at = (side: Side) => this.any(BOXES.filter((b) => b !== ruled[side]));
-    return [at(0), at(1)];
-  }
+  /** Where each champion fires: any box the other side could be in. */
+  aim(): [number, number] { return [this.any(this.boxes(1)), this.any(this.boxes(0))]; }
 
   /** A test can say where the shots go. */
-  play(picks: [Pick, Pick], at?: [number, number]): Round {
+  play(picks: [Pick, Pick], to = this.aim()): Round {
     const s = this.state;
     if (s.over) throw new Error('The game is over');
-    for (const side of SIDES) if (!this.canPick(side, picks[side].id)) throw new Error(`Piece ${picks[side].id} can't play now`);
-    const ruled = this.report(picks, at), to = at ?? this.aim(ruled);
+    for (const side of SIDES) {
+      if (!this.canPick(side, picks[side].id)) throw new Error(`Piece ${picks[side].id} can't play now`);
+      if (picks[side].box === s.blocked[side]) throw new Error(`Box ${picks[side].box} is blocked`);
+    }
     const men = [s.pieces[picks[0].id]!, s.pieces[picks[1].id]!] as const;
     const hits: [boolean, boolean] = [to[0] === picks[1].box, to[1] === picks[0].box];
     const before: [number, number] = [men[0].defence, men[1].defence];
     const round: Round = {
-      picks, to, hits, ruled, before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
+      picks, to, hits, blocked: [...s.blocked], before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
     };
     // Both fire at once, so a piece that is knocked out still does its damage.
     for (const side of SIDES) if (hits[side]) men[other(side)].defence = Math.max(0, before[other(side)] - men[side].attack);
@@ -114,8 +110,8 @@ export class ClashWorld {
     for (const side of SIDES) {
       if (hits[side] && !level) { s.energy[side]++; round.gained[side] = true; }
       s.rest[picks[side].id] = C.rest[men[side].kind];
-      // A Scout has to make it back to tell its team where they are.
-      s.scouted[side] = men[side].kind === 'scout' && men[side].defence > 0;
+      // A Scout has to make it back to block a box.
+      s.blocked[other(side)] = men[side].kind === 'scout' && men[side].defence > 0 ? this.any(BOXES) : null;
     }
     round.after = [men[0].defence, men[1].defence];
     round.filled = [...s.energy];

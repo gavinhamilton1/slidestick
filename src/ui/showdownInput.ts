@@ -31,18 +31,21 @@ export class ShowdownInput {
     this.source.dispose();
   }
 
-  holds(now: number): Hold[] {
+  /** Where `bare` is true nobody is using printed pieces, so every touch there is a finger. */
+  holds(now: number, bare: (x: number, y: number) => boolean = () => false): Hold[] {
     this.tracker.tick(now);
     const out: Hold[] = [];
     this.tracker.trackers.forEach(({ state }, id) => {
-      if (state.status === 'TRACKING') out.push({ id, x: state.x * this.pxPerMm, y: state.y * this.pxPerMm });
+      const x = state.x * this.pxPerMm, y = state.y * this.pxPerMm;
+      if (state.status === 'TRACKING' && !bare(x, y)) out.push({ id, x, y });
     });
     // A finger is a touch on its own, away from any piece, that has been down a moment.
     const near = CONFIG.piece.pieceSet.clusterMm * 1.5 * this.pxPerMm;
     const delay = CONFIG.bedrock.zoom.fingerDelayMs;
     for (const p of this.touches) {
-      if (this.touches.some((q) => q.id !== p.id && Math.hypot(q.x - p.x, q.y - p.y) < near)) continue;
-      if (out.some((h) => Math.hypot(h.x - p.x, h.y - p.y) < near)) continue;
+      const alone = bare(p.x, p.y);
+      if (!alone && this.touches.some((q) => q.id !== p.id && Math.hypot(q.x - p.x, q.y - p.y) < near)) continue;
+      if (!alone && out.some((h) => Math.hypot(h.x - p.x, h.y - p.y) < near)) continue;
       const t = this.since.get(p.id);
       if (t === undefined || performance.now() - t < delay) continue;
       out.push({ id: null, x: p.x, y: p.y });

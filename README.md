@@ -100,10 +100,13 @@ The new version of Showdown, for two or for one against the computer. Medieval c
 - Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions take it in turns to fire. Each shot goes into the Time Crystal and comes out towards one of the three boxes on the other side, picked by luck.
 - A hit takes your attack off their defence and puts energy in your vault. The first to fill their vault with six hits takes the Time Crystal, and if both fill in the same round, the next side to hit on its own wins.
 - Every piece rests for a round after it plays, but the Dragon rests for two and the Drone recharges for two, because they hit the hardest.
-- After you play your Scout or Rover it reports back one box where the other side isn't, so your next shot has a 1 in 2 chance instead of 1 in 3. If it was knocked out it never got back, so you get nothing.
+- After you play your Scout or Rover one of the other side's boxes is blocked for the next round. They can't play there and you won't fire there, so your next shot has a 1 in 2 chance instead of 1 in 3. If your Scout was knocked out it never got back, so nothing is blocked.
 - A game is the best of three battles, or a single battle if you're short of time.
 - You can pick which figures you play against the computer, and which set is teal and which is orange so that they match the ones you printed.
+- If you haven't printed the figures, choose **Fingers** in the menu, then tap one of your cards to pick who plays and hold a finger in a box. Each player has their own choice, so one of you can have the figures while the other uses fingers.
 - The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.
+- Two people sit at opposite ends of the tablet, and each of them has their cards, instructions and numbers facing them.
+- When somebody fills their vault the crystal floats over to them and their whole team gathers round it to celebrate.
 
 It has a page of its own at [slidestick.fun/play/clash](https://slidestick.fun/play/clash/), because it uses [PixiJS](https://pixijs.com) for the animation. I haven't tried it with real pieces yet.
 
@@ -177,20 +180,24 @@ The **Piece identifier**, on the title screen and in the Touch Lab, is for games
 
 ## Board game pieces
 
-I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures/medieval](figures/medieval/) and [figures/robots](figures/robots/), with the pillar and ring that both sets use in [figures](figures/).
+I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures/medieval](figures/medieval/), [figures/robots](figures/robots/), [figures/magic](figures/magic/) and [figures/military](figures/military/), with the pillar and ring that every set uses in [figures](figures/).
 
 Each piece is a figure on a base, and it is the base that the screen recognises. There are eight in a set, and each has its number and the name of its figure underneath. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
-There is also a set of robots with the same four jobs, with their own names under their bases. The pads are the same in both sets, so the games see a drone as a dragon, a runner as a hero, a blocker as a guard and a rover as a scout, and those medieval names are the ones the games and the **Piece identifier** show. Set `theme` to `robots` in the model to see them together.
+There are three more sets with the same four jobs and their own names under their bases: robots, sorcerers and witches, and the military. The pads are the same in every set, so the games see a drone, a phoenix or a jet as a dragon, and so on along each row of the table below, and the medieval names are the ones the **Piece identifier** shows. Set `theme` to `robots`, `magic` or `military` in the model to see a set together. The magic and military figures are only models to print so far, and no game draws them yet.
 
 This is the base to print for each figure, and the file names say the same:
 
-| Medieval | Robot | Teal base | Orange base |
-|---|---|---|---|
-| Dragon | Drone | 1 | 7 |
-| Hero | Runner | 3 | 8 |
-| Scout | Rover | 4 | 5 |
-| Guard | Blocker | 2 | 6 |
+| Medieval | Robot | Magic | Military | Teal base | Orange base |
+|---|---|---|---|---|---|
+| Dragon | Drone | Phoenix | Jet | 1 | 7 |
+| Hero | Runner | Sorcerer | Ranger | 3 | 8 |
+| Scout | Rover | Witch | Soldier | 4 | 5 |
+| Guard | Blocker | Dwarf | Tank | 2 | 6 |
+
+![The military figures, each above its two bases](docs/images/bases-military.png)
+
+![The magic figures, each above its two bases](docs/images/bases-magic.png)
 
 ![The robot figures, each above its two bases](docs/images/bases-robots.png)
 

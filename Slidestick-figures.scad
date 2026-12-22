@@ -3,10 +3,12 @@
 //
 // A board game set: a dragon, a hero and two pawns for each player. They have no trigger, but
 // each has the loose pillar that tells a lift from letting go.
-// There are also four robots to use in their place: a drone, a runner, a blocker and a rover.
+// There are three more sets with the same four jobs: robots (a drone, a runner, a blocker and a
+// rover), magic (a phoenix, a sorcerer, a dwarf and a witch) and military (a jet, a ranger, a tank
+// and a soldier).
 // Any figure fits any base. The base has the pads, so it is what the game recognises, and each
-// base has the name of its figure underneath. Set theme to robots for the robot names. The pads
-// are the same in both sets, so a Drone base is still a Dragon base to the screen.
+// base has the name of its figure underneath. Set theme for the names of the other sets. The pads
+// are the same in every set, so a Drone, Phoenix or Jet base is still a Dragon base to the screen.
 //
 // Print without supports, as laid out by each part:
 //   figure : standing up, conductive PLA, light infill so it isn't top heavy
@@ -18,8 +20,8 @@
 
 /* [View] */
 part   = "set";    // [set, pieces, figure, base, pillar, ring, section]
-theme  = "medieval"; // [medieval, robots]
-who    = "dragon"; // [dragon, hero, guard, scout, drone, runner, blocker, rover]
+theme  = "medieval"; // [medieval, robots, magic, military]
+who    = "dragon"; // [dragon, hero, guard, scout, drone, runner, blocker, rover, phoenix, sorcerer, dwarf, witch, jet, ranger, tank, soldier]
 layout = 0;        // [0:7]
 
 /* [Twist lock] */
@@ -55,7 +57,9 @@ layouts = [[[-0.68, 14.98], [-13.43, -6.67], [13.91, -5.62]],
 // The figure that goes on each base in each set, which is also the name underneath it.
 owners = ["dragon", "guard", "hero", "scout", "scout", "guard", "dragon", "hero"];
 robots = ["drone", "blocker", "runner", "rover", "rover", "blocker", "drone", "runner"];
-cast = theme == "robots" ? robots : owners;
+magic  = ["phoenix", "dwarf", "sorcerer", "witch", "witch", "dwarf", "phoenix", "sorcerer"];
+military = ["jet", "tank", "ranger", "soldier", "soldier", "tank", "jet", "ranger"];
+cast = theme == "robots" ? robots : theme == "magic" ? magic : theme == "military" ? military : owners;
 // Where the name and number fit between the pads: turn, then [size, x, y] for each.
 labels = [[334, [3.1, -1.0, 5.4], [4.5, 0.0, -9.9]],
     [ 82, [2.6,  1.5, 5.6], [4.5, 3.0, -9.9]],
@@ -65,7 +69,7 @@ labels = [[334, [3.1, -1.0, 5.4], [4.5, 0.0, -9.9]],
     [196, [3.4,  1.5, 5.4], [4.5, 0.0, -9.9]],
     [312, [3.3,  0.5, 5.4], [4.5, 0.0, -9.9]],
     [338, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]]];
-// The same for the robot names. A fourth number narrows the letters, where the name is a tight fit.
+// The same for the other sets. A fourth number narrows the letters, where the name is a tight fit.
 robot_labels = [[334, [3.2,  0.0, 5.4], [4.5, 0.0, -9.9]],
     [ 82, [2.6,  1.5, 6.0, 0.74], [4.5, 3.0, -9.9]],
     [322, [2.8,  1.0, 5.7], [4.5, 0.0, -9.9]],
@@ -74,6 +78,22 @@ robot_labels = [[334, [3.2,  0.0, 5.4], [4.5, 0.0, -9.9]],
     [196, [2.7,  1.5, 5.7], [4.5, 0.0, -9.9]],
     [312, [3.4,  1.5, 5.7], [4.5, 0.0, -9.9]],
     [338, [3.0,  1.5, 5.4], [4.5, 0.0, -9.9]]];
+magic_labels = [[334, [3.3, -1.5, 5.3, 0.94], [4.5, 0.0, -9.9]],
+    [ 82, [3.1,  1.5, 5.4, 0.82], [4.5, 3.0, -9.9]],
+    [322, [2.7,  0.5, 5.3, 0.80], [4.5, 0.0, -9.9]],
+    [338, [3.4, -0.5, 5.3], [4.5, 0.0, -9.9]],
+    [124, [3.4, -1.0, 5.3], [4.5, 0.0, -9.9]],
+    [196, [3.4,  1.5, 5.3], [4.5, 0.0, -9.9]],
+    [312, [3.4,  0.5, 5.3, 0.96], [4.5, 0.0, -9.9]],
+    [338, [2.9,  1.0, 5.3, 0.82], [4.5, 0.0, -9.9]]];
+military_labels = [[334, [3.4, -1.0, 5.4], [4.5, 0.0, -9.9]],
+    [ 82, [3.4,  1.0, 5.3, 0.96], [4.5, 3.0, -9.9]],
+    [322, [3.4,  1.0, 5.3, 0.82], [4.5, 0.0, -9.9]],
+    [338, [3.4,  1.0, 5.4, 0.84], [4.5, 0.0, -9.9]],
+    [124, [3.2, -1.0, 5.3, 0.82], [4.5, 0.0, -9.9]],
+    [196, [3.4, -0.5, 5.3], [4.5, 0.0, -9.9]],
+    [312, [3.4,  0.0, 5.4], [4.5, 0.0, -9.9]],
+    [338, [3.4,  1.5, 5.3, 0.88], [4.5, 0.0, -9.9]]];
 label_depth = 0.6;
 
 $fn = 64;
@@ -113,7 +133,7 @@ module label_text(t, at) translate([at[1], at[2]]) scale([len(at) > 3 ? at[3] : 
     text(t, size = at[0], font = "Liberation Sans:style=Bold", halign = "center", $fn = 24);
 function upper(s) = chr([for (c = s) ord(c) - 32]);
 module label_2d(n) {
-    at = theme == "robots" ? robot_labels[n] : labels[n];
+    at = theme == "robots" ? robot_labels[n] : theme == "magic" ? magic_labels[n] : theme == "military" ? military_labels[n] : labels[n];
     rotate(at[0]) {
         label_text(upper(cast[n]), at[1]);
         label_text(str(n + 1), at[2]);
@@ -377,9 +397,239 @@ module rover() finish() {
     hull() { translate([-9.4, -0.9, 9]) cube([1, 1.8, 13]); translate([-4, -0.9, 9]) cube([1, 1.8, 8]); }
 }
 
+// ---------- sorcerers and witches, with the same four jobs ----------
+// the dragon's job: a phoenix, rising out of its own flames
+module phoenix() finish() {
+    twisted([[0, 13.6], [5, 13.2], [10, 11], [15, 7.8], [19, 5.4]], 7, 20);
+    // flames licking up round it: [angle, how far out at the bottom, height]
+    for (f = [[28, 12, 17], [75, 11.6, 21], [122, 11.8, 16], [238, 11.8, 17], [285, 11.6, 20], [332, 12, 16]]) rotate(f[0]) {
+        hull() { translate([f[1] - 3, -3.4, 0]) cube([4.4, 6.8, 1]); gem([f[1] - 0.6, 0.6, f[2]*0.55], 2.5, 6); gem([f[1] - 3.4, 0, f[2]*0.4], 2.4, 6); }
+        hull() { gem([f[1] - 0.6, 0.6, f[2]*0.55], 2.4, 6); gem([f[1] - 0.2, -1.4, f[2]], 0.6, 6); }
+    }
+    // body, neck and head
+    chain([[[-1.6, 0, 18], 5.4], [[0, 0, 26], 7], [[1.4, 0, 32], 5.6], [[1.8, 0, 38], 3.6], [[2.8, 0, 43], 4]]);
+    hull() { gem([4.2, 0, 43], 3); gem([6.6, 0, 44.6], 2.2, 6); }
+    hull() { gem([6.4, 0, 44.6], 2.1, 6); gem([11.2, 0, 46.4], 0.7, 6); }                                     // beak
+    pair() hull() { gem([4.6, 2.6, 45], 1.2, 6); gem([1.4, 3.2, 46.6], 0.9, 6); }                             // brows
+    for (c = [[-3.6, 0, 55], [-6.4, 0, 50.4], [0.4, 0, 53]]) hull() { gem([1.8, 0, 44.6], 2, 6); gem(c, 0.7, 6); } // crest
+    // wings held up, each a fan of long feathers
+    pair() {
+        hull() { gem([0, 4, 25], 4); gem([-0.6, 7.4, 32], 2.8); }
+        for (w = [[[-2.2, 17.4, 42], 0.85], [[-2.8, 17.6, 49.4], 0.85], [[-3.4, 14.4, 55.4], 0.85], [[-4, 9.6, 58.6], 0.85]])
+            hull() { gem([-0.8, 5.6, 27], 2.6, 6); gem(lerp3([-0.6, 7.4, 33], w[0], 0.52), 2.1, 6); gem(w[0], w[1], 6); }
+    }
+    // three tail plumes, sweeping down to the ground behind
+    for (a = [-26, 0, 26]) rotate(a) {
+        hull() { gem([-3, 0, 22], 3.4, 6); gem([-9.4, 0, 11.6], 2.6, 6); gem([-6, 0, 6], 3, 6); }
+        hull() { gem([-9.4, 0, 11.6], 2.6, 6); translate([-15, -1.8, 0]) cube([6, 3.6, 1.4]); }
+    }
+}
+
+// the hero's job: the biggest of them, with a staff in one hand and a flame in the other
+module sorcerer() finish() {
+    stack([[0, 13.6, 13.6, 0], [4, 13.2, 13.2, 0], [14, 10.2, 11, 0], [24, 8, 9.6, 0], [32, 7, 10.4, 0], [36, 5, 7, 0], [38.6, 3.6, 3.8, 0.4]]);
+    // open front of the robe
+    pair() hull() { translate([12.2, 3.4, 0]) cube([2, 2.2, 1]); gem([7.6, 2.4, 27], 1.4, 6); translate([10, 3.4, 0]) cube([2, 2.6, 1]); }
+    // cloak behind, with a high collar
+    hull() { for (y = [-10, 0, 10]) translate([y == 0 ? -13.4 : -9.6, y, 0]) cylinder(r = 3, h = eps, $fn = 6); pair() gem([-4, 8.6, 32], 2.2, 6); }
+    pair() hull() { gem([-3.6, 3.4, 33], 2.4, 6); gem([-1.6, 6.6, 36], 1.6, 6); gem([-5, 5.6, 43.4], 0.8, 6); }
+    pair() hull() { gem([0, 9.4, 33], 3.6); gem([0, 6, 27.4], 3.6); }                                         // shoulders
+    // the arm with the staff
+    hull() { gem([0.6, -10, 31.6], 2.9, 6); gem([5.4, -12.2, 25], 2.6, 6); gem([1.6, -9, 21], 2.4, 6); }
+    translate([6.6, -13, 0]) {
+        cylinder(r = 1.9, h = 41, $fn = 8);
+        gem([0, 0, 25.4], 2.8, 6);
+        translate([0, 0, 38]) cylinder(r1 = 1.6, r2 = 3.8, h = 3.6, $fn = 6);
+        for (a = [30, 150, 270]) rotate(a) hull() { gem([2.8, 0, 41], 1, 6); gem([3.4, 0, 45.4], 0.7, 6); }
+        gem([0, 0, 43.6], 3.1);
+    }
+    // the other arm, held out with a flame in its hand
+    hull() { gem([0.6, 10, 31.6], 2.9, 6); gem([5.4, 10.6, 26.4], 2.8, 6); gem([1.6, 9, 20], 2.4, 6); }
+    hull() { gem([4.6, 10.4, 25.6], 2.7, 6); gem([10, 10, 30.6], 2.3, 6); gem([4, 9.6, 19.6], 1.8, 6); }
+    translate([10, 10, 31.4]) { hull() { gem([0, 0, 0.6], 1.6, 6); gem([0, 0, 3.4], 2.7, 6); } hull() { gem([0, 0, 3.4], 2.6, 6); gem([-0.6, 0.5, 10], 0.5, 6); } }
+    // head, nose and a long beard
+    gem([1, 0, 41], 4.6);
+    hull() { gem([5, 0, 40.6], 1.2, 6); gem([6.2, 0, 40.2], 1, 6); gem([4.6, 0, 43], 1, 6); }
+    hull() { pair() gem([2.8, 3.8, 39], 1.8, 6); gem([5.8, 0, 37.4], 2, 6); pair() gem([8, 3, 28], 1.6, 6); gem([8.4, 0, 18.6], 1, 6); gem([5.6, 0, 24], 2, 6); }
+    pair() hull() { gem([5, 0.8, 38.8], 1.1, 6); gem([5.6, 4.4, 36], 0.7, 6); }                               // moustache
+    hat([0.6, 0, 42.4], 9.4, 5, [[-1, 5.6, 3.7], [-2.6, 9.6, 2.4], [-7, 12.4, 0.7]]);
+}
+
+// the scout's job: small and quick, casting a spell over her cauldron
+module witch() finish() {
+    stack([[0, 13.4, 13.4, 0], [9, 12.6, 12.6, 0], [13, 9.4, 9.6, -0.3], [19, 4.8, 5.4, -1], [23, 5, 6.2, -1], [25.4, 3.6, 4.2, -0.8], [28, 3.8, 3.7, 0]]);
+    // cauldron, bubbling
+    translate([12, 0.3, 0]) {
+        difference() {
+            union() { cylinder(r1 = 3.4, r2 = 5, h = 2.4, $fn = 10); translate([0, 0, 2.4 - eps]) cylinder(r1 = 5, r2 = 4.4, h = 5.6, $fn = 10); translate([0, 0, 7.4]) cylinder(r1 = 4.4, r2 = 5.2, h = 1.6, $fn = 10); }
+            translate([0.6, 0, 7.9]) cylinder(r = 3.7, h = 3, $fn = 10);
+        }
+        gem([1.6, -1.6, 8], 1.8); gem([0, 1, 8.2], 2.3); gem([2.8, 1.6, 8], 1.4);
+    }
+    // one hand stirs the spell, the other holds the wand up
+    hull() { gem([-0.6, 5.4, 22.6], 2.3, 6); gem([3.6, 7, 18.4], 2.1, 6); gem([0.6, 5, 14.6], 1.8, 6); }
+    hull() { gem([3.6, 7, 18.4], 2.1, 6); gem([9.4, 4.6, 23], 1.7, 6); gem([3, 5, 13], 1.4, 6); }
+    hull() { gem([-0.6, -5.2, 22], 2.4, 6); gem([1.6, -9, 27], 2, 6); gem([-0.2, -6.2, 18], 1.7, 6); }
+    hull() { gem([1.6, -9, 27], 1.9, 6); gem([3.4, -11, 32], 1.6, 6); }
+    hull() { gem([3.2, -10.8, 31.4], 1.3, 6); gem([4.4, -12.4, 37], 1.1, 6); }
+    translate([4.5, -12.5, 40.6]) rotate(-35) star();
+    // long hair, head and a crooked hat
+    hull() { gem([-1.6, 0, 30.4], 4.6); pair() gem([-4, 3.8, 22], 1.8, 6); gem([-6.6, 0, 16], 1.6, 6); }
+    gem([0.4, 0, 29.6], 4.1);
+    hull() { gem([3.6, 0, 29.6], 1.2, 6); gem([6.4, 0, 29.4], 0.6, 6); gem([3.4, 0, 32], 0.8, 6); }
+    hull() { gem([3.4, 0, 27.4], 1.2, 6); gem([1.4, 0, 26], 1.4, 6); }
+    hat([0, 0, 30.6], 8.8, 4.5, [[-0.6, 5.6, 3.2], [-2.6, 9.6, 2.1], [-7, 12.6, 0.7]]);
+}
+
+// the guard's job: a dwarf, as wide as he is tall, with a hammer to match
+module dwarf() finish() {
+    stack([[0, 13.6, 13.6, 0], [6, 13.4, 13.6, 0], [11, 11.6, 12.4, 0], [16, 8, 9.6, 0], [19, 5.6, 6.6, 0], [21, 4.6, 5, 0]]);
+    // shoulder plates and thick arms
+    pair() {
+        hull() { gem([-1, 9.6, 14.6], 4.4); gem([-1, 7, 8], 4); }
+        hull() { gem([-1, 9.8, 17.4], 2.8); gem([-1, 9.4, 14.6], 4.7); }
+        hull() { gem([0.4, 11, 11], 3.2, 6); gem([7.4, 9.4, 7.4], 3.2, 6); gem([6, 8, 2], 3, 6); }
+        hull() { gem([7.4, 9.4, 7.4], 3.1, 6); gem([13.2, 2, 11.4], 2.3, 6); gem([9, 4, 4], 2.4, 6); }
+    }
+    // hammer, head down on the ground
+    difference() {
+        hull() { translate([9.4, -6.4, 0]) cube([7.4, 12.8, 5.6]); translate([10, -7.2, 0.8]) cube([6, 14.4, 4]); }
+        translate([16.2, -2.4, 1.2]) cube([2, 4.8, 3]);
+    }
+    translate([8, -5, 0]) cube([5, 10, 9]);
+    translate([13.8, 0, 5]) cylinder(r = 1.8, h = 10.4, $fn = 8);
+    translate([13.8, 0, 14.6]) { cylinder(r1 = 1.8, r2 = 2.6, h = 0.9, $fn = 8); translate([0, 0, 0.9 - eps]) cylinder(r1 = 2.6, r2 = 1.2, h = 1.6, $fn = 8); }
+    // head, a big nose and a bigger beard
+    gem([1, 0, 24], 5.8);
+    hull() { gem([7, 0, 24.4], 1.9, 6); gem([5.4, 0, 26.4], 1, 6); }
+    hull() { pair() gem([3.4, 5, 22.8], 2, 6); gem([7, 0, 21.6], 2.2, 6); pair() gem([8.4, 2.6, 15], 1.8, 6); gem([9.6, 0, 12], 1.6, 6); pair() gem([4, 5, 14], 2.4, 6); }
+    pair() hull() { gem([7.4, 1.2, 22.4], 1.6, 6); gem([6.6, 5.8, 19.4], 0.8, 6); }                           // moustache
+    // helmet with a band and horns
+    stack([[25.2, 5.4, 5.4, 0.4], [26.8, 7, 6.8, 0.5], [28.6, 7, 6.8, 0.5], [28.8, 6.3, 6.1, 0.4], [32, 4.8, 4.6, 0.3], [34.2, 2, 2, 0.2], [35.6, 0.7, 0.7, 0.2]]);
+    pair() chain([[[0.4, 5.6, 27.4], 2.3], [[0.4, 9.4, 31.4], 1.8], [[0.8, 10.2, 37], 0.6]], 6);
+}
+
+// a wide brim and a bent point: where the brim is, its radius, the head's, then [x, z, r] up to the tip
+module hat(at, brim, head, bends) translate(at) {
+    cylinder(r1 = head, r2 = brim, h = brim - head, $fn = 10);
+    translate([0, 0, brim - head - eps]) cylinder(r1 = brim, r2 = brim - 0.8, h = 0.9, $fn = 10);
+    b = concat([[0, brim - head + 0.6, head + 0.2]], bends);
+    translate([0, 0, brim - head]) cylinder(r = head + 0.9, h = 2.2, $fn = 10);                                  // band
+    for (i = [0:len(b)-2]) hull() for (s = [b[i], b[i+1]]) translate([s[0], 0, s[1] + (s == b[0] ? 0 : brim - head)]) sphere(r = s[2], $fn = 10);
+}
+// stands on the point at its bottom, so nothing hangs in the air
+module star(r = 4) rotate([90, 0, 90]) linear_extrude(1.8, center = true)
+    polygon([for (i = [0:7]) (i % 2 ? r*0.55 : r)*[0.8*cos(90 + i*45), 1.1*sin(90 + i*45)]]);
+function lerp3(a, b, t) = a + (b - a)*t;
+
+// ---------- military, with the same four jobs ----------
+// the dragon's job: a fighter jet, climbing straight up on its own smoke
+module jet() finish() {
+    twisted([[0, 13.6], [5, 13.4], [10, 11.4], [14, 8.4], [18, 6], [22, 4.6], [25, 4]], 8, 14);
+    for (p = [[20, 11, 3, 4.6], [70, 11.4, 5, 4], [118, 11, 3.4, 4.6], [165, 11, 5, 4.2], [215, 11, 3, 4.8], [262, 11.2, 5, 4.4], [312, 11, 3.6, 4.6],
+              [45, 7.8, 11, 4], [140, 7.8, 10.6, 4], [235, 7.8, 11, 4], [330, 7.8, 10.4, 3.8]]) rotate(p[0]) gem([p[1], 0, p[2]], p[3]);
+    translate([0.6, 0, 22]) rotate([0, -9, 0]) {
+        // body, from the two engines up to the nose
+        pair() translate([0, 2.3, -3]) cylinder(r1 = 1.9, r2 = 2.7, h = 5, $fn = 8);
+        stack([[0, 2.7, 4.8, 0], [5, 3.2, 5, 0], [14, 3.2, 4.4, 0], [22, 2.8, 3.2, 0], [29, 2, 2.1, 0], [37, 0.5, 0.5, 0]]);
+        pair() hull() { translate([-1.8, 3, 8]) cube([3.6, 1.4, 1]); translate([-1.8, 3, 17.6]) cube([3.4, 2.8, 1]); translate([-1.6, 3, 12]) cube([3.2, 2.8, 1]); } // air intakes
+        hull() { gem([2.2, 0, 19], 1.4, 6); gem([2.9, 0, 22.6], 1.8, 6); gem([1.4, 0, 28.4], 1, 6); }               // canopy
+        // wings, tailplanes and two fins. Their back edges slope up from the body, so they need no supports
+        pair() {
+            blade([[2, 28], [17.4, 13.6], [17.4, 10.8], [2, -4.6]], 1.8);
+            blade([[2, 7], [10.6, -0.6], [10.6, -2.4], [2, -11]], 1.6);
+            translate([1.4, 3.2, 0]) rotate(24) rotate(-90) blade([[-1, 13], [7.6, 6.4], [7.6, 4.2], [-1, -4.4]], 1.4);
+        }
+    }
+}
+
+// the hero's job: a special forces soldier, ready for anything
+module ranger() finish() {
+    twisted([[0, 13.6], [7, 13.2], [13, 10.8], [17, 7.4], [20, 4.4]], 7, 22);                                 // rock
+    translate([5.4, 3.4, 0]) cylinder(r1 = 7, r2 = 3.6, h = 19.6, $fn = 7);
+    // legs, one boot up on the rock, with knee pads
+    chain([[[-3.4, -3.4, 15], 3], [[-2.8, -3.6, 22], 2.7], [[-1.2, -2.6, 29], 3.2]]);
+    chain([[[6, 3.4, 19.6], 2.6], [[5.4, 3.8, 26], 2.7], [[-0.8, 2.6, 29.4], 3.2]]);
+    hull() { gem([5.4, 3.4, 19.4], 2.4, 6); gem([8, 3.4, 19.6], 1.7, 6); }
+    gem([6.6, 3.8, 26.2], 2.3, 6);
+    // body armour with pouches, and a pack
+    stack([[27, 3.6, 4.6, -0.8], [29.4, 4.6, 5.8, -0.6], [33, 4.8, 6, -0.4], [38, 5.2, 7.2, -0.2], [41, 3.8, 5.4, -0.2], [43, 2.6, 2.8, 0]]);
+    for (y = [-3.6, 0, 3.6]) hull() { translate([3.4, y - 1.3, 28.6]) cube([1, 2.6, 1]); translate([3.4, y - 1.4, 30]) cube([2.2, 2.8, 2.6]); }
+    hull() { translate([-6, -4, 28]) cube([2, 8, 1]); translate([-9.4, -4.4, 32]) cube([5, 8.8, 7.4]); translate([-8, -3.4, 41]) cube([4, 6.8, 0.6]); }
+    // arms, holding a rifle slanted across the chest
+    pair() hull() { gem([-0.4, 7.4, 38.6], 3.2); gem([-0.2, 6.6, 34.6], 2.8); }
+    hull() { gem([2.6, 9, 32], 2.4, 6); gem([-0.4, 4.4, 27.6], 1.8, 6); }
+    hull() { gem([2.4, -9.4, 31.6], 2.4, 6); gem([-0.4, -4.4, 26.6], 1.8, 6); }
+    chain([[[-0.2, 7.8, 37.6], 2.8], [[2.6, 9, 32], 2.4], [[7.2, 4.6, 36.8], 2.2]], 6);
+    chain([[[-0.2, -7.8, 37.6], 2.8], [[2.4, -9.4, 31.6], 2.4], [[7, -4.4, 30.6], 2.2]], 6);
+    hull() { gem([-1, -4.4, 21.4], 1.8, 6); gem([7.4, -5.4, 27.2], 1.4, 6); }                                  // holster, under the stock
+    translate([7.4, 0, 34]) rotate([-45, 0, 0]) translate([-1.1, -1.4, 0]) {
+        translate([0, 0, -9.4]) cube([2.2, 3, 4]);
+        translate([0.1, 0.2, -6]) cube([2, 2.6, 11]);
+        translate([1.1, 1.5, 4]) cylinder(r = 0.95, h = 7.4, $fn = 8);
+    }
+    // head, scarf, and a helmet with goggles pushed up
+    translate([0, 0, -1.6]) { stack([[41, 4.6, 5, 0], [42.4, 4.8, 4.8, 0.2], [45, 4.4, 4.2, 0.6]]);
+    gem([0.8, 0, 46.4], 4.2);
+    hull() { gem([4.4, 0, 46], 1, 6); gem([3.6, 0, 47.8], 0.8, 6); }
+    helmet([0.4, 0, 47], 5.2);
+    pair() hull() { gem([4, 1.6, 49.2], 1.5, 6); gem([6.8, 1.6, 51.4], 1.4, 6); }
+    pair() hull() { gem([0.4, 3.6, 43.4], 1.2, 6); gem([0.4, 5.2, 48.6], 1.4, 6); } }                           // headset
+}
+
+// the scout's job: a lookout behind sandbags, with binoculars and a radio
+module soldier() finish() {
+    stack([[0, 13.4, 13.4, 0], [8, 12.8, 12.8, 0], [13, 10, 10, 0], [17, 7, 7, 0], [19.8, 5, 5.4, 0]]);
+    for (r = [[0, 2.2, [-72, -36, 0, 36, 72]], [1, 6.6, [-54, -18, 18, 54]], [2, 11, [-34, 0, 34]]]) for (a = r[2]) rotate(a) hull() for (y = [-2.2, 2.2]) translate([12 - r[0]*0.7, y, r[1]]) scale([1, 0.8, 0.9]) gem([0, 0, 0], 3);
+    // legs and boots
+    pair() { chain([[[-1.4, 2.8, 15], 2.8], [[-1.4, 2.6, 23], 2.8]]); }
+    // jacket, belt and pack
+    stack([[20.6, 3.4, 4.6, -1.2], [22.4, 4.4, 5.6, -1.2], [24, 4.4, 5.6, -1.2], [24.2, 3.9, 5, -1.2], [30, 4.4, 6, -1], [32.4, 3, 4.2, -0.8], [34, 2.4, 2.6, -0.4]]);
+    hull() { translate([-6, -3.4, 21.6]) cube([2, 6.8, 1]); translate([-9, -3.8, 25]) cube([5, 7.6, 6]); translate([-8, -3, 32.6]) cube([4, 6, 0.6]); }
+    translate([-7.2, -2.4, 30]) { cylinder(r1 = 1.3, r2 = 0.9, h = 17, $fn = 8); gem([0, 0, 17], 1.3, 6); }
+    pair() hull() { gem([3.6, 7.4, 28.4], 2.3, 6); gem([0, 4.2, 23], 1.8, 6); }
+    // arms up, holding binoculars to the eyes
+    pair() {
+        chain([[[-1, 6, 30], 2.7], [[3.6, 7.4, 28.4], 2.3], [[6.4, 3, 35], 1.9]], 6);
+        hull() { gem([5, 1.7, 35.6], 1.5, 6); gem([6, 1.8, 34.4], 1.4, 6); translate([9.2, 1.9, 38.4]) rotate([0, 70, 0]) cylinder(r = 1.8, h = 1, $fn = 8); }
+    }
+    gem([0.4, 0, 37], 3.9);
+    helmet([0, 0, 37.4], 5);
+}
+
+// the guard's job: a tank, low and heavy, with its gun raised
+module tank() finish() {
+    stack([[0, 13.4, 13.4, 0], [9, 12.8, 12.8, 0], [13, 10.6, 10.6, 0], [18, 7, 7, 0]]);
+    pair() difference() {
+        hull() { roller(-9.2, 5.4, 5.4, 8.4, 14.6); roller(8.8, 5.4, 5.4, 8.4, 14.6); }
+        for (i = [-3:3]) translate([i*3.5 - 0.7, 8, 10]) cube([1, 8, 3]);
+        hull() { roller(-8.8, 5.4, 3.4, 13.6, 16); roller(8.4, 5.4, 3.4, 13.6, 16); }
+    }
+    pair() for (x = [-8.6, -2.9, 2.6, 8.2]) roller(x, 5.4, 2.2, 12, 14.6);
+    // sloping front, engine deck and the mudguards over the tracks
+    hull() { translate([-14, -8.6, 0]) cube([28.4, 17.2, 4.6]); translate([-13.4, -8.6, 10]) cube([23.6, 17.2, 3]); }
+    pair() hull() { translate([-12, 8, 9.4]) cube([21, 6.2, 1.6]); translate([-11.4, 8, 11.4]) cube([19.4, 5.4, 1.2]); }
+    for (x = [-12.6, -10.6]) translate([x, -4.4, 12.6]) cube([1, 8.8, 1.2]);
+    pair() translate([11.4, 5.4, 4.4]) hull() { gem([0, 0, 2.4], 1.7, 6); gem([-1, 0, 5.4], 1.7, 6); }                 // lamps
+    // turret with a hatch, and a gun pointing up so that it prints without supports
+    stack([[13, 7.6, 7.8, -1.2], [16, 9.2, 9.2, -1.2], [19.6, 8.6, 8.6, -1.4], [22.6, 5.8, 6.2, -2]]);
+    translate([-3.4, 3, 21.6]) { cylinder(r = 2.9, h = 2.4, $fn = 8); translate([0, 0, 2.4 - eps]) cylinder(r1 = 2.9, r2 = 1.6, h = 1, $fn = 8); }
+    translate([-6.4, -4, 19]) { cylinder(r1 = 1.4, r2 = 0.9, h = 15, $fn = 8); gem([0, 0, 15], 1.2, 6); }
+    hull() { gem([4.6, 0, 17.4], 3.6); gem([7.6, 0, 20], 2.8); }
+    translate([6, 0, 18.4]) rotate([0, 48, 0]) { cylinder(r = 1.9, h = 14, $fn = 8); translate([0, 0, 11.6]) cylinder(r1 = 1.9, r2 = 2.7, h = 0.9, $fn = 8); translate([0, 0, 12.5 - eps]) difference() { cylinder(r = 2.7, h = 3, $fn = 8); translate([0, 0, 1.4]) cylinder(r = 1.3, h = 3, $fn = 8); } }
+}
+
+// a flat plate standing across the jet, from [y, z] corners
+module blade(p, t) rotate([90, 0, 90]) linear_extrude(t, center = true) polygon(p);
+module helmet(at, r) translate(at) {
+    stack([[-0.6, r*0.8, r*0.8, 0], [0.8, r*1.06, r*1.04, 0], [1.6, r*1.06, r*1.04, 0], [3.8, r*0.92, r*0.92, -0.1], [5.4, r*0.5, r*0.5, -0.2], [5.8, r*0.2, r*0.2, -0.2]], 10);
+}
+
 module figure(w) {
     if (w == "dragon") dragon(); if (w == "hero") hero(); if (w == "guard") guard(); if (w == "scout") scout();
     if (w == "drone") drone(); if (w == "runner") runner(); if (w == "blocker") blocker(); if (w == "rover") rover();
+    if (w == "phoenix") phoenix(); if (w == "sorcerer") sorcerer(); if (w == "dwarf") dwarf(); if (w == "witch") witch();
+    if (w == "jet") jet(); if (w == "ranger") ranger(); if (w == "tank") tank(); if (w == "soldier") soldier();
 }
 module flip(z) translate([0, 0, z]) rotate([180, 0, 0]) children();
 module piece(w, n, c) {

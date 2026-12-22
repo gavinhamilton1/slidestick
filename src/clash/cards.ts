@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { ROSTER, teamOf, type Side } from '../showdown/world';
+import { other, ROSTER, teamOf, type Side } from '../showdown/world';
 import { CAST, ERAS, restText } from './cast';
 import type { Look } from './look';
 import { pictureUrl } from './pictures';
@@ -54,11 +54,17 @@ export class TeamCards {
     this.won.setAttribute('aria-label', `${won} of ${needed} battles won`);
   }
 
+  /** Shows that this side has to tap one of its cards next. */
+  ask(on: boolean, still: boolean): void {
+    const now = on ? (still ? 'still' : 'pulse') : '';
+    if (this.el.dataset.ask !== now) this.el.dataset.ask = now;
+  }
+
   update(world: ClashWorld, chosen: number | null, computer: boolean): void {
-    const { scouted, energy, over, rest } = world.state, { vault } = CONFIG.clash;
-    const note = over ? '' : energy.every((n) => n >= vault) ? 'Next hit wins!' : scouted[this.side] ? 'Scouted!' : `Vault ${energy[this.side]} of ${vault}`;
+    const { blocked, energy, over, rest } = world.state, { vault } = CONFIG.clash, scouted = blocked[other(this.side)] !== null;
+    const note = over ? '' : energy.every((n) => n >= vault) ? 'Next hit wins!' : scouted ? 'Scouted!' : `Vault ${energy[this.side]} of ${vault}`;
     if (this.note.textContent !== note) this.note.textContent = note;
-    this.note.dataset.hot = String(scouted[this.side] || energy[this.side] >= vault - 1);
+    this.note.dataset.hot = String(scouted || energy[this.side] >= vault - 1);
     for (const { id, el, state, rest: count, bar, left } of this.cards) {
       const why = world.whyNot(id), piece = world.state.pieces[id]!;
       const now = why ?? (chosen === id && !computer ? 'chosen' : 'ready');

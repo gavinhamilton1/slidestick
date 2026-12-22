@@ -23,7 +23,7 @@ export interface Champion {
 const TEAL: Record<Kind, Champion> = {
   dragon: { name: 'Dragon', art: 'dragon', make: (t) => new Dragon(t), size: 1, weapon: { type: 'fire' }, about: 'Hits the hardest, but needs a longer rest.' },
   hero: { name: 'Hero', art: 'hero', make: (t) => new Hero(t), size: 1.02, weapon: { type: 'arrow', count: 1, size: 1.35 }, about: 'Good at attack and defence.' },
-  scout: { name: 'Scout', art: 'scout', make: (t) => new Scout(t), size: 0.96, weapon: { type: 'arrow', count: 3, size: 0.8 }, about: 'If it survives, it rules out one box for the next shot.' },
+  scout: { name: 'Scout', art: 'scout', make: (t) => new Scout(t), size: 0.96, weapon: { type: 'arrow', count: 3, size: 0.8 }, about: 'If it survives, it blocks one of their boxes next round.' },
   guard: { name: 'Guard', art: 'guard', make: (t) => new Guard(t), size: 0.84, weapon: { type: 'arrow', count: 1, size: 0.8 }, about: 'The hardest to knock out.' },
 };
 const ORANGE: Record<Kind, Champion> = {

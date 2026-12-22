@@ -244,7 +244,10 @@ const clash = {
   energyS: 0.9, // from the hit to the vault
   restS: 0.9, // to look at the result
   newsS: 1.5, // big news, like both vaults filling together
-  winS: 2.6, // going home through the portal
+  growS: 1.5, // the winners' celebration: the crystal comes forward
+  shineS: 0.5, // stays there for a moment
+  floatS: 1.3, // goes over to them
+  cheerS: 3.6, // and they jump about round it
   saysSize: 0.36, // the biggest instructions on the board, next to a box
   saysMinPx: 20,
   maxParticles: 700,

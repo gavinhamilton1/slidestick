@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, MeshRope, Point, Rectangle, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../config';
 import { ShowdownLayout } from '../showdown/render';
-import { other, seeded, type Pick, type Side } from '../showdown/world';
+import { other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
 import { CAST, outText } from './cast';
 import { Lens } from './lens';
 import type { Look } from './look';
@@ -12,6 +12,7 @@ import type { ClashSound } from './sound';
 import type { ClashWorld, Round } from './world';
 
 const C = CONFIG.clash;
+const SEATS = [0, 1] as const; // the near end of the tablet and the far one
 const SIDES = [0, 1] as const;
 const GOLD = 0xffd166, PINK = 0xf5306f, NAVY = 0x10123e;
 const FONT = 'system-ui, sans-serif';
@@ -36,11 +37,15 @@ export interface View {
 type Hit = { side: Side; to: Spot; hit: boolean };
 /** A side's turn to fire. The preview runs ahead of the shot, to show where it will go. */
 interface Firing { side: Side; box: number; drawn: number; fade: number; preview: (drawn: number, fade: number) => void }
+/** How far the winners' celebration has got. The first two go from 0 to 1, and the last is in seconds. */
+interface Party { side: Side; grown: number; moved: number; age: number }
 interface Job { age: number; length: number; step: (t: number) => void; done: () => void }
 
 /** Draws the battlefield and plays out each round on it. All sizes are CSS pixels. */
 export class ClashScene {
   layout: ShowdownLayout;
+  /** Two people with the tablet between them, so everything has to be read from both ends. */
+  table = false;
   /** Called as each side's shot lands, which is when everyone sees what it did. */
   onLand: (side: Side) => void = () => {};
   readonly particles = new Particles(C.maxParticles);
@@ -66,13 +71,19 @@ export class ClashScene {
   private readonly secrets: Text[];
   private readonly on: [number | null, number | null] = [null, null]; // the pieces on the screen
   private readonly seen: [number, number] = [0, 0]; // how far each has appeared
-  private readonly leaving: [number, number] = [0, 0]; // how far through the portal
+  private party: Party | null = null;
+  private readonly home = new Container(); // where the champions are kept, except when they celebrate
+  private readonly celebration = new Container();
+  private readonly shade = new Graphics();
+  private readonly rays = new Graphics();
+  private readonly halo: Sprite;
+  private readonly prize: Sprite; // the crystal, once it has been won
+  private readonly team = new Container();
   private round: Round | null = null; // being shown
   private readonly gone = new Set<number>(); // knocked out during this show
   private open = 1; // how big the portal is
-  private lift = 0; // the crystal rising out of its stand
   private readonly shadows: [Graphics, Graphics];
-  private readonly stats: { box: Container; words: Text; bar: Graphics }[];
+  private readonly stats: { box: Container; words: Text; bar: Graphics }[][]; // by side, then by who reads it
   private readonly vaults: { box: Container; meter: Sprite; icon: Sprite; glow: Sprite }[];
   private portalSize = 1;
   private heartSize = 1;
@@ -93,8 +104,8 @@ export class ClashScene {
   private turns = 0; // rounds shown, for who fires first
   private printed: [Spot | null, Spot | null] = [null, null];
   private firing: Firing | null = null;
-  private ruled: Round['ruled'] = [null, null]; // the box each side's Scout has ruled out
-  private crossed = 0; // seconds since the crosses went on
+  private readonly crosses: { box: number | null; age: number }[] = [{ box: null, age: 0 }, { box: null, age: 0 }]; // over the box each side can't use
+  private blocked: Round['blocked'] = [null, null]; // the same during a round, until the shot at that side has landed
   private shown: [number, number] = [0, 0]; // defence, which only drops once a hit has landed
 
   constructor(app: Application, private readonly pictures: Pictures, private readonly sound: ClashSound, private readonly look: Look, private wanted: number) {
@@ -137,25 +148,33 @@ export class ClashScene {
     this.world.addChild(this.aims, this.ghosts, this.particles.solid);
     this.puppets = CAST.map(({ make, art }) => make(pictures.get(art), this.shapes));
     for (const c of this.puppets) c.visible = false;
-    this.world.addChild(...this.puppets);
+    this.home.addChild(...this.puppets);
+    this.world.addChild(this.home);
     this.rings.blendMode = 'normal';
     this.beams.blendMode = 'add';
-    this.world.addChild(this.rings, this.shots, this.beams, this.particles.bright);
+    this.rays.blendMode = 'add';
+    this.celebration.visible = false;
+    this.celebration.addChild(this.shade, this.rays);
+    this.halo = glow(this.celebration);
+    this.prize = sprite('crystal-only', this.celebration);
+    this.celebration.addChild(this.team);
+    this.world.addChild(this.rings, this.shots, this.beams);
     this.secrets = SIDES.map((s) => {
       const t = new Text({ text: '?', style: { fontFamily: FONT, fontSize: 96, fontWeight: '900', fill: look.ink(s).pale, stroke: { color: NAVY, width: 16, join: 'round' } } });
       t.anchor.set(0.5);
       this.world.addChild(t);
       return t;
     });
-    this.stats = SIDES.map((s) => {
+    // One to read from each end, though the far one only shows when somebody is there.
+    this.stats = SIDES.map((s) => SEATS.map(() => {
       const box = new Container(), bar = new Graphics();
       const words = new Text({ text: '', style: { fontFamily: FONT, fontSize: 30, fontWeight: '800', fill: look.ink(s).pale, stroke: { color: NAVY, width: 8, join: 'round' } } });
       words.anchor.set(0.5, 1);
       box.addChild(bar, words);
       this.world.addChild(box);
       return { box, words, bar };
-    });
-    this.world.addChild(this.signs);
+    }));
+    this.world.addChild(this.celebration, this.particles.bright, this.signs);
     this.vaults = SIDES.map((s) => {
       const box = new Container();
       this.view.addChild(box);
@@ -172,8 +191,8 @@ export class ClashScene {
       const { key, tint, pale } = look.ink(side), v = this.vaults[side]!;
       this.pools[side]!.tint = v.glow.tint = tint;
       this.slabs[side]!.forEach((slab, i) => { slab.texture = this.pictures.get(`slab-${key}-${i + 1}`); });
-      this.secrets[side]!.style.fill = this.stats[side]!.words.style.fill = pale;
-      this.stats[side]!.words.text = ''; // so that the bar is drawn again
+      this.secrets[side]!.style.fill = pale;
+      for (const { words } of this.stats[side]!) { words.style.fill = pale; words.text = ''; } // so that the bar is drawn again
       v.icon.texture = look.texture(`vault-${side === 0 ? 'teal' : 'orange'}`);
       this.meter(side, 0);
     }
@@ -197,7 +216,7 @@ export class ClashScene {
   set detail(value: number) { this.particles.amount = value; }
 
   resize(w: number, h: number): void {
-    const l = this.layout = new ShowdownLayout(w, h, this.wanted, true), cx = w / 2, cy = h / 2;
+    const l = this.layout = new ShowdownLayout(w, h, this.wanted, this.table ? 'always' : true), cx = w / 2, cy = h / 2;
     this.view.filterArea = new Rectangle(0, 0, w, h);
     this.lens.place(w, h, l.facing);
     this.world.pivot.set(cx, cy);
@@ -222,6 +241,7 @@ export class ClashScene {
       this.slabs[side]!.forEach((slab, i) => {
         const m = this.boxMiddle(side, i);
         slab.position.set(m.x, m.y);
+        slab.rotation = this.table && this.look.seat(side) === 1 ? Math.PI : 0; // its number faces its player
         slab.scale.set((s * 1.24) / slab.texture.width); // the picture has a glow round it
       });
       const v = this.vaults[side]!, near = this.look.seat(side) === 0, long = Math.min((l.facing ? h : w) * 0.36, l.band * 4.6), high = l.band * 0.86;
@@ -307,7 +327,8 @@ export class ClashScene {
     this.particles.update(d);
     this.tense += (Number(view.world.state.energy.some((n) => n >= C.vault - 1)) - this.tense) * Math.min(1, d * 2);
     this.rift(d);
-    for (const side of SIDES) { this.pose(side, d, view); this.cross(side, d); }
+    for (const side of SIDES) { if (this.party?.side !== side) this.pose(side, d, view); this.cross(side, d, view); }
+    this.celebrate(d);
     this.lens.rift = 0.7 + this.wild * 2.2;
     this.lens.update(d);
     this.camera(dt);
@@ -475,25 +496,28 @@ export class ClashScene {
     const id = this.on[side]!, tall = this.tall * CAST[id]!.size, move = 1 - Math.exp(-14 * dt);
     at.x = lerp(at.x, to.x, move);
     at.y = lerp(at.y, to.y, move);
-    const leave = smooth(this.leaving[side]), cx = this.layout.width / 2, cy = this.layout.height / 2;
-    const k = (tall / c.high) * (1 - leave * 0.92), pop = this.on[side] === want ? outBack(seen) : seen;
-    c.position.set(lerp(at.x, cx, leave), lerp(at.y, cy, leave) - Math.sin(leave * Math.PI) * s * 0.4);
-    c.rotation = leave * leave * 5 * this.way(side);
+    const k = tall / c.high, pop = this.on[side] === want ? outBack(seen) : seen;
+    c.position.set(at.x, at.y);
+    c.rotation = 0;
     c.scale.set(k * (0.55 + 0.45 * pop) * c.face * this.way(side), k * (0.4 + 0.6 * pop));
     c.alpha = Math.min(1, seen * 1.6);
     c.power = this.playing ? c.power * Math.exp(-4 * dt) : this.charged[side];
     c.update(dt);
     shadow.position.set(at.x, at.y);
-    shadow.scale.set((this.tall / 210) * (1 - leave));
+    shadow.scale.set(this.tall / 210);
     shadow.alpha = seen;
   }
 
   /** The attack and defence of whoever is playing: under the champion, or beside a printed piece. */
   private plate(side: Side, view: View): void {
-    const { box, words, bar } = this.stats[side]!, on = this.printed[side], s = this.layout.size;
+    for (const seat of SEATS) this.numbers(side, seat, view);
+  }
+
+  private numbers(side: Side, seat: Side, view: View): void {
+    const { box, words, bar } = this.stats[side]![seat]!, on = this.printed[side], s = this.layout.size;
     const id = on ? (this.playing ? this.round?.picks[side].id : view.who[side]?.id) ?? null : this.on[side];
-    box.visible = id !== null;
-    if (id === null) return;
+    box.visible = id !== null && (seat === 0 || this.table);
+    if (id === null || !box.visible) return;
     const piece = view.world.state.pieces[id]!;
     if (on) this.shown[side] = this.playing ? this.shown[side] : piece.defence;
     const defence = this.shown[side], text = `Attack ${piece.attack}   Defence ${defence}`, scale = Math.max(0.42, Math.min(0.7, s / 310));
@@ -504,21 +528,28 @@ export class ClashScene {
       if (share > 0) bar.roundRect(-101, 8, 202 * share, 8, 4).fill(share > 0.5 ? this.look.ink(side).bright : PINK);
     }
     box.scale.set(scale);
-    box.alpha = on ? 1 : this.seen[side] * (1 - smooth(this.leaving[side]));
+    box.alpha = on ? 1 : this.seen[side];
     const m = this.boxMiddle(side, this.row[side]);
-    if (!on) box.position.set(m.x, m.y + s * 0.44);
+    box.rotation = seat * Math.PI;
+    // The two are the same way round the box for each reader, or one behind the other beside a printed piece.
+    if (!on) box.position.set(m.x, m.y + s * (seat === 0 ? 0.44 : -0.44));
+    else if (this.table) box.position.set(m.x, this.beside(side, this.look.seat(side) === seat ? 0.17 : 0.4).y);
     else if (this.layout.facing) box.position.set(m.x, this.beside(side, 0.17).y);
     // Out of the way of its shot, which can only go down from the top box.
     else box.position.set(this.beside(side, 0.2).x + this.way(side) * 150 * scale, m.y + s * (this.row[side] === 0 ? -0.3 : 0.45));
   }
 
-  /** A cross over the box that this side's Scout has ruled out, until the shot has landed. */
-  private cross(side: Side, dt: number): void {
-    const box = this.ruled[side];
+  /** A cross in the other side's colour over the box that this side can't use. */
+  private cross(side: Side, dt: number, view: View): void {
+    const c = this.crosses[side]!, { blocked, over } = view.world.state, box = this.playing ? this.blocked[side] : over ? null : blocked[side];
+    if (box !== c.box) {
+      Object.assign(c, { box, age: 0 });
+      if (box !== null) this.sound.scouted();
+    }
     if (box === null) return;
-    this.crossed += dt;
-    const s = this.layout.size, m = this.boxMiddle(other(side), box), pop = Math.min(1, this.crossed * 5);
-    const r = s * 0.34 * (1 + 0.6 * (1 - pop)), { bright } = this.look.ink(side);
+    c.age += dt;
+    const s = this.layout.size, m = this.boxMiddle(side, box), pop = Math.min(1, c.age * 5);
+    const r = s * 0.34 * (1 + 0.6 * (1 - pop)), { bright } = this.look.ink(other(side));
     this.rings.roundRect(m.x - s / 2, m.y - s / 2, s, s, s * 0.12).fill({ color: NAVY, alpha: 0.55 * pop });
     for (const [width, color] of [[0.2, NAVY], [0.11, bright]] as const) {
       this.rings.moveTo(m.x - r, m.y - r).lineTo(m.x + r, m.y + r).moveTo(m.x + r, m.y - r).lineTo(m.x - r, m.y + r)
@@ -533,13 +564,11 @@ export class ClashScene {
     this.portal.width = this.portal.height = this.portalSize * this.open;
     this.portal.alpha = 0.34 + 0.08 * Math.sin(this.time * 2) + wild * 0.22;
     this.heart.alpha = 0.3 + 0.1 * Math.sin(this.time * 3.1) + wild * 0.2;
-    this.crystal.position.set(cx, cy + Math.sin(this.time * 1.6) * size * 0.02 - this.lift * size * 0.5);
-    this.crystal.height = this.heartSize * (1 - this.lift * 0.75);
+    this.crystal.position.set(cx, cy + Math.sin(this.time * 1.6) * size * 0.02);
+    this.crystal.height = this.heartSize;
     this.crystal.scale.x = this.crystal.scale.y;
-    this.crystal.rotation = this.lift * this.lift * 3;
-    this.crystal.alpha = 1 - this.lift ** 4;
-    this.crystal.texture = this.pictures.get(this.lift > 0 ? 'crystal-only' : 'crystal');
-    this.stand_.visible = this.lift > 0;
+    this.crystal.visible = !this.party; // the winners have it
+    this.stand_.visible = !!this.party;
     this.stand_.position.set(cx, cy);
     this.stand_.height = this.heartSize;
     this.stand_.scale.x = this.stand_.scale.y;
@@ -577,12 +606,10 @@ export class ClashScene {
     this.round = round;
     this.gone.clear();
     this.charged = [1, 1];
-    this.ruled = [...round.ruled];
-    this.crossed = 0;
+    this.blocked = [...round.blocked];
     for (const side of SIDES) this.row[side] = round.picks[side].box;
     this.sound.charge([0, 0]);
     this.sound.ready();
-    if (round.ruled.some((box) => box !== null)) this.sound.scouted();
     const s = this.layout.size;
     for (const side of SIDES) {
       const m = this.boxMiddle(side, this.row[side]);
@@ -643,7 +670,7 @@ export class ClashScene {
     // It fades as the real thing follows it.
     void this.run(C.fireS, (t) => { me.fade = 1 - t * 0.6; });
     await this.attack(at);
-    this.ruled[side] = null;
+    this.blocked[other(side)] = null;
     if (round.hits[side]) {
       this.freeze = this.calm_ ? 0 : C.freezeS;
       this.lens.split = 13;
@@ -852,6 +879,7 @@ export class ClashScene {
     if (c) c.hurt = c.flash = 1;
     const sign = new Sprite(this.pictures.get('hit'));
     sign.anchor.set(0.5);
+    const turned = this.turned(side) ? Math.PI : 0; // to whoever fired
     // Over the champion's head, or beside a printed piece or a box along the top.
     const on = this.printed[them] !== null || to.y < s, up = on ? this.beside(them, 0.62) : { x: to.x, y: Math.max(s * 0.4, to.y - this.tall * 0.55) };
     sign.position.set(up.x, up.y);
@@ -859,24 +887,24 @@ export class ClashScene {
     const k = (s * 1.05) / sign.texture.width;
     void this.run(0.8, (t) => {
       sign.scale.set(k * outBack(Math.min(1, t / 0.22)));
-      sign.rotation = (1 - Math.min(1, t / 0.22)) * -0.5 + Math.sin(t * 18) * 0.02;
+      sign.rotation = turned + (1 - Math.min(1, t / 0.22)) * -0.5 + Math.sin(t * 18) * 0.02;
       sign.alpha = t > 0.7 ? (1 - t) / 0.3 : 1;
     }).then(() => sign.destroy());
     this.shown[them] = round.after[them];
     const lost = round.before[them] - round.after[them];
-    void this.wait(0.12).then(() => this.words(`−${lost}`, { x: up.x, y: on ? up.y + s * 0.3 : to.y + s * 0.1 }, s * 0.36, GOLD));
+    void this.wait(0.12).then(() => this.words(`−${lost}`, { x: up.x, y: this.table ? up.y : on ? up.y + s * 0.3 : to.y + s * 0.1 }, s * 0.36, GOLD, 1.1, s * 0.62));
   }
 
-  /** Big news across the middle. */
   /** How much room there is between the boxes for instructions, and how big a box is. */
   get room(): { w: number; h: number; size: number } {
     const { size, facing } = this.layout, { w, h } = this.layout.field();
-    return { w: w * 0.96, h: facing ? h : size * 0.9, size };
+    return { w: w * 0.96, h: this.table ? h * 0.42 : facing ? h : size * 0.9, size };
   }
 
+  /** Big news across the middle. */
   private news(text: string, colour: number): void {
     const { width, height, size } = this.layout;
-    this.words(text, { x: width / 2, y: height / 2 - size * 0.2 }, Math.min(size * 0.42, width / (text.length * 0.62)), colour, C.newsS);
+    this.words(text, { x: width / 2, y: height / 2 - (this.table ? 0 : size * 0.2) }, Math.min(size * 0.42, width / (text.length * 0.62)), colour, C.newsS);
   }
 
   /** Knocked out: the medieval ones turn to light, and the robots lose power and go dark. */
@@ -893,16 +921,20 @@ export class ClashScene {
     }).then(() => { this.gone.add(id); });
   }
 
-  private words(text: string, at: Spot, size: number, colour: number, length = 1.1): void {
-    const t = new Text({ text, style: { fontFamily: FONT, fontSize: 64, fontWeight: '900', fill: colour, stroke: { color: NAVY, width: 14, join: 'round' } } });
-    t.anchor.set(0.5);
-    this.signs.addChild(t);
-    const k = size / 64;
-    void this.run(length, (v) => {
-      t.scale.set(k * outBack(Math.min(1, v / 0.2)));
-      t.position.set(at.x, at.y - smooth(v) * size * 1.1);
-      t.alpha = v > 0.65 ? (1 - v) / 0.35 : 1;
-    }).then(() => t.destroy());
+  /** Lettering that pops up and drifts away from the reader. With a player at each end there is one for each, side by side. */
+  private words(text: string, at: Spot, size: number, colour: number, length = 1.1, apart = size * 0.95): void {
+    for (const seat of this.table ? SEATS : [0]) {
+      const t = new Text({ text, style: { fontFamily: FONT, fontSize: 64, fontWeight: '900', fill: colour, stroke: { color: NAVY, width: 14, join: 'round' } } });
+      t.anchor.set(0.5);
+      t.rotation = seat * Math.PI;
+      this.signs.addChild(t);
+      const k = size / 64, near = seat === 0 ? 1 : -1;
+      void this.run(length, (v) => {
+        t.scale.set(k * outBack(Math.min(1, v / 0.2)));
+        t.position.set(at.x, this.table ? at.y + near * (apart - smooth(v) * size * 0.35) : at.y - smooth(v) * size * 1.1);
+        t.alpha = v > 0.65 ? (1 - v) / 0.35 : 1;
+      }).then(() => t.destroy());
+    }
   }
 
   /** Energy streams out of whoever was hit and into the vault. */
@@ -940,27 +972,129 @@ export class ClashScene {
     v.box.scale.set(1);
   }
 
-  /** The winners take the crystal and go home through the portal. */
-  private async finish({ over, picks }: Round): Promise<void> {
+  /** The crystal comes forward, floats over to the winners, and they all gather round it to celebrate. */
+  private async finish({ over }: Round): Promise<void> {
     const cx = this.layout.width / 2, cy = this.layout.height / 2, s = this.layout.size, winner = over!.winner;
-    this.sound.won();
-    this.lens.wave(cx, cy, 24, 700);
     if (winner === null) {
+      this.sound.won();
+      this.lens.wave(cx, cy, 24, 700);
       await this.run(1.2, (t) => { this.storm = Math.sin(t * Math.PI); });
       return;
     }
-    const home = !this.gone.has(picks[winner].id);
-    await this.run(C.winS, (t) => {
-      const e = smooth(Math.min(1, t * 1.6));
-      this.storm = 0.4 + e * 0.7;
-      this.open = 1 + e * 0.9;
-      this.lift = smooth(Math.min(1, t * 1.8));
-      if (home) this.leaving[winner] = Math.max(0, Math.min(1, (t - 0.45) / 0.45));
-      const a = Math.random() * 6.28, far = s * wide(1.2, 2.4);
-      for (let i = 0; i < 3; i++) this.particles.add({ texture: this.shapes.dot, x: cx + Math.cos(a + i * 2) * far, y: cy + Math.sin(a + i * 2) * far, to: { x: cx, y: cy }, bend: 0.8, life: wide(0.5, 0.9), size: s * 0.12, colour: this.look.ink(winner).pale, fade: this.look.ink(winner).bright });
+    const party: Party = this.party = { side: winner, grown: 0, moved: 0, age: 0 }, { pale, tint, bright } = this.look.ink(winner);
+    const [outerLeft, innerLeft, outerRight, innerRight] = this.puppets.filter((_, id) => sideOf(id) === winner);
+    // The two in front go last, so that they're drawn over the others.
+    this.team.addChild(outerLeft!, outerRight!, innerLeft!, innerRight!);
+    for (const c of this.team.children) Object.assign(c, { visible: false, alpha: 1, rotation: 0, wind: 0, lunge: 0, hurt: 0, flash: 0, power: 0 });
+    this.celebration.visible = true;
+    this.celebration.alpha = 1;
+    this.sound.rise(C.growS);
+    await this.run(C.growS, (t) => {
+      party.grown = t;
+      this.storm = 0.4 + smooth(t) * 0.7;
+      this.open = 1 + smooth(t) * 0.9;
+      const a = Math.random() * 6.28, far = s * wide(1.4, 2.6);
+      for (let i = 0; i < 3; i++) this.particles.add({ texture: this.shapes.dot, x: cx + Math.cos(a + i * 2) * far, y: cy + Math.sin(a + i * 2) * far, to: { x: cx, y: cy }, bend: 0.8, life: wide(0.5, 0.9), size: s * 0.12, colour: pale, fade: bright });
     });
     this.lens.wave(cx, cy, 30, 800);
-    this.particles.burst(60, s * 5, { texture: this.shapes.spark, x: cx, y: cy, life: 0.9, size: s * 0.36, colour: this.look.ink(winner).pale, fade: this.look.ink(winner).tint, streak: true, drag: 2.5 });
+    this.sound.energy(C.vault);
+    this.particles.burst(60, s * 5, { texture: this.shapes.spark, x: cx, y: cy, life: 0.9, size: s * 0.36, colour: pale, fade: tint, streak: true, drag: 2.5 });
+    await this.wait(C.shineS);
+    await this.run(C.floatS, (t) => {
+      party.moved = t;
+      this.storm = 1.1 * (1 - t);
+      this.open = 1.9 - 0.9 * smooth(t);
+      const at = this.prizeAt();
+      this.particles.add({ texture: this.shapes.spark, x: at.x + wide(-0.3, 0.3) * s, y: at.y + wide(-0.3, 0.3) * s, vx: wide(-40, 40), vy: wide(-40, 40), life: wide(0.5, 1), size: s * 0.2, colour: pale, fade: bright });
+    });
+    this.sound.won();
+    const { x, y, room } = this.gather(winner), text = `${this.look.name(winner)} wins!`, { width, height, facing } = this.layout;
+    // In the space that the winners leave.
+    const free = facing ? room : width - room, away = facing ? { x: cx, y: y > cy ? height * 0.23 : height * 0.77 } : { x: x < cx ? width - free / 2 : free / 2, y: cy };
+    this.lens.wave(x, y, 24, 700);
+    this.words(text, away, Math.min(s * (this.table ? 0.38 : 0.6), (free * 0.94) / (text.length * 0.62)), GOLD, C.cheerS);
+    let bang = 0;
+    await this.run(C.cheerS, (t) => {
+      party.age = t * C.cheerS;
+      if (this.calm_ || party.age < bang) return;
+      // Fireworks over the winners, one after another.
+      bang += 0.32;
+      const colour = [bright, GOLD, PINK, 0xffffff][Math.floor(Math.random() * 4)]!;
+      const at = { x: x + wide(-0.5, 0.5) * room, y: y + wide(-0.6, 0.6) * Math.min(room, this.layout.height) * 0.5 };
+      this.particles.burst(34, s * 3.4, { texture: this.shapes.spark, ...at, life: 1, size: s * 0.24, end: s * 0.05, colour, fade: tint, streak: true, drag: 2.4, gravity: 160 });
+      this.particles.add({ texture: this.shapes.glow, ...at, life: 0.3, size: s * 1.4, colour });
+    });
+    await this.run(0.3, (t) => { this.celebration.alpha = 1 - t; });
+    this.disband();
+  }
+
+  /** Where the winners gather, how wide that is, and how big each of them can be. */
+  private gather(side: Side): Spot & { room: number; tall: number } {
+    const { width: w, height: h, size, facing } = this.layout, near = this.look.seat(side) === 0;
+    const room = facing ? w - this.layout.band * 2.2 : w * 0.58, // between the vaults
+      across = facing ? h * 0.6 : h;
+    const tall = Math.min(room / 4.3, across / 2.1, size * 1.5);
+    return facing ? { x: w / 2, y: near ? h - across / 2 : across / 2, room, tall } : { x: near ? room / 2 : w - room / 2, y: h / 2, room, tall };
+  }
+
+  /** Where the crystal is on its way from the middle to the winners. */
+  private prizeAt(): Spot {
+    const { side, moved } = this.party!, to = this.gather(side), e = smooth(moved), { width, height } = this.layout;
+    const up = to.tall * 0.42 * (this.turned(side) ? -1 : 1), arc = this.layout.facing ? { x: Math.sin(e * Math.PI) * width * 0.12, y: 0 } : { x: 0, y: -Math.sin(e * Math.PI) * height * 0.12 };
+    return { x: lerp(width / 2, to.x, e) + arc.x, y: lerp(height / 2, to.y - up, e) + arc.y };
+  }
+
+  /** Whether a side reads from the far end. */
+  private turned(side: Side): boolean { return this.table && this.look.seat(side) === 1; }
+
+  private celebrate(dt: number): void {
+    if (!this.party) return;
+    const { side, grown, moved, age } = this.party, { width: w, height: h } = this.layout, { x, y, tall } = this.gather(side), { bright, pale } = this.look.ink(side);
+    this.shadows[side].visible = false;
+    for (const { box } of this.stats[side]!) box.visible = false;
+    const at = this.prizeAt(), e = smooth(moved), beat = this.calm_ ? 0 : Math.sin(this.time * 6);
+    this.shade.clear().rect(-w * 0.1, -h * 0.1, w * 1.2, h * 1.2).fill({ color: 0x05070d, alpha: 0.72 * smooth(Math.min(1, grown * 1.5)) });
+    const big = lerp(this.heartSize, Math.min(w, h) * 0.6, this.calm_ ? smooth(grown) : outBack(grown)), high = lerp(big, tall * 1.25, e) * (1 + beat * 0.02);
+    this.prize.position.set(at.x, at.y);
+    this.prize.height = high;
+    this.prize.scale.x = this.prize.scale.y;
+    this.prize.rotation = (this.turned(side) ? Math.PI * e : 0) + (this.calm_ ? 0 : Math.sin(this.time * 2) * 0.05);
+    this.halo.position.set(at.x, at.y);
+    this.halo.width = this.halo.height = high * (2.1 + beat * 0.08);
+    this.halo.tint = pale;
+    this.halo.alpha = 0.55 * grown;
+    // Beams of light turning behind it.
+    this.rays.clear();
+    this.rays.position.set(at.x, at.y);
+    this.rays.rotation += this.calm_ ? 0 : dt * 0.35;
+    const long = high * 1.7, beams = 12;
+    for (let i = 0; i < beams; i++) {
+      const a = (i / beams) * Math.PI * 2, half = Math.PI / beams / 2;
+      for (let k = 1; k > 0.2; k -= 0.08) this.rays.moveTo(0, 0).lineTo(Math.cos(a - half) * long * k, Math.sin(a - half) * long * k).lineTo(Math.cos(a + half) * long * k, Math.sin(a + half) * long * k).closePath().fill({ color: i % 2 ? bright : GOLD, alpha: 0.05 * grown });
+    }
+    this.team.position.set(x, y);
+    this.team.rotation = this.turned(side) ? Math.PI : 0;
+    this.team.children.forEach((c, i) => {
+      const p = c as Puppet, inner = i > 1, left = i % 2 === 0, since = age - i * 0.14, pop = Math.max(0, Math.min(1, since / 0.35));
+      p.visible = age > 0 && pop > 0;
+      if (!p.visible) return;
+      const size = CAST[this.puppets.indexOf(p)]!.size, k = (tall / p.high) * size * (this.calm_ ? pop : outBack(pop)), turn = this.time * 5.5 + i * 1.7;
+      const hop = this.calm_ ? 0 : Math.abs(Math.sin(turn));
+      p.scale.set(k * p.face * (left ? 1 : -1), k * (0.94 + hop * 0.08));
+      p.position.set((left ? -1 : 1) * tall * (inner ? 0.62 : 1.52), tall * (inner ? 0.92 : 0.6) - hop * tall * 0.2);
+      p.rotation = this.calm_ ? 0 : Math.sin(turn) * 0.07;
+      p.wind = this.calm_ ? 0 : 0.3 + 0.3 * Math.sin(turn * 0.5);
+      p.power = this.calm_ ? 0.3 : 0.5 + 0.5 * Math.sin(turn);
+      p.update(dt);
+    });
+  }
+
+  /** The celebration is over, so everyone goes back to where they're kept. */
+  private disband(): void {
+    this.party = null;
+    this.celebration.visible = false;
+    for (const c of [...this.team.children]) c.visible = false;
+    this.home.addChild(...this.puppets);
   }
 
   /** Puts everything back for a new game. */
@@ -970,16 +1104,17 @@ export class ClashScene {
     this.beams.clear();
     for (const box of [this.shots, this.signs]) for (const c of box.removeChildren()) c.destroy();
     for (const c of this.puppets) c.visible = false;
-    for (const side of SIDES) { this.on[side] = null; this.seen[side] = this.leaving[side] = 0; }
+    for (const side of SIDES) { this.on[side] = null; this.seen[side] = 0; }
+    this.disband();
     this.gone.clear();
     this.turns = 0;
     this.round = null;
-    this.ruled = [null, null];
+    this.blocked = [null, null];
     this.firing = null;
     this.aims.clear();
     this.clearGhosts();
     this.open = 1;
-    this.lift = this.tense = 0;
+    this.tense = 0;
     for (const v of this.vaults) v.box.scale.set(1);
     this.dim = this.zoom = this.storm = this.shake = this.freeze = 0;
     this.charged = [0, 0];

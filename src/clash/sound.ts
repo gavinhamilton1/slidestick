@@ -93,7 +93,16 @@ export class ClashSound {
     const hz = 523 * 2 ** ((n * 2) / 12);
     [1, 1.25, 1.5, 2].forEach((k, i) => this.tone('triangle', hz * k, hz * k, 0.35, 0.3, i * 0.06));
   }
-  won(): void { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.3, 0.4, i * 0.13)); }
+  /** The crystal coming forward. */
+  rise(length: number): void {
+    [1, 1.5, 2].forEach((k, i) => this.tone('sine', 131 * k, 523 * k, length, 0.25, i * 0.08));
+    this.hiss('bandpass', 400, 5000, length, 0.2);
+  }
+  won(): void {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 0.3, 0.4, i * 0.13));
+    // A last chord to finish on, held while they cheer.
+    [523, 659, 784, 1047].forEach((f) => this.tone('triangle', f, f, 1.4, 0.22, 0.95));
+  }
 
   private fade(length: number, gain: number, delay: number): { node: GainNode; at: number } | null {
     const { ctx, out } = this;

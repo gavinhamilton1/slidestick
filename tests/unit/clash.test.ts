@@ -94,40 +94,46 @@ describe('Portal Clash rules', () => {
     const r = w.play(at, [2, 0]);
     expect(r.hits).toEqual([true, true]); // its own shot still counts
     expect(r.after[0]).toBe(0);
-    expect(w.state.scouted).toEqual([false, false]);
+    expect(w.state.blocked).toEqual([null, null]);
     // One that is hit and survives still reports back.
     const v = world();
     v.play(at, [2, 0]);
     expect(v.state.pieces[SCOUT]!.defence).toBe(1);
-    expect(v.state.scouted).toEqual([true, false]);
+    expect(v.state.blocked[0]).toBeNull();
+    expect(v.state.blocked[1]).not.toBeNull();
   });
 
-  it('rules out an empty box for the shot after a Scout or Rover, once', () => {
+  it('blocks one of the other side\'s boxes for the round after a Scout or Rover, once', () => {
+    const seen = new Set<number>();
     let hits = 0;
     for (let seed = 1; seed <= 600; seed++) {
-      const w = world(seed), box = seed % 3;
-      expect(w.play([{ id: SCOUT, box: 0 }, { id: DRONE, box: 2 }], [0, 1]).ruled).toEqual([null, null]);
-      expect(w.state.scouted).toEqual([true, false]);
-      const r = w.play([{ id: HERO, box: 1 }, { id: RUNNER, box }]);
-      expect(r.ruled[0]).not.toBeNull();
-      expect(r.ruled[0]).not.toBe(box);
-      expect(r.to[0]).not.toBe(r.ruled[0]);
-      expect(r.ruled[1]).toBeNull();
-      expect(w.state.scouted).toEqual([false, false]);
+      const w = world(seed);
+      expect(w.play([{ id: SCOUT, box: 0 }, { id: DRONE, box: 2 }], [0, 1]).blocked).toEqual([null, null]);
+      const box = w.state.blocked[1]!; // everyone can see it before they choose
+      seen.add(box);
+      expect(w.state.blocked[0]).toBeNull();
+      expect(w.boxes(1)).toHaveLength(2);
+      expect(w.boxes(1)).not.toContain(box);
+      expect(() => w.play([{ id: HERO, box: 1 }, { id: RUNNER, box }])).toThrow();
+      const r = w.play([{ id: HERO, box: 1 }, { id: RUNNER, box: w.boxes(1)[seed % 2]! }]);
+      expect(r.blocked).toEqual([null, box]);
+      expect(r.to[0]).not.toBe(box); // and nothing is fired at it
+      expect(w.state.blocked).toEqual([null, null]);
       if (r.hits[0]) hits++;
     }
+    expect(seen.size).toBe(3);
     expect(hits / 600).toBeGreaterThan(0.44); // 1 in 2
     expect(hits / 600).toBeLessThan(0.56);
   });
 
   it('has no order of playing the pieces that always wins', () => {
-    const random = seeded(3), box = () => Math.floor(random() * 3);
+    const random = seeded(3);
     const any = (c: number[]) => c[Math.floor(random() * c.length)]!;
     for (const order of [[SCOUT, DRAGON, HERO, GUARD], [SCOUT, HERO, DRAGON, GUARD], [DRAGON, SCOUT, HERO, GUARD]]) {
       let won = 0;
       for (let i = 0; i < 1500; i++) {
         const w = world(i + 1);
-        while (!w.state.over) w.play([{ id: order.find((id) => w.canPick(0, id))!, box: box() }, { id: any(w.choices(1)), box: box() }]);
+        while (!w.state.over) w.play([{ id: order.find((id) => w.canPick(0, id))!, box: any(w.boxes(0)) }, { id: any(w.choices(1)), box: any(w.boxes(1)) }]);
         if (w.state.over.winner === 0) won++;
       }
       expect(won / 1500).toBeLessThan(0.61); // it was about 0.69 when the Scout's shot was certain

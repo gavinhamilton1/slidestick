@@ -17,7 +17,7 @@ import { TeamCards } from './cards';
 import { CAST, ERAS, restText } from './cast';
 import { Charge } from './charge';
 import './clash.css';
-import { introCard, overText } from './intro';
+import { introCard, overText, type Hands } from './intro';
 import { Look } from './look';
 import { pictureUrl, Pictures } from './pictures';
 import { ClashScene, type Spot } from './scene';
@@ -29,16 +29,18 @@ const SIDES = [0, 1] as const;
 const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', normal: 'Medium', hard: 'Hard' };
 type Phase = 'menu' | 'pick' | 'clash' | 'letgo';
 type Pair<T> = [T, T];
+const HANDS = ['figures', 'fingers'] as const;
+type Hand = (typeof HANDS)[number];
 
 async function start(root: HTMLElement): Promise<void> {
   root.innerHTML = `
     <div class="clash" data-phase="menu">
-      <div class="field"><div class="surface" aria-label="Portal Clash board"></div><p class="says" aria-live="polite"></p></div>
+      <div class="field"><div class="surface" aria-label="Portal Clash board"></div><p class="says" aria-live="polite"></p><p class="says-far" aria-live="polite"></p></div>
       <div class="teams"></div>
       <section class="menu center small"></section>
     </div>`;
   const stage = root.querySelector<HTMLElement>('.clash')!, surface = root.querySelector<HTMLElement>('.surface')!;
-  const field = root.querySelector<HTMLElement>('.field')!, says = root.querySelector<HTMLElement>('.says')!, menu = root.querySelector<HTMLElement>('.menu')!;
+  const field = root.querySelector<HTMLElement>('.field')!, says = root.querySelector<HTMLElement>('.says')!, saysFar = root.querySelector<HTMLElement>('.says-far')!, menu = root.querySelector<HTMLElement>('.menu')!;
   menu.append(line('Getting the battlefield ready…'));
 
   const params = new URLSearchParams(location.search), debug = params.has('debug');
@@ -75,6 +77,8 @@ async function start(root: HTMLElement): Promise<void> {
   let level = choice<Level>('clash.level', ['easy', 'normal', 'hard'], 'easy');
   let length = choice('clash.length', ['one', 'three'] as const, 'three');
   let figures = choice<Side>('clash.figures', [0, 1], 0); // which set you have against the computer
+  // What each seat plays with on a touchscreen: printed pieces, or fingers and the cards.
+  const hands: Pair<Hand> = [choice<Hand>('clash.hands0', HANDS, 'figures'), choice<Hand>('clash.hands1', HANDS, 'figures')];
   look.swapped = choice<Side>('clash.swapped', [0, 1], 0) === 1;
   let wins: Pair<number> = [0, 0]; // battles in this match
   let rounds = 0; // in the whole match
@@ -84,7 +88,8 @@ async function start(root: HTMLElement): Promise<void> {
   let bot: Pick | null = null;
   let botWait = 0;
   let mouse: { side: Side; box: number } | null = null; // what the mouse is holding
-  let news = '', newsFor = 0;
+  let news: Pair<string> = ['', '']; // for each side
+  const newsFor: Pair<number> = [0, 0];
   let game = 0; // so an old round can't carry on into a new game
 
   const cards = SIDES.map((side) => new TeamCards(side, look, (id) => pickCard(side, id)));
@@ -100,6 +105,13 @@ async function start(root: HTMLElement): Promise<void> {
   const matchWon = () => wins.some((n) => n >= needed());
   const isBot = (side: Side) => side !== look.home && opponent === 'computer';
   const theirs = () => other(look.home);
+  /** Two people with the tablet between them, one at each end. */
+  const table = () => opponent === 'person' && touch;
+  const fingers = (side: Side) => touch && hands[look.seat(side)] === 'fingers';
+  function playing(): Hands {
+    if (!touch) return 'mouse';
+    return opponent === 'computer' || hands[0] === hands[1] ? hands[0] : 'both';
+  }
 
   function go(next: Phase): void {
     phase = next;
@@ -113,7 +125,7 @@ async function start(root: HTMLElement): Promise<void> {
     locked = [null, null];
     mouse = null;
     printed = [null, null];
-    news = '';
+    news = ['', ''];
     for (const side of SIDES) {
       const can = world.choices(side);
       // With only one piece to play there is nothing to choose.
@@ -132,7 +144,6 @@ async function start(root: HTMLElement): Promise<void> {
     scene.reset();
     newRound();
     sound.unlock();
-    stage.toggleAttribute('data-people', opponent === 'person' && touch);
     go('pick');
     resize();
   }
@@ -143,6 +154,7 @@ async function start(root: HTMLElement): Promise<void> {
     if (look.swapped) await pictures.other();
     for (const side of SIDES) cards[side]!.dress();
     scene.dress();
+    resize();
   }
 
   function showScore(): void {
@@ -176,6 +188,16 @@ async function start(root: HTMLElement): Promise<void> {
       const { title, text } = overText(over, look, done, needed()), h = document.createElement('h1');
       h.textContent = title;
       menu.append(h, line(text));
+      if (table()) {
+        // The same again for the player at the other end.
+        const far = document.createElement('div');
+        far.className = 'far';
+        far.setAttribute('aria-hidden', 'true');
+        far.innerHTML = '<strong></strong><span></span>';
+        far.querySelector('strong')!.textContent = title;
+        far.querySelector('span')!.textContent = text;
+        menu.prepend(far);
+      }
       if (needed() > 1) {
         const score = document.createElement('div');
         score.className = 'score';
@@ -190,7 +212,7 @@ async function start(root: HTMLElement): Promise<void> {
         menu.append(score);
         if (done) menu.append(line(`That took ${rounds} rounds.`));
       }
-    } else menu.append(...introCard(look, touch));
+    } else menu.append(...introCard(look, playing()));
     if (over && !done) {
       // Only the next battle matters in the middle of a match.
       menu.append(button('Next battle', newGame, true), button('Leave the match', quit));
@@ -202,14 +224,22 @@ async function start(root: HTMLElement): Promise<void> {
     box.className = 'choices';
     const levels = options('Computer', ['easy', 'normal', 'hard'] as const, (v) => LEVEL_NAMES[v], () => level, (v) => { level = v; save('clash.level', v); });
     const mine = options<Side>('You play', SIDES, (v) => ERAS[v], () => figures, (v) => { figures = v; save('clash.figures', v); void redress(); });
-    const only = () => { levels.disabled = mine.disabled = opponent !== 'computer'; };
-    only();
+    const held = touch ? SIDES.map((seat) => options<Hand>('Play with', HANDS, (v) => (v === 'figures' ? 'Figures' : 'Fingers'), () => hands[seat]!,
+      (v) => { hands[seat] = v; save(`clash.hands${seat}`, v); void redress(); })) : [];
+    const only = () => {
+      levels.disabled = mine.disabled = opponent !== 'computer';
+      held.forEach((set, seat) => {
+        set.hidden = seat === 1 && opponent === 'computer';
+        set.querySelector('legend')!.textContent = opponent === 'computer' ? 'Play with' : `${look.name(look.sideAt(seat as Side))} plays with`;
+      });
+    };
     const redress = async () => {
       await applyLook();
+      only();
       if (phase !== 'menu' || over) return;
       // The pictures on the card change too, but the buttons stay, so the keyboard keeps its place.
       for (const el of menu.querySelectorAll('.how, .cast, .rest-note')) el.remove();
-      logo.after(...introCard(look, touch));
+      logo.after(...introCard(look, playing()));
     };
     /** Two portraits to a button, as they would look. */
     function colours(): HTMLFieldSetElement {
@@ -222,11 +252,12 @@ async function start(root: HTMLElement): Promise<void> {
       });
       return set;
     }
+    only();
     const settings = document.createElement('div');
     settings.className = 'row';
     settings.append(...settingsButtons(applySettings));
     box.append(options('Opponent', ['person', 'computer'] as const, (v) => (v === 'person' ? 'Person' : 'Computer'), () => opponent,
-      (v) => { opponent = v; save('clash.opponent', v); only(); void redress(); }), levels, mine, colours(),
+      (v) => { opponent = v; save('clash.opponent', v); only(); void redress(); }), levels, mine, ...held, colours(),
       options('Length', ['one', 'three'] as const, (v) => (v === 'one' ? '1 battle' : 'Best of 3'), () => length, (v) => { length = v; save('clash.length', v); }), settings);
     menu.append(box, button(over ? 'Play again' : 'Start', newGame, true));
     if (over) menu.append(button('How to play', quit));
@@ -252,20 +283,26 @@ async function start(root: HTMLElement): Promise<void> {
       default: return '';
     }
   }
-  function tell(text: string): void { news = text; newsFor = 2.5; }
+  const blockedBox = 'That box is blocked!';
+  /** Tells a player something, or everyone if they share one end. */
+  function tell(side: Side, text: string): void {
+    for (const s of table() ? [side] : SIDES) { news[s] = text; newsFor[s] = 2.5; }
+  }
 
   function pickCard(side: Side, id: number): void {
     if (phase !== 'pick' || isBot(side) || locked[side]) return;
-    if (!world.canPick(side, id)) { tell(whyNot(id)); return; }
+    if (!world.canPick(side, id)) { tell(side, whyNot(id)); return; }
     chosen[side] = id;
-    news = '';
+    if (table()) news[side] = '';
+    else news = ['', ''];
   }
 
   if (!touches) {
     surface.addEventListener('pointerdown', (e) => {
       const r = surface.getBoundingClientRect(), at = scene.boxAt(e.clientX - r.left, e.clientY - r.top);
       if (!at || phase !== 'pick' || isBot(at.side) || locked[at.side]) return;
-      if (chosen[at.side] === null) { tell(`${look.name(at.side)}, choose one of your cards first.`); return; }
+      if (world.state.blocked[at.side] === at.box) { tell(at.side, blockedBox); return; }
+      if (chosen[at.side] === null) { tell(at.side, `${look.name(at.side)}, choose one of your cards first.`); return; }
       mouse = at;
       surface.setPointerCapture(e.pointerId);
     });
@@ -279,36 +316,40 @@ async function start(root: HTMLElement): Promise<void> {
     const pieces: Pair<Spot | null> = [null, null];
     let any = false;
     if (mouse && chosen[mouse.side] !== null) picks[mouse.side] = { id: chosen[mouse.side]!, box: mouse.box };
-    for (const h of touches?.holds(now) ?? []) {
+    const bare = (x: number, y: number) => {
+      const at = scene.boxAt(x, y);
+      return at !== null && fingers(at.side);
+    };
+    for (const h of touches?.holds(now, bare) ?? []) {
       const at = scene.boxAt(h.x, h.y);
       if (!at || isBot(at.side)) continue;
       any = true;
       if (h.id !== null) pieces[at.side] = { x: h.x, y: h.y };
       if (picks[at.side] || phase !== 'pick') continue;
+      if (world.state.blocked[at.side] === at.box) { tell(at.side, blockedBox); continue; }
       if (h.id !== null && sideOf(h.id) !== at.side) {
         const side = sideOf(h.id), { name } = CAST[h.id]!;
-        tell(isBot(side) ? `The computer has the ${name}. You’re playing the ${ERAS[at.side]} pieces.` : `The ${name} goes in one of ${look.name(side)}’s boxes.`);
+        // Either of them could be holding it, so both are told.
+        for (const reader of SIDES) tell(reader, isBot(side) ? `The computer has the ${name}. You’re playing the ${ERAS[at.side]} pieces.` : `The ${name} goes in one of ${look.name(side)}’s boxes.`);
         continue;
       }
       const id = h.id ?? chosen[at.side];
-      if (id === null) { tell(`${look.name(at.side)}, tap a card first, or hold a printed piece in a box.`); continue; }
-      if (!world.canPick(at.side, id)) { tell(whyNot(id)); continue; }
+      if (id === null) { tell(at.side, fingers(at.side) ? 'Tap a card first!' : `${look.name(at.side)}, tap a card first, or hold a printed piece in a box.`); continue; }
+      if (!world.canPick(at.side, id)) { tell(at.side, whyNot(id)); continue; }
       chosen[at.side] = id;
       picks[at.side] = { id, box: at.box };
     }
     return { picks, any, pieces };
   }
 
-  function message(): string {
-    if (news) return news;
+  /** What a side needs to do next. If they share one end, both sides get the same. */
+  function message(reader: Side): string {
+    if (news[reader]) return news[reader];
     const busy = SIDES.map((side) => charge.who[side] !== null || locked[side] !== null);
     if (touch) {
-      if (opponent === 'person') {
-        if (busy[0] !== busy[1]) return `Waiting for ${look.name(busy[0] ? 1 : 0)}!`;
-        return busy[0] ? '' : 'Both hold a piece in a box!';
-      }
-      const me = look.home;
-      return busy[me] ? '' : 'Hold a piece in a box!';
+      if (busy[reader]) return '';
+      if (!fingers(reader)) return 'Hold a piece in a box!';
+      return chosen[reader] === null ? 'Tap a card!' : 'Hold a finger in a box!';
     }
     const side: Side = locked[look.home] ? theirs() : look.home;
     if (busy[side]) return '';
@@ -351,12 +392,12 @@ async function start(root: HTMLElement): Promise<void> {
       go(touch ? 'letgo' : 'pick');
     });
   }
-  let sized = '';
+  const sized = new Map<HTMLElement, string>();
   /** Instructions are as big as they can be in the space between the boxes. */
-  const say = (text: string) => {
+  const write = (says: HTMLElement, text: string) => {
     const { w, h, size } = scene.room, now = `${text} ${w} ${h}`;
-    if (now === sized) return;
-    sized = now;
+    if (now === sized.get(says)) return;
+    sized.set(says, now);
     if (text) {
       says.style.width = `${w}px`;
       says.style.fontSize = `${Math.max(CONFIG.clash.saysMinPx, Math.min(size * CONFIG.clash.saysSize, Math.sqrt((w * h) / text.length) * 0.95))}px`;
@@ -367,6 +408,10 @@ async function start(root: HTMLElement): Promise<void> {
     void says.offsetWidth; // so that the animation starts again
     says.classList.toggle('pop', !scene.still);
   };
+  const say = (text: (reader: Side) => string) => {
+    write(says, text(look.home));
+    write(saysFar, table() ? text(theirs()) : '');
+  };
 
   /** A pick that the other person at the same mouse shouldn't see, or the computer's. */
   const secret = (side: Side) => isBot(side) || (!touch && opponent === 'person' && locked[side] !== null && locked[other(side)] === null);
@@ -375,7 +420,9 @@ async function start(root: HTMLElement): Promise<void> {
 
   function resize(): void {
     const { clientWidth: w, clientHeight: h } = stage;
-    stage.toggleAttribute('data-ends', h > w * 1.2);
+    scene.table = table();
+    stage.toggleAttribute('data-people', table());
+    stage.toggleAttribute('data-ends', table() || h > w * 1.2);
     app.resize();
     if (surface.clientWidth > 0 && surface.clientHeight > 0) {
       scene.resize(surface.clientWidth, surface.clientHeight);
@@ -397,15 +444,16 @@ async function start(root: HTMLElement): Promise<void> {
     resize();
   }
   function frame(dt: number, now: number): void {
-    if (newsFor > 0 && (newsFor -= dt) <= 0) news = '';
+    for (const side of SIDES) if (newsFor[side] > 0 && (newsFor[side] -= dt) <= 0) news[side] = '';
     if (phase === 'letgo') {
       // Whatever is still down from the last round doesn't count until it's let go.
-      say('Now let go!');
+      say((reader) => (fingers(reader) ? 'Lift your finger!' : 'Remove your pieces!'));
       if (!held(now).any) go('pick');
     } else if (phase === 'pick') {
       picking(dt, now);
-      say(message());
+      say(message);
     }
+    for (const side of SIDES) cards[side]!.ask(phase === 'pick' && fingers(side) && !isBot(side) && chosen[side] === null, scene.still);
     for (const side of SIDES) cards[side]!.update(known, secret(side) ? null : phase === 'clash' ? null : chosen[side], isBot(side));
     // The computer has made up its mind before you start.
     const who: Pair<Pick | null> = [charge.who[0], charge.who[1]];
