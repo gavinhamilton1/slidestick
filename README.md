@@ -2,7 +2,7 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I designed the Slidestick: a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics at all, and the screen sees its pads as fingertips.
 
-This repo has the 3D model, the code that tracks the piece and five games: **Rocket Blaster** for one player, **Puck Duel** for two, and three board games for two, **Ember**, **Bedrock** and **Showdown**. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D model, the code that tracks the piece and six games: **Rocket Blaster** for one player, **Puck Duel** for two, three board games for two, **Ember**, **Bedrock** and **Showdown**, and **Portal Clash**, which is a new version of Showdown. Ember has its own set of printed pieces. They also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -93,6 +93,17 @@ Each game is about 25 rounds. In computer-against-computer games just over half 
 
 The printed pieces from Ember work here too, and only two are ever on the screen because each base uses four touches. A printed piece only shows up while a hand is on it, which is what holding means here, and the game knows which piece it is from its base. With fingers, tap the piece on your cards and hold a finger in a box. With a mouse, click a card and then a box, and against another person your choice stays hidden until both of you have picked. The boxes go down each side of the screen, or along the top and bottom with the players facing each other when that makes them bigger, so on a folding phone they should come out at the full 38 mm. I haven't tried this with real pieces yet.
 
+### Portal Clash
+
+The new version of Showdown, for two or for one against the computer. Medieval champions and robots are fighting over one Time Crystal, and it uses the same four pieces on each side.
+
+- Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions fire at each other. Each one aims at one of the three boxes on the other side, picked by luck.
+- A hit takes your attack off their defence and puts energy in your vault. Every piece rests for a round after it plays.
+- Five hits fill your vault, and then you attack the other side's Guard or Blocker. Beat it to take the Time Crystal. While it defends it can fill its own vault, and then it attacks you instead.
+- A game is the best of three battles, or a single battle if you're short of time.
+
+It has a page of its own at [slidestick.fun/play/clash](https://slidestick.fun/play/clash/), because it uses [PixiJS](https://pixijs.com) for the animation. I haven't tried it with real pieces yet.
+
 ### No Slidestick? Use your fingers
 
 On a tablet, choose **Fingers** on the title screen and hold your hand on the glass as if you were gripping a Slidestick:
@@ -105,7 +116,7 @@ If you run out of twist, lift one steering finger at a time and put it back down
 
 ### Run it without a server
 
-The games are a single static page and don't need a backend; only the **Link screens** test does. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
+The games are a single static page and don't need a backend; only the **Link screens** test does. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. Portal Clash is the exception: it is in `dist/play/clash/` and only runs from a web address. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
 
 ## Before it touches your screen
 
@@ -232,6 +243,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `relay/` | The relay that passes messages between linked screens |
 | `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
 | `src/showdown/` | Showdown's rules, drawing and computer opponent |
+| `src/clash/` | Portal Clash's rules, drawing and computer opponent |
 | `docs/` | [A brief on Showdown](docs/showdown-brief.md), its rules and its pieces, for anyone (or any AI agent) working on it |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `figures/` | The board game pieces to print |

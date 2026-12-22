@@ -2,7 +2,7 @@
 
 This is everything you need to work on Showdown: Portal Clash without having seen how it was made: the story, the rules, the pieces, the look, the artwork, and where the code is.
 
-> **The whole game in this brief is built, at `/play/clash/`, but it isn't linked from the menu yet.** The menu still opens the older Showdown. [What is built today](#what-is-built-today) says how the two differ.
+> **The whole game in this brief is built, at `/play/clash/`, and the menu has it as Portal Clash, beside the older Showdown.** [What is built today](#what-is-built-today) says how the two differ.
 
 ## The short version
 
@@ -16,7 +16,7 @@ Crystals are scattered across the multiverse, and their energy has torn open por
 
 ## What is built today
 
-Portal Clash has its own page at `/play/clash/`, with all eight champions, the full rules, the computer player, the cards, the intro and the ending. It uses [PixiJS](https://pixijs.com) (MIT), and it is a page of its own because the other games have to stay as one file. The older Showdown at `/play/#showdown` stays as it is until Gavin swaps them over, and this is how it differs:
+Portal Clash has its own page at `/play/clash/`, with all eight champions, the full rules, the computer player, the cards, the intro and the ending. It uses [PixiJS](https://pixijs.com) (MIT), and it is a page of its own because the other games have to stay as one file. The older Showdown at `/play/#showdown` stays as it is until Gavin takes it out, and this is how it differs:
 
 | | In the older Showdown | In Portal Clash |
 |---|---|---|
@@ -319,5 +319,5 @@ To run it, use `npm run dev` and open `/play/#showdown`. Before the `#` you can 
 **Still open:**
 
 - Whether a best of 3 comes to about 15 minutes with real players.
-- When Portal Clash takes the older Showdown's place in the menu.
+- When the older Showdown comes out of the menu.
 - Whether two printed pieces read reliably when both are held for the whole charge.

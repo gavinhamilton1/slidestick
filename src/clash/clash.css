@@ -44,6 +44,7 @@
 .clash .card[data-state='resting'] .rest { display: block; }
 .clash .card[data-state='out'] { opacity: 0.45; filter: grayscale(1); }
 .clash .card:focus-visible { outline-offset: 1px; }
+.clash .menu .back { justify-self: center; padding: 4px 16px; color: #cfd8ff; }
 /* A crystal for each battle won */
 .clash .won { display: flex; gap: 5px; align-self: center; }
 .clash .won[hidden] { display: none; }

@@ -105,6 +105,14 @@ test('against the computer, all the way to the end and into another game', async
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick');
 });
 
+test('the games menu opens it, and it goes back there', async ({ page }) => {
+  await page.goto('/play/?sim=1');
+  await page.getByRole('link', { name: 'Play Portal Clash' }).click();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await page.getByRole('link', { name: 'All games' }).click();
+  await expect(page.getByRole('button', { name: 'Play Rocket Blaster' })).toBeVisible();
+});
+
 test('works under the security rules that the website is served with', async ({ page }) => {
   const reply = await page.goto('http://localhost:5198/play/clash/?sim=1&debug=1');
   expect(reply!.headers()['content-security-policy']).toContain("script-src 'self' 'unsafe-inline'");

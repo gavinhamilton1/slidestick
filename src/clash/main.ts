@@ -190,6 +190,11 @@ async function start(root: HTMLElement): Promise<void> {
       options('Length', ['one', 'three'] as const, (v) => (v === 'one' ? '1 battle' : 'Best of 3'), () => length, (v) => { length = v; save('clash.length', v); }), settings);
     menu.append(box, button(over ? 'Play again' : 'Start', newGame, true));
     if (over) menu.append(button('How to play', quit));
+    const back = document.createElement('a');
+    back.href = '../';
+    back.textContent = 'All games';
+    back.className = 'back';
+    menu.append(back);
     menu.scrollTop = 0;
     go('menu');
   }

@@ -144,6 +144,11 @@ dd { margin: 0; }
 }
 .games h2 { font-size: 22px; }
 .games p { flex: 1; }
+/* Portal Clash is a page of its own, so its button is a link. */
+.games a.button {
+  display: grid; place-items: center; min-height: 56px; box-sizing: border-box; font-size: 18px;
+  background: #2f6fed; border-color: #2f6fed; color: #fff; text-decoration: none;
+}
 
 /* Between the two players, whose pieces are at the ends. */
 .menu.center {

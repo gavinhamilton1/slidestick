@@ -37,6 +37,11 @@ export function mountTitle(root: HTMLElement): () => void {
           <p>A 4 v 4 battle for two. Hold out your pieces, watch the lines and race to the other side’s crystal.</p>
           <button class="primary" data-go="showdown" aria-label="Play Showdown">Play</button>
         </section>
+        ${location.protocol === 'file:' ? '' /* it is a page of its own, which needs a web address */ : `<section>
+          <h2>Portal Clash</h2>
+          <p>The new Showdown. Charge your champions, fill your vault and take the Time Crystal home.</p>
+          <a class="button primary" href="./clash/" aria-label="Play Portal Clash">Play</a>
+        </section>`}
       </div>
       <nav class="controls" hidden>
         <button data-controls="slidestick">Slidestick</button>
