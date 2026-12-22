@@ -220,6 +220,34 @@ const showdown = {
 };
 
 /** Linking screens together. Units are mm and seconds. */
+// ---- portal clash ----
+const clash = {
+  // The numbers on the cards and the boxes are Showdown's.
+  vault: 5, // hits to fill it, which starts the Guard fight. The pictures have 5 parts
+  battles: 2, // won to win a best of 3
+  drained: 3, // what is left in the other vault when a side starts attacking the Guard, if it had more
+  chargeS: 0.8, // holding a piece still for this long charges it
+  leakS: 0.5, // a full charge drains away in this long once it's let go
+  graceS: 0.12, // a piece can flicker out for this long without losing any charge
+  botWaitS: [0.1, 0.5] as const, // how long the computer takes to start charging after you
+  bot: {
+    easy: { wander: 1 }, normal: { wander: 0.4 }, hard: { wander: 0 }, // how often it picks at random
+    value: { defence: 1, attack: 1.5, energy: 4, sure: 5, fight: 15, guard: 4 },
+  },
+  // The show, in seconds from both being charged.
+  windUpS: 0.4,
+  fireS: 0.75, // from firing to landing
+  beamS: 0.22, // how long a laser takes to cross
+  freezeS: 0.09, // everything stops for a moment on a hit
+  energyS: 0.9, // from the hit to the vault
+  restS: 0.9, // to look at the result
+  newsS: 1.5, // big news, like the start of the Guard fight
+  winS: 2.6, // going home through the portal
+  maxParticles: 700,
+  maxPixelRatio: 2,
+  slowFrameMs: 24, // slower than this for a while, and the picture gets simpler
+};
+
 const link = {
   code: { letters: 'BCDFGHJKLMNPQRSTVWXZ', length: 5 }, // no vowels, so it never spells anything
   maxScreens: 4,
@@ -288,6 +316,7 @@ export const CONFIG = {
   ember,
   bedrock,
   showdown,
+  clash,
   link,
   piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
   scale: {

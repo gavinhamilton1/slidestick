@@ -1,0 +1,323 @@
+# Showdown: Portal Clash, a brief for other agents
+
+This is everything you need to work on Showdown: Portal Clash without having seen how it was made: the story, the rules, the pieces, the look, the artwork, and where the code is.
+
+> **The whole game in this brief is built, at `/play/clash/`, but it isn't linked from the menu yet.** The menu still opens the older Showdown. [What is built today](#what-is-built-today) says how the two differ.
+
+## The short version
+
+Showdown: Portal Clash is a fast 4 v 4 battle for two players sharing one tablet, or for one against the computer. It is made for the 3D printed pieces of the Slidestick project, which a touchscreen can feel without any electronics.
+
+Crystals are scattered across the multiverse, and their energy has torn open portals between eras. Medieval champions and Robot champions have been pulled onto the same battlefield, and both want **the Time Crystal**. Every round, both players hold one piece in one of their three boxes to charge its weapon. When both reach 100%, the two champions fire across the rift. A hit wears the other piece down and puts energy in your team's Crystal Vault. Fill the vault with 5 hits, beat the other side's Guard, and take the Time Crystal to open your way home.
+
+- **Who it is for:** children of 6 to 12, playing with a friend, a parent or the computer.
+- **How it should feel:** quick, tense, friendly and physical. Holding a piece still is something the touchscreen needs, and charging a weapon makes it part of the fun.
+- **Where it is:** <https://slidestick.fun/play/#showdown>. The name in the code and the address stays `showdown`.
+
+## What is built today
+
+Portal Clash has its own page at `/play/clash/`, with all eight champions, the full rules, the computer player, the cards, the intro and the ending. It uses [PixiJS](https://pixijs.com) (MIT), and it is a page of its own because the other games have to stay as one file. The older Showdown at `/play/#showdown` stays as it is until Gavin swaps them over, and this is how it differs:
+
+| | In the older Showdown | In Portal Clash |
+|---|---|---|
+| Name and story | Showdown, with a crystal on each side | Showdown: Portal Clash, with one Time Crystal that both sides want |
+| Figures on screen | Medieval names for both sides | Teal is Medieval and Orange is Robots |
+| Repeat plays | Only the Scout has to rest | Every piece rests for a round after it plays |
+| Holding a piece | A silent wait of 0.8 seconds | A ring that fills from 0% to 100% in the same 0.8 seconds |
+| Progress | Each piece takes its own 5 steps to the crystal | The team's hits fill a vault with 5 parts |
+| Lines | All six boxes send one | Only the two champions fire |
+| Stats | On the cards along the bottom | At the box as well, with a small card for the whole team |
+| Artwork | Flat symbols | The pictures from [assets/showdown/](../assets/showdown/), brought to life |
+
+## Words to use
+
+| Word | Meaning |
+|---|---|
+| Teal, Orange | The two sides. Teal is player one and Medieval. Orange is player two or the computer, and Robots |
+| Champion, piece | A Dragon or Drone, Hero or Runner, Scout or Rover, Guard or Blocker |
+| Box | One of the three places on each side where a piece is held |
+| Charge ring | The ring that fills over 0.8 seconds while a piece is held still |
+| Line, attack | The fire, arrow or laser fired from the champion's box |
+| Hit | An attack that lands on the box holding the other side's piece |
+| Attack, defence | The damage a piece does, and the life it has left |
+| Crystal Vault | The 5 part energy container that each team fills with hits |
+| Time Crystal | The one prize that both sides are after |
+| Resting | Sitting out the round after playing |
+| Locked On | The Scout's or Rover's bonus: the next attack is certain to hit |
+| Guard fight | The last battle, once a team's vault is full |
+
+Say "out" or "knocked out", or "out of power" for robots, and never "killed" or "dead". Don't call defence "health" or "HP".
+
+## The champions
+
+| Job in the code | Medieval (Teal) | Robot (Orange) | Attack | Defence | What it is for |
+|---|---|---|---|---|---|
+| `dragon` | Dragon | Drone | 4 | 8 | Hits the hardest |
+| `hero` | Hero | Runner | 3 | 9 | Good at both |
+| `scout` | Scout | Rover | 2 | 5 | Its side's next attack is certain to hit |
+| `guard` | Guard | Blocker | 1 | 10 | Protects the Time Crystal |
+
+Hits needed to knock out a piece with full defence:
+
+| Attacker | Dragon | Hero | Scout | Guard |
+|---|---|---|---|---|
+| **Dragon** | 2 | 3 | 2 | 3 |
+| **Hero** | 3 | 3 | 2 | 4 |
+| **Scout** | 4 | 5 | 3 | 5 |
+| **Guard** | 8 | 9 | 5 | 10 |
+
+The table uses the medieval names, and each robot has the same numbers as the piece it stands in for.
+
+## The rules
+
+### A round
+
+1. **Pick and charge.** Each player holds one piece they are allowed to play in one of their three boxes. The charge ring fills over 0.8 seconds while it stays there.
+2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random. An empty box never fires.
+3. **Hit.** If the attack lands on the box their piece is in, your attack comes off its defence. Both sides fire at the same moment, so both can hit, both can miss, and a piece that is knocked out still does its damage.
+4. **Fill the vault.** Every hit adds 1 energy to that team's vault, up to 5. It belongs to the team, so it is kept when a piece is knocked out.
+5. **Rest.** The piece that just played sits out the next round, unless it is the only one that side could play.
+
+### Who can play
+
+- Any piece that is still in, apart from the one that is resting.
+- **The Guard or Blocker stays with the vault** until its three teammates are out, or until the other side fills its vault and starts the Guard fight.
+
+### Locked On
+
+After a side plays its Scout or Rover, whether or not it hit, its attack in the next round is certain to hit. Show the target lock on that side so both players can see it coming.
+
+### Winning
+
+- Fill your vault and knock out the other side's Guard in the Guard fight, or
+- knock out all four of the other side's pieces.
+- If both sides lose their last piece in the same round, it is a draw.
+
+### The Guard fight
+
+Gavin agreed these, and they are what the game does.
+
+- The side with the full vault attacks with any piece that isn't resting, as in a normal round.
+- The other side's Guard or Blocker defends every round, without resting, until the fight is over.
+- If an attacker is knocked out, the vault stays full and the fight carries on with another piece.
+- If both vaults fill in the same round, it is picked at random who attacks.
+- If the Guard and the last attacker go out together, the attacking side wins.
+- The defending side can come back. Its Guard's hits still put energy in its own vault, and if that fills, the sides swap and it attacks instead.
+- When a side starts attacking, the other vault drops to 3 if it had more, so that one lucky hit doesn't swap them straight back.
+
+In 3,000 simulated battles with both sides picking at random, the first to fill its vault won 73% of the time, and the sides swapped at least once in 57% of battles. Before this rule the first to fill always won. The 3 is `drained` in `src/config.ts`.
+
+### How long a game lasts
+
+A **battle** ends when somebody takes the Time Crystal or a whole team is out, and everyone is back for the next one. A **match** is the best of 3 battles, or a single battle for a quick game. A drawn battle counts for nobody.
+
+With both sides picking at random, a typical battle is about **17 rounds** and a typical best of 3 is about **44**. A round takes about 4 seconds to charge and watch, plus however long the players take to choose. At 15 seconds a round that is about 4 minutes for a battle and 11 for a match, but the 15 seconds is a guess until children have played it. The number of battles is `battles` in `src/config.ts`.
+
+Which box you choose still makes no difference to the odds.
+
+## The world
+
+**One battlefield, split down the middle by a crackling rift.**
+
+| | Teal side, Medieval | Orange side, Robots |
+|---|---|---|
+| The place | A castle courtyard with battlements and torches | A workshop floor with metal panels, pipes and warning lights |
+| The boxes | Glowing stone | Metal docking bays |
+| Attacks | Cyan dragon fire and spirit arrows | Orange laser beams and pulse bolts |
+| Knocked out | Out of the battle | Out of power |
+
+- Attacks always come from the champion in the box.
+- Dragon fire suits the Dragon and spirit arrows suit the other three. The laser suits the Drone and Blocker, and the pulse bolt suits the Runner and Rover. That split is a suggestion.
+- Winning opens the portal home, so the portal is the picture to finish on.
+
+## The artwork
+
+![The concept sheet the artwork comes from](images/showdown-concept.webp)
+
+Everything on the sheet is now its own SVG in [assets/showdown/](../assets/showdown/), and [overview.png](../assets/showdown/overview.png) shows them all.
+
+| Folder | What is in it |
+|---|---|
+| `logo/` | The title with the portal behind it |
+| `champions/` | All eight, each on its base |
+| `portraits/` | Head and shoulders of all eight |
+| `prize/` | The Time Crystal and both vaults |
+| `effects/` | Dragon fire, spirit arrow, laser beam, pulse bolt, HIT! and the portal. The attacks point right, so turn them to face the target |
+| `board/` | `board.svg` with the boxes on it, and `board-empty.svg` for when the game places its own |
+| `boxes/` | `box-` is round and seen at an angle, `slab-` is square and seen from above to match the board. Numbers 1 to 3 in both colours |
+| `gauges/` | Charge rings, resting, target locks, and vault energy from 0 to 5 |
+| `cards/` | A stat card for each champion, a blank one for each side, and a card for each whole team |
+
+**Using them**
+
+- The backgrounds are see-through, and so are the glows. The glows are made for dark backgrounds.
+- **Charge ring:** put the SVG in the page and set `stroke-dasharray` on the `.charge` circles to `65 100` for 65%. Swap to `charge-ring-ready.svg` at 100%.
+- **Stat cards:** the bars are `attack-1` to `attack-4`, `defence-1` to `defence-10` and `energy-1` to `energy-5`. Those ids repeat from card to card, so only put one card straight into a page, or rename them.
+- The numbers on the cards are drawn in, and match `src/config.ts` today. Change both together, or use the blank cards.
+- **Load only what you need.** Together they are about 12 MB before compression, and the board alone is nearly 1 MB. Turn the big ones into bitmaps once at the size you need, and don't redraw the SVG every frame.
+
+**What was put right from the sheet:** four of the six box numbers were wrong, the card marked Dragon had a picture of the Hero, and the small lettering was garbled.
+
+**Where the art and the printed figures differ.** The figure in your hand should match the one on the screen, so these are worth another look before anyone prints a set for this game. The game uses the artwork:
+
+| Piece | In the artwork | In the print |
+|---|---|---|
+| Dragon | Wings spread, breathing fire | Wings folded |
+| Guard | A five-sided shield and a torch | An eight-sided shield and no torch |
+| Drone | On a metal pole | On a column of air |
+| Runner | Carrying two guns | Empty hands |
+
+The Runner's guns also deserve a thought with 6 year olds playing. Glowing hands or a wrist blaster would do the same job.
+
+**Shape of the board.** The artwork is 1200 x 626, as on the sheet, and the plan was 1200 x 720. It is also only for players on the left and right. The game turns the board on tall screens so that the boxes stay big enough, so that needs its own version.
+
+### Colours
+
+| Colour | Hex | Used for |
+|---|---|---|
+| Teal | `#35b6c9` | The Medieval side |
+| Orange | `#f08a24` | The Robot side |
+| Lime | `#d2f632` | Titles and buttons |
+| Pink | `#f5306f` | Hits and speed streaks |
+| Gold | `#ffd166` | Numbers, the crystal and the ready glow |
+| Navy | `#10123e` | Outlines |
+| Near black | `#0b0f1b` | Behind the board |
+
+## The printed pieces
+
+![The eight figures, rendered from the print files](images/all-figures.png)
+
+Each piece is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The figure is only for show. The base is what the screen recognises.
+
+| Part | Printed in | Notes |
+|---|---|---|
+| Figure | Conductive PLA, which is black or dark grey | Any figure fits any base |
+| Base | Conductive PLA, solid | Up to 37 mm across. Has its number and the name of its figure underneath |
+| Pillar | Conductive PLA, solid | Slides up and down, and is the pad in the middle |
+| Ring | Ordinary PLA, teal or orange | 33 mm across, and the only part that shows whose piece it is |
+
+| Piece | What the figure looks like | Height on its base |
+|---|---|---|
+| Dragon | Sitting up, long neck, two tall horns, folded wings with three points | 70 mm |
+| Hero | Crested helmet, cape, both hands on a sword pointing down | 60 mm |
+| Scout | Pointed hood with the face in shadow, holding a staff with a crystal on top | 50 mm |
+| Guard | Short and round, brimmed helmet, eight-sided shield | 44 mm |
+| Drone | Four round rotors and a camera in its nose, held up on a column of air | 61 mm |
+| Runner | In mid stride over a rock, two aerials, a pack with a core showing at the back | 63 mm |
+| Rover | Six wheels, a wide head with two lenses, a dish at the back | 55 mm |
+| Blocker | Squat, on tracks, behind a ram plate, with one eye and one aerial | 46 mm |
+
+The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The files to print are in [figures/medieval/](../figures/medieval/) and [figures/robots/](../figures/robots/), and the pillar and ring in [figures/](../figures/) are the same for both sets.
+
+**For this game, print Medieval bases 1 to 4 with teal rings and Robot bases 5 to 8 with orange rings.** The other bases are there for anyone who wants both sides from the same set. They still work, because the screen only sees the pads, but the pictures won't match.
+
+### Which base is which
+
+| Base | Piece id in code | Side | Medieval name underneath | Robot name underneath |
+|---|---|---|---|---|
+| 1 | 0 | Teal | Dragon | Drone |
+| 2 | 1 | Teal | Guard | Blocker |
+| 3 | 2 | Teal | Hero | Runner |
+| 4 | 3 | Teal | Scout | Rover |
+| 5 | 4 | Orange | Scout | Rover |
+| 6 | 5 | Orange | Guard | Blocker |
+| 7 | 6 | Orange | Dragon | Drone |
+| 8 | 7 | Orange | Hero | Runner |
+
+The two sides are in a different order, so look pieces up in `ROSTER` and don't work it out from the number. These pictures show each figure above its bases: [medieval](images/bases-medieval.png) and [robots](images/bases-robots.png).
+
+### How the screen sees them
+
+- Each base has four pads, 8 mm across: three round the outside in a different triangle for each base, and the pillar in the middle. The screen sees four fingertips and the triangle says which piece it is.
+- **A piece only shows up while a hand is on it.** Let go and it disappears, even if it is still standing there. This is why the game is built around holding.
+- **Never need more than two pieces on the screen.** Two use eight touches, a standard iPad is reported to see about 11 and most tablets about 10.
+- **Boxes should be 38 mm**, so that a base fits with a little to spare.
+- Sizes in mm are a guess until the screen has been calibrated in the Touch Lab.
+
+**Nobody has tried these figures and bases with Showdown on a real screen yet.** The tests imitate their touches.
+
+## The screen
+
+- **Two layouts.** The boxes go down the left and right, or along the bottom (Teal) and top (Orange) with the players facing each other. The game uses whichever makes the boxes bigger.
+- **At the box:** the charge ring goes round the piece, with its attack and defence beside it. A hand and a figure cover most of the box, so keep both outside the 38 mm.
+- **For each team:** the vault with its 5 parts, and a small card with all four pieces.
+- **On pieces that can't play:** the resting badge.
+
+| Playing with | How you pick |
+|---|---|
+| Printed pieces | Hold the piece in a box. The game knows which one it is |
+| Fingers | Tap a card, then hold a finger in a box |
+| Mouse | Click a card, then a box. Against another person the first choice stays hidden until both have picked |
+
+Against the computer, Orange has already chosen when the round starts, and shows a question mark until both fire.
+
+## The code
+
+**Portal Clash** is TypeScript with PixiJS for the drawing, and everything is in [src/clash](../src/clash). Its numbers are under `clash` in [src/config.ts](../src/config.ts), apart from the attack, defence and number of boxes, which it shares with `showdown`.
+
+| File | What it does |
+|---|---|
+| [world.ts](../src/clash/world.ts) | The rules. Knows nothing about the screen |
+| [charge.ts](../src/clash/charge.ts) | The two charge rings |
+| [bot.ts](../src/clash/bot.ts) | The computer player |
+| [cast.ts](../src/clash/cast.ts) | The name, picture, size and weapon of each champion |
+| [puppet.ts](../src/clash/puppet.ts) | How each champion moves, by bending its picture |
+| [scene.ts](../src/clash/scene.ts) | The battlefield, the attacks and the order things happen in |
+| [lens.ts](../src/clash/lens.ts), [particles.ts](../src/clash/particles.ts) | Shockwaves and ripples, and sparks and smoke |
+| [cards.ts](../src/clash/cards.ts), [intro.ts](../src/clash/intro.ts), [main.ts](../src/clash/main.ts) | The cards, the menu, and the page that runs it all |
+
+After you change any of the artwork, run `node scripts/clash-art.mjs` to make the game's pictures again. Add `?debug` to the address to see the frame rate. The tests are [clash.test.ts](../tests/unit/clash.test.ts) and [clash.spec.ts](../tests/smoke/clash.spec.ts).
+
+**The older Showdown** is TypeScript and Canvas 2D, with no game engine, no UI framework and nothing to install at run time.
+
+| File | What it does |
+|---|---|
+| [src/config.ts](../src/config.ts) | Every number, under `showdown` |
+| [src/showdown/world.ts](../src/showdown/world.ts) | The rules. Knows nothing about the screen |
+| [src/showdown/bot.ts](../src/showdown/bot.ts) | The computer player, which only chooses a piece |
+| [src/showdown/render.ts](../src/showdown/render.ts) | The layout and the board |
+| [src/ui/showdown.ts](../src/ui/showdown.ts) | The phases, menus, cards and messages |
+| [src/ui/showdownInput.ts](../src/ui/showdownInput.ts) | What is being held on a touchscreen |
+| [src/ui/showdownIntro.ts](../src/ui/showdownIntro.ts) | The intro card and its pictures |
+| [src/piece/profiles.ts](../src/piece/profiles.ts) | Where the pads are on each base (`boardSet`) |
+| [tests/unit/showdown.test.ts](../tests/unit/showdown.test.ts), [tests/smoke/showdown.spec.ts](../tests/smoke/showdown.spec.ts) | Tests for the rules, and in a browser |
+
+You can play a whole game without a screen:
+
+```ts
+import { choose } from './src/showdown/bot';
+import { ShowdownWorld } from './src/showdown/world';
+
+const world = new ShowdownWorld({ seed: 1 }); // the same seed gives the same lines
+while (!world.state.over) {
+  world.play([choose(world, 0, 'hard'), choose(world, 1, 'easy')]); // [Teal, Orange]
+}
+console.log(world.state.over); // { winner: 0, 1 or null, why: 'crystal' or 'out' }
+```
+
+`play` also takes the lines as a second argument, so a test can decide who hits. `world.choices(side)` gives the pieces a side can play.
+
+To run it, use `npm run dev` and open `/play/#showdown`. Before the `#` you can add `?sim=1` for a mouse, `?sim=0` for touch, `?seed=7` for the same game each time, `?fast` to skip the waiting and `?debug` to get `showdownWorld()` and `showdownLayout()` in the console. Check your work with `npx tsc --noEmit -p .`, `npm test` and `npm run test:smoke`.
+
+## Rules for working on it
+
+- Put every number you might want to tune in `src/config.ts`, and have text and pictures read from there.
+- Keep the rules out of the drawing code, and the screen out of the rules.
+- Don't add libraries, engines or files from elsewhere without asking Gavin.
+- Write in British English for an 8 year old and the adult with them. Use plain, connected sentences with no em-dashes and no emojis.
+- There is only one Slidestick, so never mention versions of it.
+- If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
+- Ask Gavin before you commit, push or publish. A push to `main` goes live on slidestick.fun by itself.
+- The code is MIT and the models are CC BY 4.0, so only add things that can be shared that way.
+- Keep `dragon`, `hero`, `scout` and `guard` as the names in the code for both sides. The robot names, pictures and sounds belong with the screen.
+- Try two real pieces, which is eight touches, on a real tablet in the Touch Lab before settling how much a piece can move or drop out while it charges.
+
+## What is settled and what isn't
+
+**Gavin decided:** the name and the story, one Time Crystal, Medieval on Teal against Robots on Orange, every piece resting after it plays, the charge ring, a team vault with 5 parts, stats at the box, attacks only from the champions, the numbers for each piece, the Scout's certain hit, the ages, the look of the concept sheet, the rules of the Guard fight, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+
+**Still open:**
+
+- Whether a best of 3 comes to about 15 minutes with real players.
+- When Portal Clash takes the older Showdown's place in the menu.
+- Whether two printed pieces read reliably when both are held for the whole charge.

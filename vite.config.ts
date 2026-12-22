@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { build } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const GAMES = 'play/index.html';
@@ -52,12 +53,32 @@ function modelFiles(): Plugin {
   };
 }
 
+/**
+ * Portal Clash uses PixiJS and lots of pictures, so it is a page of its own. It is
+ * built separately, so that it shares no files with the games page, which has to be one file.
+ */
+function clashPage(): Plugin {
+  return {
+    name: 'clash-page',
+    apply: 'build',
+    async closeBundle() {
+      await build({
+        configFile: false,
+        base: './',
+        logLevel: 'warn',
+        publicDir: false,
+        build: { emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 900, rollupOptions: { input: 'play/clash/index.html' } },
+      });
+    },
+  };
+}
+
 const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
 
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk
   appType: 'mpa',
-  plugins: [singleFile(), modelFiles()],
+  plugins: [singleFile(), modelFiles(), clashPage()],
   build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', GAMES, 'safety/index.html', '404.html'] } },
   // Linked screens need the relay: run `npm run relay` next to this.
   // Listen on every interface so a tablet on the same network can connect.

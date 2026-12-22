@@ -1,0 +1,63 @@
+import { CONFIG } from '../config';
+import { SIDE_NAMES, type Kind } from '../showdown/world';
+import { CAST } from './cast';
+import { pictureUrl } from './pictures';
+import type { Over } from './world';
+
+/** The card that opens the game and shows how to play, made from the game's own pictures. */
+
+const CARDS = CONFIG.showdown.cards;
+const img = (name: string, style: string) => `<img src="${pictureUrl(name)}" alt="" draggable="false" style="${style}" />`;
+
+const steps = (touch: boolean): { title: string; text: string; art: string }[] => [
+  {
+    title: 'Hold to charge',
+    text: touch ? 'Both hold a piece in one of your boxes until your ring is full. You can also tap a card and hold a finger there.'
+      : 'Choose a card, then press and hold one of your boxes until the ring is full.',
+    art: `${img('slab-teal-2', 'left:27%;top:8%;height:88%')}<svg viewBox="0 0 100 100" style="left:23%;top:0;height:100%"><circle cx="50" cy="50" r="44" fill="none" stroke="#10123e" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="#7ff0f5" stroke-width="6" stroke-dasharray="200 300" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>${img('hero', 'left:35%;top:4%;height:84%')}`,
+  },
+  {
+    title: 'Fire together',
+    text: 'Each champion fires at one of the three boxes on the other side, picked by luck.',
+    art: `${img('dragon', 'left:-2%;bottom:2%;height:80%')}${img('fire', 'left:38%;top:26%;width:38%')}${img('drone', 'right:-2%;bottom:2%;height:84%;transform:scaleX(-1)')}`,
+  },
+  {
+    title: 'Fill your vault',
+    text: `A hit takes your attack off their defence and puts energy in your vault. It takes ${CONFIG.clash.vault} hits to fill.`,
+    art: `${img('hit', 'left:26%;top:-6%;height:74%')}${img(`energy-teal-3`, 'left:22%;bottom:4%;width:66%')}${img('vault-teal', 'left:2%;bottom:0;height:44%')}`,
+  },
+  {
+    title: 'Beat the Guard',
+    text: 'With a full vault, you attack their Guard or Blocker. Beat it to take the Time Crystal. It can fill its own vault and attack back!',
+    art: `${img('portal', 'left:20%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:36%;top:4%;height:84%')}${img('blocker', 'right:-2%;bottom:0;height:62%')}${img('scout', 'left:0;bottom:0;height:78%')}`,
+  },
+];
+
+const KINDS: readonly [Kind, number, number][] = [['dragon', 0, 6], ['hero', 2, 7], ['scout', 3, 4], ['guard', 1, 5]];
+
+export function introCard(touch: boolean): HTMLElement[] {
+  const how = document.createElement('ol');
+  how.className = 'how';
+  how.innerHTML = steps(touch).map(({ title, text, art }, i) =>
+    `<li><div class="scene">${art}</div><h2>${i + 1}. ${title}</h2><p>${text}</p></li>`).join('');
+  const cast = document.createElement('ul');
+  cast.className = 'cast';
+  cast.innerHTML = KINDS.map(([kind, teal, orange]) => `<li>
+    <span>${[teal, orange].map((id) => `<img src="${pictureUrl(`face-${CAST[id]!.art}`)}" alt="" />`).join('')}</span>
+    <div><h2>${CAST[teal]!.name} and ${CAST[orange]!.name}</h2><p>Attack <b>${CARDS[kind].attack}</b>, defence <b>${CARDS[kind].defence}</b>. ${CAST[teal]!.about}</p></div></li>`).join('');
+  const rest = document.createElement('p');
+  rest.className = 'rest-note';
+  rest.textContent = 'Every piece rests for a round after it plays, and the Guards only come out when they are needed.';
+  return [how, cast, rest];
+}
+
+/** What to say at the end of a battle, and of the whole match. */
+export function overText({ winner, why }: Over, match: boolean, needed: number): { title: string; text: string } {
+  if (winner === null) return { title: 'A draw!', text: `Both teams were knocked out at the same moment.` };
+  const them = SIDE_NAMES[winner === 0 ? 1 : 0];
+  return {
+    title: `${SIDE_NAMES[winner]} wins${needed > 1 ? (match ? ' the match' : ' this battle') : ''}!`,
+    text: why === 'crystal' ? `${SIDE_NAMES[winner]} beat the ${winner === 0 ? 'Blocker' : 'Guard'} and took the Time Crystal home.`
+      : `Everyone on ${them} was knocked out.`,
+  };
+}
