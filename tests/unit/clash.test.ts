@@ -12,14 +12,6 @@ const picks = (a: number, b: number): [Pick, Pick] => [{ id: a, box: 0 }, { id: 
 const aim = (teal: boolean, orange: boolean): [number, number] => [teal ? 0 : 1, orange ? 0 : 1];
 const world = (seed = 1) => ClashWorld.seeded(seed);
 const out = (w: ClashWorld, ...ids: number[]) => { for (const id of ids) w.state.pieces[id]!.defence = 0; };
-/** A world where Teal has just filled its vault. */
-const fight = () => {
-  const w = world();
-  w.state.energy[0] = C.vault - 1;
-  w.play(picks(DRAGON, DRONE), aim(true, false));
-  return w;
-};
-
 describe('Portal Clash charge', () => {
   const hold = (c: Charge, s: number, held: [Pick | null, Pick | null]) => {
     let ready = false;
@@ -66,24 +58,34 @@ describe('Portal Clash rules', () => {
     expect(w.state.energy).toEqual([1, 0]);
   });
 
-  it('rests every piece for a round after it plays, unless it is the only one', () => {
+  it('rests a piece for a round after it plays, and the Dragon and Drone for two', () => {
     const w = world();
     w.play(picks(DRAGON, DRONE), aim(false, false));
-    expect(w.choices(0)).toEqual([HERO, SCOUT]);
+    expect(w.choices(0)).toEqual([GUARD, HERO, SCOUT]);
+    expect(w.choices(1)).toEqual([ROVER, BLOCKER, RUNNER]);
     expect(w.whyNot(DRAGON)).toBe('resting');
+    expect(w.state.rest[DRAGON]).toBe(2);
     expect(() => w.play(picks(DRAGON, ROVER))).toThrow();
     w.play(picks(HERO, ROVER), aim(false, false));
-    expect(w.choices(0)).toEqual([DRAGON, SCOUT]);
-    out(w, DRAGON, SCOUT);
-    expect(w.choices(0)).toEqual([HERO]);
+    expect(w.choices(0)).toEqual([GUARD, SCOUT]); // the Dragon has one more to go
+    expect(w.choices(1)).toEqual([BLOCKER, RUNNER]);
+    w.play(picks(SCOUT, RUNNER), aim(false, false));
+    expect(w.choices(0)).toEqual([DRAGON, GUARD, HERO]);
+    expect(w.choices(1)).toEqual([ROVER, BLOCKER, DRONE]);
   });
 
-  it('keeps the Guard at home until its team is out', () => {
+  it('never leaves a side with nothing to play', () => {
     const w = world();
-    expect(w.whyNot(GUARD)).toBe('home');
-    out(w, DRAGON, HERO, SCOUT);
-    expect(w.choices(0)).toEqual([GUARD]);
-    expect(w.whyNot(HERO)).toBe('out');
+    out(w, GUARD, SCOUT, HERO);
+    w.play(picks(DRAGON, ROVER), aim(false, false));
+    expect(w.choices(0)).toEqual([DRAGON]); // the only one left
+    const v = world();
+    out(v, GUARD, SCOUT);
+    v.play(picks(DRAGON, ROVER), aim(false, false));
+    expect(v.choices(0)).toEqual([HERO]);
+    v.play(picks(HERO, RUNNER), aim(false, false));
+    expect(v.choices(0)).toEqual([DRAGON, HERO]); // both have a round to go
+    expect(v.whyNot(SCOUT)).toBe('out');
   });
 
   it('gives nothing for a Scout that is knocked out, as it never gets back to its team', () => {
@@ -92,96 +94,71 @@ describe('Portal Clash rules', () => {
     const r = w.play(at, [2, 0]);
     expect(r.hits).toEqual([true, true]); // its own shot still counts
     expect(r.after[0]).toBe(0);
-    expect(w.state.sure).toEqual([false, false]);
+    expect(w.state.scouted).toEqual([false, false]);
     // One that is hit and survives still reports back.
     const v = world();
     v.play(at, [2, 0]);
     expect(v.state.pieces[SCOUT]!.defence).toBe(1);
-    expect(v.state.sure).toEqual([true, false]);
+    expect(v.state.scouted).toEqual([true, false]);
   });
 
-  it('makes the attack after a Scout or Rover certain to hit, once', () => {
-    for (let seed = 1; seed < 30; seed++) {
-      const w = world(seed);
-      w.play([{ id: SCOUT, box: 0 }, { id: DRONE, box: 2 }], [0, 1]);
-      expect(w.state.sure).toEqual([true, false]);
-      const r = w.play([{ id: HERO, box: 1 }, { id: RUNNER, box: seed % 3 }]);
-      expect(r.hits[0]).toBe(true);
-      expect(w.state.sure).toEqual([false, false]);
+  it('rules out an empty box for the shot after a Scout or Rover, once', () => {
+    let hits = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const w = world(seed), box = seed % 3;
+      expect(w.play([{ id: SCOUT, box: 0 }, { id: DRONE, box: 2 }], [0, 1]).ruled).toEqual([null, null]);
+      expect(w.state.scouted).toEqual([true, false]);
+      const r = w.play([{ id: HERO, box: 1 }, { id: RUNNER, box }]);
+      expect(r.ruled[0]).not.toBeNull();
+      expect(r.ruled[0]).not.toBe(box);
+      expect(r.to[0]).not.toBe(r.ruled[0]);
+      expect(r.ruled[1]).toBeNull();
+      expect(w.state.scouted).toEqual([false, false]);
+      if (r.hits[0]) hits++;
     }
+    expect(hits / 600).toBeGreaterThan(0.44); // 1 in 2
+    expect(hits / 600).toBeLessThan(0.56);
   });
 
-  it('starts the Guard fight when a vault is full, and the Guard defends every round', () => {
-    const w = fight();
-    expect(w.state.fight).toBe(0);
-    expect(w.choices(1)).toEqual([BLOCKER]);
-    expect(w.whyNot(DRONE)).toBe('fight');
-    expect(w.choices(0)).toEqual([HERO, SCOUT]); // the dragon is resting
-    w.play(picks(HERO, BLOCKER), aim(true, true));
-    expect(w.state.energy).toEqual([C.vault, 1]); // only the defending side can still gain energy
-    expect(w.choices(1)).toEqual([BLOCKER]);
-  });
-
-  it('swaps the sides when the defending side fills its own vault', () => {
-    const w = fight();
-    w.state.energy[1] = C.vault - 1;
-    const r = w.play(picks(HERO, BLOCKER), aim(false, true));
-    expect(r.filled).toEqual([C.vault, C.vault]);
-    expect(r.starts).toBe(1);
-    expect(w.state.fight).toBe(1);
-    expect(w.state.energy).toEqual([C.drained, C.vault]); // or one more hit would swap them back
-    expect(w.choices(0)).toEqual([GUARD]);
-    expect(w.choices(1)).toEqual([ROVER, DRONE, RUNNER]);
-  });
-
-  it('never drains a vault that has less in it, or adds to it', () => {
-    const w = world();
-    w.state.energy = [C.vault - 1, 1];
-    w.play(picks(DRAGON, DRONE), aim(true, false));
-    expect(w.state.energy).toEqual([C.vault, 1]);
-  });
-
-  it('gives the defending side a real chance', () => {
-    const random = seeded(4);
-    let first = 0;
-    for (let i = 0; i < 500; i++) {
-      const w = world(i + 1);
-      let began: Side | null = null;
-      while (!w.state.over) {
-        const { starts } = w.play([choose(w, 0, 'easy', random), choose(w, 1, 'easy', random)]);
-        began ??= starts;
+  it('has no order of playing the pieces that always wins', () => {
+    const random = seeded(3), box = () => Math.floor(random() * 3);
+    const any = (c: number[]) => c[Math.floor(random() * c.length)]!;
+    for (const order of [[SCOUT, DRAGON, HERO, GUARD], [SCOUT, HERO, DRAGON, GUARD], [DRAGON, SCOUT, HERO, GUARD]]) {
+      let won = 0;
+      for (let i = 0; i < 1500; i++) {
+        const w = world(i + 1);
+        while (!w.state.over) w.play([{ id: order.find((id) => w.canPick(0, id))!, box: box() }, { id: any(w.choices(1)), box: box() }]);
+        if (w.state.over.winner === 0) won++;
       }
-      if (w.state.over.winner === began) first++;
+      expect(won / 1500).toBeLessThan(0.61); // it was about 0.69 when the Scout's shot was certain
     }
-    expect(first / 500).toBeGreaterThan(0.6);
-    expect(first / 500).toBeLessThan(0.85);
   });
 
-  it('carries on with another piece when an attacker goes out', () => {
-    const w = fight();
-    w.state.pieces[HERO]!.defence = 1;
-    w.play(picks(HERO, BLOCKER), aim(false, true));
-    expect(w.state.over).toBeNull();
-    expect(w.state.fight).toBe(0);
-    expect(w.choices(0)).toEqual([DRAGON, SCOUT]);
-  });
-
-  it('gives the crystal to the attacker who beats the Guard, even if both go out', () => {
-    const w = fight();
+  it('gives the crystal to the first full vault, even if the last piece goes out', () => {
+    const w = world();
+    w.state.energy = [C.vault - 1, 2];
     out(w, DRAGON, SCOUT, GUARD);
     w.state.pieces[HERO]!.defence = 1;
-    w.state.pieces[BLOCKER]!.defence = 1;
-    expect(w.play(picks(HERO, BLOCKER), aim(true, true)).over).toEqual({ winner: 0, why: 'crystal' });
+    const r = w.play(picks(HERO, BLOCKER), aim(true, true));
+    expect(r.filled).toEqual([C.vault, 3]);
+    expect(r.over).toEqual({ winner: 0, why: 'crystal' });
+    expect(w.choices(1)).toEqual([]);
   });
 
-  it('picks either side to attack first when both vaults fill together', () => {
-    const first = new Set<Side | null>();
-    for (let seed = 1; seed < 30; seed++) {
-      const w = world(seed);
-      w.state.energy = [C.vault - 1, C.vault - 1];
-      first.add(w.play(picks(HERO, RUNNER), aim(true, true)).starts);
+  it('plays on when both vaults fill together, until one side hits on its own', () => {
+    const w = world();
+    w.state.energy = [C.vault - 1, C.vault - 1];
+    const r = w.play(picks(HERO, RUNNER), aim(true, true));
+    expect(r.tied).toBe(true);
+    expect(r.over).toBeNull();
+    for (const both of [true, false]) {
+      const next = w.play(both ? picks(GUARD, BLOCKER) : picks(HERO, RUNNER), aim(both, both));
+      expect(next.over).toBeNull();
+      expect(next.tied).toBe(false); // that was news once
+      expect(next.gained).toEqual([false, false]);
     }
-    expect(first).toEqual(new Set([0, 1]));
+    expect(w.state.energy).toEqual([C.vault, C.vault]);
+    expect(w.play(picks(GUARD, BLOCKER), aim(false, true)).over).toEqual({ winner: 1, why: 'crystal' });
   });
 
   it('is won by knocking everyone out, and drawn if both sides go together', () => {

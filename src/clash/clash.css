@@ -3,11 +3,14 @@
 .clash .surface { position: absolute; inset: 0; width: 100%; touch-action: none; cursor: default; }
 .clash .surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .clash .says {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content;
-  max-width: min(62%, 460px); padding: 8px 16px; border-radius: 20px; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.3;
-  color: #fff; background: rgba(16, 18, 62, 0.86); pointer-events: none; transition: opacity 0.2s;
+  position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); margin: 0; text-align: center; text-wrap: balance;
+  font-weight: 900; line-height: 1.08; letter-spacing: 0.01em; color: #ffd166; -webkit-text-stroke: 0.2em #10123e; paint-order: stroke fill;
+  filter: drop-shadow(0 0.08em 0 #10123e); pointer-events: none; transition: opacity 0.2s;
 }
-.clash[data-facing] .says { bottom: 50%; transform: translate(-50%, 50%); max-width: 300px; }
+.clash[data-facing] .says { bottom: 50%; transform: translate(-50%, 50%); }
+.clash .says.pop { animation: says-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes says-pop { from { scale: 0.6; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .clash .says.pop { animation: none; } }
 .clash .says:empty, .clash[data-phase='clash'] .says, .clash[data-phase='menu'] .says { opacity: 0; }
 .clash .open { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: 10px; background: rgba(22, 32, 58, 0.85); }
 .clash[data-facing] .open { right: auto; left: max(10px, env(safe-area-inset-left)); } /* the vault is on the right */
@@ -39,10 +42,13 @@
 .clash .about i i[data-low='true'] { background: #f5306f; }
 .clash .about em { display: none; font-style: normal; color: #ffd166; }
 .clash .card[data-state='chosen'] { border-color: #ffd166; background: #2a3570; box-shadow: 0 0 12px #ffd16688; }
-.clash .card:is([data-state='resting'], [data-state='home'], [data-state='fight']) { opacity: 0.72; }
-.clash .card:is([data-state='resting'], [data-state='home'], [data-state='fight'], [data-state='out']) .stats { display: none; }
-.clash .card:is([data-state='resting'], [data-state='home'], [data-state='fight'], [data-state='out']) em { display: block; }
+.clash .card[data-state='resting'] { opacity: 0.72; }
+.clash .card:is([data-state='resting'], [data-state='out']) .stats { display: none; }
+.clash .card:is([data-state='resting'], [data-state='out']) em { display: block; }
 .clash .card[data-state='resting'] .rest { display: block; }
+/* How many rounds it has left to rest. */
+.clash .face .left { position: absolute; right: 0; bottom: 0; min-width: 16px; padding: 0 3px; border-radius: 6px; background: #ffd166; color: #10123e; font-size: 14px; font-weight: 800; line-height: 17px; text-align: center; }
+.clash .face .left:empty { display: none; }
 .clash .card[data-state='out'] { opacity: 0.45; filter: grayscale(1); }
 .clash .card:focus-visible { outline-offset: 1px; }
 .clash .menu .back { justify-self: center; padding: 4px 16px; color: #cfd8ff; }
@@ -67,6 +73,7 @@
   .clash .team { padding: 3px 5px 5px; }
   .clash:not([data-ends]) .card { gap: 4px; min-height: 48px; padding: 3px; }
   .clash:not([data-ends]) .face { width: 28px; height: 38px; }
+  .clash:not([data-ends]) .about em { font-size: 9.5px; letter-spacing: -0.02em; }
   .clash:not([data-ends]) .about strong { font-size: 12px; }
   .clash:not([data-ends]) .about { font-size: 10.5px; }
   .clash:not([data-ends]) .cards { gap: 3px; }

@@ -5,7 +5,7 @@ import { CONFIG } from '../config';
 import { audio } from '../game/audio';
 import { slidestick } from '../piece';
 import type { Level } from '../showdown/bot';
-import { guardOf, other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
+import { other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
 import { inputKind, loadScale } from '../ui/input';
 import { button, choice, line, options } from '../ui/menuParts';
 import { loadSettings, settingsButtons } from '../ui/settings';
@@ -14,7 +14,7 @@ import { save } from '../ui/storage';
 import '../ui/style.css';
 import { choose } from './bot';
 import { TeamCards } from './cards';
-import { CAST, ERAS } from './cast';
+import { CAST, ERAS, restText } from './cast';
 import { Charge } from './charge';
 import './clash.css';
 import { introCard, overText } from './intro';
@@ -245,12 +245,10 @@ async function start(root: HTMLElement): Promise<void> {
   // ---- choosing and holding ----
 
   function whyNot(id: number): string {
-    const { name } = CAST[id]!, guard = CAST[guardOf(sideOf(id))]!.name;
+    const { name } = CAST[id]!, left = world.state.rest[id]!;
     switch (world.whyNot(id)) {
       case 'out': return `The ${name} is out.`;
-      case 'resting': return `The ${name} is resting this round.`;
-      case 'home': return `The ${name} stays with the vault while the others can fight.`;
-      case 'fight': return `The ${guard} has to defend the crystal now.`;
+      case 'resting': return `The ${name} is ${restText(sideOf(id)).toLowerCase()} for ${left === 1 ? 'this round' : `${left} rounds`}.`;
       default: return '';
     }
   }
@@ -303,19 +301,19 @@ async function start(root: HTMLElement): Promise<void> {
 
   function message(): string {
     if (news) return news;
-    const { fight } = world.state, busy = SIDES.map((side) => charge.who[side] !== null || locked[side] !== null);
+    const busy = SIDES.map((side) => charge.who[side] !== null || locked[side] !== null);
     if (touch) {
       if (opponent === 'person') {
-        if (busy[0] !== busy[1]) return `Waiting for ${look.name(busy[0] ? 1 : 0)}.`;
-        return busy[0] ? '' : fight !== null ? `${look.name(fight)} attacks the ${CAST[guardOf(other(fight))]!.name}. Both hold a piece.` : 'Both hold a piece in one of your boxes.';
+        if (busy[0] !== busy[1]) return `Waiting for ${look.name(busy[0] ? 1 : 0)}!`;
+        return busy[0] ? '' : 'Both hold a piece in a box!';
       }
       const me = look.home;
-      return busy[me] ? '' : fight === me ? `Attack the ${CAST[guardOf(theirs())]!.name}! Hold a piece in one of your boxes.` : fight !== null ? `Defend the crystal! Hold your ${CAST[guardOf(me)]!.name} in a box.` : 'Hold a piece in one of your boxes.';
+      return busy[me] ? '' : 'Hold a piece in a box!';
     }
     const side: Side = locked[look.home] ? theirs() : look.home;
     if (busy[side]) return '';
     const who = opponent === 'person' ? `${look.name(side)}: ` : '';
-    return chosen[side] === null ? `${who}${who ? 'c' : 'C'}hoose one of your cards.` : `${who}${who ? 'p' : 'P'}ress and hold one of your boxes.`;
+    return chosen[side] === null ? `${who}${who ? 'c' : 'C'}hoose a card!` : `${who}${who ? 'p' : 'P'}ress and hold a box!`;
   }
 
   function picking(dt: number, now: number): void {
@@ -353,7 +351,22 @@ async function start(root: HTMLElement): Promise<void> {
       go(touch ? 'letgo' : 'pick');
     });
   }
-  const say = (text: string) => { if (says.textContent !== text) says.textContent = text; };
+  let sized = '';
+  /** Instructions are as big as they can be in the space between the boxes. */
+  const say = (text: string) => {
+    const { w, h, size } = scene.room, now = `${text} ${w} ${h}`;
+    if (now === sized) return;
+    sized = now;
+    if (text) {
+      says.style.width = `${w}px`;
+      says.style.fontSize = `${Math.max(CONFIG.clash.saysMinPx, Math.min(size * CONFIG.clash.saysSize, Math.sqrt((w * h) / text.length) * 0.95))}px`;
+    }
+    if (says.textContent === text) return;
+    says.textContent = text;
+    says.classList.remove('pop');
+    void says.offsetWidth; // so that the animation starts again
+    says.classList.toggle('pop', !scene.still);
+  };
 
   /** A pick that the other person at the same mouse shouldn't see, or the computer's. */
   const secret = (side: Side) => isBot(side) || (!touch && opponent === 'person' && locked[side] !== null && locked[other(side)] === null);
@@ -387,7 +400,7 @@ async function start(root: HTMLElement): Promise<void> {
     if (newsFor > 0 && (newsFor -= dt) <= 0) news = '';
     if (phase === 'letgo') {
       // Whatever is still down from the last round doesn't count until it's let go.
-      say('Now let go.');
+      say('Now let go!');
       if (!held(now).any) go('pick');
     } else if (phase === 'pick') {
       picking(dt, now);

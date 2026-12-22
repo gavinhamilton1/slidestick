@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { guardOf, other, type Kind } from '../showdown/world';
+import { other, type Kind } from '../showdown/world';
 import { CAST } from './cast';
 import type { Look } from './look';
 import type { Over } from './world';
@@ -23,12 +23,12 @@ const steps = (look: Look, touch: boolean, img = picture(look), key = look.ink(0
   },
   {
     title: 'Fill your vault',
-    text: `A hit takes your attack off their defence and puts energy in your vault. It takes ${CONFIG.clash.vault} hits to fill.`,
+    text: `A hit takes your attack off their defence and puts energy in your vault.`,
     art: `${img('hit', 'left:26%;top:-6%;height:74%')}${img(`energy-${key}-3`, 'left:22%;bottom:4%;width:66%')}${img('vault-teal', 'left:2%;bottom:0;height:44%')}`,
   },
   {
-    title: 'Beat the Guard',
-    text: 'With a full vault, you attack their Guard or Blocker. Beat it to take the Time Crystal. It can fill its own vault and attack back!',
+    title: 'Win the crystal',
+    text: `The first to fill their vault with ${CONFIG.clash.vault} hits takes the Time Crystal. If both fill together, the next hit wins!`,
     art: `${img('portal', 'left:20%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:36%;top:4%;height:84%')}${img('blocker', 'right:-2%;bottom:0;height:62%')}${img('scout', 'left:0;bottom:0;height:78%')}`,
   },
 ];
@@ -47,7 +47,7 @@ export function introCard(look: Look, touch: boolean): HTMLElement[] {
     <div><h2>${CAST[teal]!.name} and ${CAST[orange]!.name}</h2><p>Attack <b>${CARDS[kind].attack}</b>, defence <b>${CARDS[kind].defence}</b>. ${CAST[teal]!.about}</p></div></li>`).join('');
   const rest = document.createElement('p');
   rest.className = 'rest-note';
-  rest.textContent = 'Every piece rests for a round after it plays, and the Guards only come out when they are needed.';
+  rest.textContent = `Every piece rests for a round after it plays, but the Dragon and the Drone need ${CONFIG.clash.rest.dragon}.`;
   return [how, cast, rest];
 }
 
@@ -57,7 +57,7 @@ export function overText({ winner, why }: Over, look: Look, match: boolean, need
   const them = other(winner);
   return {
     title: `${look.name(winner)} wins${needed > 1 ? (match ? ' the match' : ' this battle') : ''}!`,
-    text: why === 'crystal' ? `${look.name(winner)} beat the ${CAST[guardOf(them)]!.name} and took the Time Crystal home.`
+    text: why === 'crystal' ? `${look.name(winner)} filled the vault and took the Time Crystal home.`
       : `Everyone on ${look.name(them)} was knocked out.`,
   };
 }

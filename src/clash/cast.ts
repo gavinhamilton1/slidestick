@@ -1,5 +1,5 @@
 import type { Texture } from 'pixi.js';
-import { ROSTER, type Kind } from '../showdown/world';
+import { ROSTER, type Kind, type Side } from '../showdown/world';
 import type { Shapes } from './pictures';
 import { Blocker, Dragon, Drone, Guard, Hero, Rover, Runner, Scout, type Puppet } from './puppet';
 
@@ -21,10 +21,10 @@ export interface Champion {
 }
 
 const TEAL: Record<Kind, Champion> = {
-  dragon: { name: 'Dragon', art: 'dragon', make: (t) => new Dragon(t), size: 1, weapon: { type: 'fire' }, about: 'Hits the hardest.' },
+  dragon: { name: 'Dragon', art: 'dragon', make: (t) => new Dragon(t), size: 1, weapon: { type: 'fire' }, about: 'Hits the hardest, but needs a longer rest.' },
   hero: { name: 'Hero', art: 'hero', make: (t) => new Hero(t), size: 1.02, weapon: { type: 'arrow', count: 1, size: 1.35 }, about: 'Good at attack and defence.' },
-  scout: { name: 'Scout', art: 'scout', make: (t) => new Scout(t), size: 0.96, weapon: { type: 'arrow', count: 3, size: 0.8 }, about: 'If it survives, its team can’t miss next time.' },
-  guard: { name: 'Guard', art: 'guard', make: (t) => new Guard(t), size: 0.84, weapon: { type: 'arrow', count: 1, size: 0.8 }, about: 'Protects the Time Crystal.' },
+  scout: { name: 'Scout', art: 'scout', make: (t) => new Scout(t), size: 0.96, weapon: { type: 'arrow', count: 3, size: 0.8 }, about: 'If it survives, it rules out one box for the next shot.' },
+  guard: { name: 'Guard', art: 'guard', make: (t) => new Guard(t), size: 0.84, weapon: { type: 'arrow', count: 1, size: 0.8 }, about: 'The hardest to knock out.' },
 };
 const ORANGE: Record<Kind, Champion> = {
   dragon: { name: 'Drone', art: 'drone', make: (t, s) => new Drone(t, s), size: 1, weapon: { type: 'beam', width: 1 }, about: TEAL.dragon.about },
@@ -37,3 +37,5 @@ const ORANGE: Record<Kind, Champion> = {
 export const CAST: readonly Champion[] = ROSTER.map(({ kind, side }) => (side === 0 ? TEAL : ORANGE)[kind]);
 export const ERAS = ['Medieval', 'Robots'] as const;
 export const outText = (id: number): string => (ROSTER[id]!.side === 0 ? 'Out of the battle!' : 'Out of power!');
+/** Champions rest and robots recharge. */
+export const restText = (side: Side): string => (side === 0 ? 'Resting' : 'Recharging');

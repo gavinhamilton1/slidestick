@@ -98,9 +98,9 @@ The printed pieces from Ember work here too, and only two are ever on the screen
 The new version of Showdown, for two or for one against the computer. Medieval champions and robots are fighting over one Time Crystal, and it uses the same four pieces on each side.
 
 - Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions take it in turns to fire. Each shot goes into the Time Crystal and comes out towards one of the three boxes on the other side, picked by luck.
-- A hit takes your attack off their defence and puts energy in your vault. Every piece rests for a round after it plays.
-- After you play your Scout or Rover your next shot can't miss, unless it was knocked out, because then it never got back to tell the team where to aim.
-- Five hits fill your vault, and then you attack the other side's Guard or Blocker. Beat it to take the Time Crystal. While it defends it can fill its own vault, and then it attacks you instead.
+- A hit takes your attack off their defence and puts energy in your vault. The first to fill their vault with six hits takes the Time Crystal, and if both fill in the same round, the next side to hit on its own wins.
+- Every piece rests for a round after it plays, but the Dragon rests for two and the Drone recharges for two, because they hit the hardest.
+- After you play your Scout or Rover it reports back one box where the other side isn't, so your next shot has a 1 in 2 chance instead of 1 in 3. If it was knocked out it never got back, so you get nothing.
 - A game is the best of three battles, or a single battle if you're short of time.
 - You can pick which figures you play against the computer, and which set is teal and which is orange so that they match the ones you printed.
 - The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.

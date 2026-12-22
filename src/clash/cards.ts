@@ -1,20 +1,16 @@
 import { CONFIG } from '../config';
-import { guardOf, other, ROSTER, teamOf, type Side } from '../showdown/world';
-import { CAST, ERAS } from './cast';
+import { ROSTER, teamOf, type Side } from '../showdown/world';
+import { CAST, ERAS, restText } from './cast';
 import type { Look } from './look';
 import { pictureUrl } from './pictures';
-import type { ClashWorld, Reason } from './world';
-
-const STATES: Record<Exclude<Reason, null>, string> = {
-  out: 'Out', resting: 'Resting', home: 'On guard', fight: 'Watching',
-};
+import type { ClashWorld } from './world';
 
 /** One side's four pieces, to choose from and to see how they're doing. */
 export class TeamCards {
   readonly el = document.createElement('div');
   private readonly note = document.createElement('p');
   private readonly won = document.createElement('span');
-  private readonly cards: { id: number; el: HTMLButtonElement; state: HTMLElement; bar: HTMLElement; left: HTMLElement }[];
+  private readonly cards: { id: number; el: HTMLButtonElement; state: HTMLElement; rest: HTMLElement; bar: HTMLElement; left: HTMLElement }[];
 
   constructor(private readonly side: Side, private readonly look: Look, onPick: (id: number) => void) {
     this.el.className = 'team';
@@ -29,7 +25,7 @@ export class TeamCards {
       const { name } = CAST[id]!, el = document.createElement('button');
       el.type = 'button';
       el.className = 'card';
-      el.innerHTML = `<span class="face"><img alt="" draggable="false" /><img class="rest" src="${pictureUrl('resting')}" alt="" draggable="false" /></span>
+      el.innerHTML = `<span class="face"><img alt="" draggable="false" /><img class="rest" src="${pictureUrl('resting')}" alt="" draggable="false" /><span class="left"></span></span>
         <span class="about"><strong>${name}</strong><span class="stats">Attack <b></b></span><em></em><span class="life" title="Defence"><i><i></i></i><b></b></span></span>`;
       const [attack, left] = el.querySelectorAll<HTMLElement>('b');
       attack!.textContent = String(CONFIG.showdown.cards[ROSTER[id]!.kind].attack);
@@ -37,7 +33,7 @@ export class TeamCards {
       el.addEventListener('pointerdown', () => onPick(id));
       el.addEventListener('click', (e) => { if (e.detail === 0) onPick(id); }); // from the keyboard
       row.append(el);
-      return { id, el, state: el.querySelector('em')!, bar: el.querySelector<HTMLElement>('i i')!, left: left! };
+      return { id, el, state: el.querySelector('em')!, rest: el.querySelector<HTMLElement>('.left')!, bar: el.querySelector<HTMLElement>('i i')!, left: left! };
     });
     this.el.append(head, row);
   }
@@ -59,18 +55,21 @@ export class TeamCards {
   }
 
   update(world: ClashWorld, chosen: number | null, computer: boolean): void {
-    const { sure, fight, energy, over } = world.state;
-    const note = over ? '' : fight === this.side ? `Beat the ${CAST[guardOf(other(this.side))]!.name}!` : fight !== null ? `Defend! Vault ${energy[this.side]} of ${CONFIG.clash.vault}` : sure[this.side] ? 'Locked On!' : `Vault ${energy[this.side]} of ${CONFIG.clash.vault}`;
+    const { scouted, energy, over, rest } = world.state, { vault } = CONFIG.clash;
+    const note = over ? '' : energy.every((n) => n >= vault) ? 'Next hit wins!' : scouted[this.side] ? 'Scouted!' : `Vault ${energy[this.side]} of ${vault}`;
     if (this.note.textContent !== note) this.note.textContent = note;
-    this.note.dataset.hot = String(sure[this.side] || fight !== null);
-    for (const { id, el, state, bar, left } of this.cards) {
+    this.note.dataset.hot = String(scouted[this.side] || energy[this.side] >= vault - 1);
+    for (const { id, el, state, rest: count, bar, left } of this.cards) {
       const why = world.whyNot(id), piece = world.state.pieces[id]!;
       const now = why ?? (chosen === id && !computer ? 'chosen' : 'ready');
       if (el.dataset.state !== now) {
         el.dataset.state = now;
         el.setAttribute('aria-pressed', String(now === 'chosen'));
-        state.textContent = why ? (why === 'out' && this.side === 1 ? 'Out of power' : STATES[why]) : '';
       }
+      const says = why === 'out' ? (this.side === 1 ? 'Out of power' : 'Out') : why ? restText(this.side) : '';
+      if (state.textContent !== says) state.textContent = says;
+      const rounds = why === 'resting' ? String(rest[id]) : '';
+      if (count.textContent !== rounds) { count.textContent = rounds; count.title = `${rounds} more to go`; }
       const text = String(piece.defence);
       if (left.textContent !== text) {
         left.textContent = text;

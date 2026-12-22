@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 import type { Level } from '../showdown/bot';
-import { guardOf, other, teamOf, type Pick, type Side } from '../showdown/world';
+import { other, teamOf, type Pick, type Side } from '../showdown/world';
 import type { ClashWorld } from './world';
 
 /**
@@ -12,15 +12,13 @@ const V = CONFIG.clash.bot.value, S = CONFIG.showdown;
 
 /** How good things look for a side. */
 export function score(world: ClashWorld, side: Side): number {
-  const { pieces, over, sure, energy, fight } = world.state;
+  const { pieces, over, scouted, energy } = world.state;
   if (over) return over.winner === side ? 1e4 : over.winner === null ? 0 : -1e4;
   const worth = (s: Side) => {
-    let n = energy[s] * V.energy + (sure[s] ? V.sure : 0) + (fight === s ? V.fight : 0);
+    let n = energy[s] * V.energy + (scouted[s] ? V.scouted : 0);
     for (const id of teamOf(s)) {
       const { defence, attack } = pieces[id]!;
-      // In the fight, all that counts is the Guard that is being attacked.
-      const k = id === guardOf(s) ? (fight === other(s) ? V.guard : 0.2) : 1;
-      n += defence > 0 ? k * defence * V.defence + attack * V.attack : 0;
+      n += defence > 0 ? defence * V.defence + attack * V.attack : 0;
     }
     return n;
   };
@@ -28,12 +26,11 @@ export function score(world: ClashWorld, side: Side): number {
 }
 
 export function weigh(world: ClashWorld, side: Side, id: number): number {
-  const theirs = world.choices(other(side)), { sure } = world.state;
-  const odds = (s: Side, hit: boolean) => (sure[s] ? Number(hit) : hit ? 1 / S.boxes : 1 - 1 / S.boxes);
+  const theirs = world.choices(other(side)), { scouted } = world.state;
+  const chance = (s: Side) => 1 / (scouted[s] ? S.boxes - 1 : S.boxes), odds = (s: Side, hit: boolean) => (hit ? chance(s) : 1 - chance(s));
   let total = 0;
   for (const them of theirs) for (const a of [true, false]) for (const b of [true, false]) {
     const p = odds(0, a) * odds(1, b);
-    if (p === 0) continue;
     const look = world.clone();
     look.play(side === 0 ? [{ id, box: 0 }, { id: them, box: 0 }] : [{ id: them, box: 0 }, { id, box: 0 }], [a ? 0 : 1, b ? 0 : 1]);
     total += p * score(look, side);

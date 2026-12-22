@@ -18,8 +18,6 @@ const art = [
   ['blocker', 'champions/blocker', 580],
   ...['dragon', 'hero', 'scout', 'guard', 'drone', 'runner', 'rover', 'blocker'].map((n) => [`face-${n}`, `portraits/${n}`, 150]),
   ['resting', 'gauges/resting', 120],
-  ['lock-teal', 'gauges/target-lock-teal', 360],
-  ['lock-orange', 'gauges/target-lock-orange', 360],
   ['fire', 'effects/dragon-fire', 700],
   ['arrow', 'effects/spirit-arrow', 480],
   ['bolt', 'effects/pulse-bolt', 480],
@@ -34,7 +32,7 @@ const art = [
   ['logo', 'logo/logo', 900],
   ...['teal', 'orange'].flatMap((s) => [
     ...[1, 2, 3].map((n) => [`slab-${s}-${n}`, `boxes/slab-${s}-${n}`, 420]),
-    ...[0, 1, 2, 3, 4, 5].map((n) => [`energy-${s}-${n}`, `gauges/energy-${s}-${n}`, 460]),
+    ...[0, 1, 2, 3, 4, 5, 6].map((n) => [`energy-${s}-${n}`, `gauges/energy-${s}-${n}`, 535]),
   ]),
 ];
 

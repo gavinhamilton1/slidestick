@@ -1,17 +1,17 @@
 import { CONFIG } from '../config';
-import { guardOf, other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '../showdown/world';
+import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '../showdown/world';
 
 /**
  * The rules of Showdown: Portal Clash. Each round both players hold one piece
  * in one of their three boxes, and each fires at a random box on the other
  * side. A hit takes the attack off their defence and puts 1 energy in the
- * team's vault. A full vault starts the Guard fight, and beating the Guard
- * takes the Time Crystal. While it defends, the Guard's hits still fill its own
- * vault, and if that fills the sides swap. Nothing here knows about the screen.
+ * team's vault, and the first side with a full vault takes the Time Crystal. If
+ * both fill in the same round, the next side to hit without being hit wins.
+ * Nothing here knows about the screen.
  */
 
 const C = CONFIG.clash, S = CONFIG.showdown;
-const SIDES = [0, 1] as const;
+const SIDES = [0, 1] as const, BOXES = Array.from({ length: S.boxes }, (_, i) => i);
 
 export interface Piece { kind: Kind; side: Side; attack: number; defence: number; max: number }
 export interface Over { winner: Side | null; why: 'crystal' | 'out' }
@@ -20,30 +20,26 @@ export interface Round {
   picks: [Pick, Pick];
   to: [number, number]; // the box each side fired at
   hits: [boolean, boolean];
-  sure: [boolean, boolean]; // Locked On, so it couldn't miss
+  ruled: [number | null, number | null]; // the box on the other side that each side's Scout ruled out
   before: [number, number]; // each champion's defence, before and after
   after: [number, number];
   filled: [number, number]; // in each vault after the hits
-  energy: [number, number]; // and at the end, as starting the Guard fight can drain the other side's
   gained: [boolean, boolean];
-  fight: Side | null; // who was attacking the Guard in this round
-  starts: Side | null; // who has just filled their vault, and attacks the Guard from now on
+  tied: boolean; // both vaults have just filled together, so the next hit decides it
   over: Over | null;
 }
 export interface State {
   pieces: Piece[];
   round: number;
   energy: [number, number];
-  /** The piece each side played last, which has to rest. */
-  last: [number | null, number | null];
-  /** Locked On: the next attack is certain to hit. */
-  sure: [boolean, boolean];
-  /** The side that is attacking the other side's Guard. */
-  fight: Side | null;
+  /** How many more rounds each piece has to rest. */
+  rest: number[];
+  /** The Scout got back, so it rules out one of the other side's empty boxes for the next shot. */
+  scouted: [boolean, boolean];
   over: Over | null;
 }
 /** Why a piece can't be played now. */
-export type Reason = 'out' | 'resting' | 'home' | 'fight' | null;
+export type Reason = 'out' | 'resting' | null;
 
 export class ClashWorld {
   state: State;
@@ -53,7 +49,7 @@ export class ClashWorld {
         const { attack, defence } = S.cards[kind];
         return { kind, side, attack, defence, max: defence };
       }),
-      round: 1, energy: [0, 0], last: [null, null], sure: [false, false], fight: null, over: null,
+      round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), scouted: [false, false], over: null,
     };
   }
 
@@ -62,7 +58,7 @@ export class ClashWorld {
   /** A copy to try things out on. */
   clone(): ClashWorld {
     const copy = new ClashWorld(this.random), s = this.state;
-    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], last: [...s.last], sure: [...s.sure] };
+    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], rest: [...s.rest], scouted: [...s.scouted] };
     return copy;
   }
 
@@ -70,73 +66,73 @@ export class ClashWorld {
 
   /** The pieces a side can play this round. */
   choices(side: Side): number[] {
-    const { fight, last, over } = this.state, guard = guardOf(side);
+    const { rest, over } = this.state;
     if (over) return [];
-    if (fight !== null && fight !== side) return [guard]; // it defends every round until the fight is over
-    const fighters = teamOf(side).filter((id) => id !== guard && this.alive(id));
-    if (fighters.length === 0) return this.alive(guard) ? [guard] : [];
-    const rested = fighters.filter((id) => id !== last[side]);
-    return rested.length > 0 ? rested : fighters;
+    const team = teamOf(side).filter((id) => this.alive(id));
+    // If they are all resting, whoever has the least left to go can play.
+    const least = Math.min(...team.map((id) => rest[id]!));
+    return team.filter((id) => rest[id] === least);
   }
 
   canPick(side: Side, id: number): boolean { return this.choices(side).includes(id); }
 
   whyNot(id: number): Reason {
-    const side = ROSTER[id]!.side, { fight, last, over } = this.state;
     if (!this.alive(id)) return 'out';
-    if (over || this.canPick(side, id)) return null;
-    if (fight !== null && fight !== side) return 'fight';
-    if (id === guardOf(side)) return 'home';
-    return last[side] === id ? 'resting' : null;
+    return this.state.over || this.canPick(ROSTER[id]!.side, id) ? null : 'resting';
   }
 
-  /** Where each champion fires: a random box, unless it is Locked On. */
-  aim(picks: [Pick, Pick]): [number, number] {
-    const at = (side: Side) => (this.state.sure[side] ? picks[other(side)].box : Math.floor(this.random() * S.boxes));
+  private any(boxes: number[]): number { return boxes[Math.floor(this.random() * boxes.length)]!; }
+
+  /** The empty box each side's Scout rules out. If it's settled where a shot goes, that box is never the one. */
+  report(picks: [Pick, Pick], to?: [number, number]): Round['ruled'] {
+    const at = (side: Side) => (this.state.scouted[side] ? this.any(BOXES.filter((b) => b !== picks[other(side)].box && b !== to?.[side])) : null);
     return [at(0), at(1)];
   }
 
-  play(picks: [Pick, Pick], to = this.aim(picks)): Round {
+  /** Where each champion fires: any box its Scout hasn't ruled out. */
+  aim(ruled: Round['ruled']): [number, number] {
+    const at = (side: Side) => this.any(BOXES.filter((b) => b !== ruled[side]));
+    return [at(0), at(1)];
+  }
+
+  /** A test can say where the shots go. */
+  play(picks: [Pick, Pick], at?: [number, number]): Round {
     const s = this.state;
     if (s.over) throw new Error('The game is over');
     for (const side of SIDES) if (!this.canPick(side, picks[side].id)) throw new Error(`Piece ${picks[side].id} can't play now`);
+    const ruled = this.report(picks, at), to = at ?? this.aim(ruled);
     const men = [s.pieces[picks[0].id]!, s.pieces[picks[1].id]!] as const;
     const hits: [boolean, boolean] = [to[0] === picks[1].box, to[1] === picks[0].box];
     const before: [number, number] = [men[0].defence, men[1].defence];
     const round: Round = {
-      picks, to, hits, sure: [...s.sure], before, after: [0, 0], filled: [0, 0], energy: [0, 0], gained: [false, false],
-      fight: s.fight, starts: null, over: null,
+      picks, to, hits, ruled, before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
     };
     // Both fire at once, so a piece that is knocked out still does its damage.
     for (const side of SIDES) if (hits[side]) men[other(side)].defence = Math.max(0, before[other(side)] - men[side].attack);
+    s.rest = s.rest.map((n) => Math.max(0, n - 1));
+    const level = SIDES.every((side) => s.energy[side] >= C.vault); // full on both sides already
     for (const side of SIDES) {
-      // The side attacking the Guard has a full vault already.
-      if (hits[side] && s.fight !== side && s.energy[side] < C.vault) { s.energy[side]++; round.gained[side] = true; }
-      s.last[side] = picks[side].id;
+      if (hits[side] && !level) { s.energy[side]++; round.gained[side] = true; }
+      s.rest[picks[side].id] = C.rest[men[side].kind];
       // A Scout has to make it back to tell its team where they are.
-      s.sure[side] = men[side].kind === 'scout' && men[side].defence > 0;
+      s.scouted[side] = men[side].kind === 'scout' && men[side].defence > 0;
     }
     round.after = [men[0].defence, men[1].defence];
     round.filled = [...s.energy];
-    round.energy = [...s.energy];
     s.round++;
-    this.settle(round);
+    this.settle(round, level);
     return round;
   }
 
-  private settle(round: Round): void {
-    const s = this.state;
-    const end = (winner: Side | null, why: Over['why']) => { s.over = round.over = { winner, why }; s.fight = null; };
-    // Taking the crystal comes first, even if the last attacker goes out too.
-    if (s.fight !== null && !this.alive(guardOf(other(s.fight)))) { end(s.fight, 'crystal'); return; }
+  private settle(round: Round, level: boolean): void {
+    const s = this.state, { hits } = round;
+    const end = (winner: Side | null, why: Over['why']) => { s.over = round.over = { winner, why }; };
+    const full = SIDES.filter((side) => s.energy[side] >= C.vault);
+    // Taking the crystal comes first, even if the winner's last piece goes out too.
+    if (full.length === 1) { end(full[0]!, 'crystal'); return; }
+    if (level && hits[0] !== hits[1]) { end(hits[0] ? 0 : 1, 'crystal'); return; }
     const left = SIDES.map((side) => teamOf(side).some((id) => this.alive(id)));
     if (!left[0] || !left[1]) { end(left[0] ? 0 : left[1] ? 1 : null, 'out'); return; }
-    // In a fight, the only news is the defending side filling its own vault.
-    const full = SIDES.filter((side) => side !== s.fight && s.energy[side] >= C.vault);
-    if (full.length === 0) return;
-    const side = full.length === 2 ? (this.random() < 0.5 ? 0 : 1) : full[0]!, them = other(side);
-    s.fight = round.starts = side;
-    s.energy[them] = Math.min(s.energy[them], C.drained);
-    round.energy = [...s.energy];
+    round.tied = full.length === 2 && !level;
   }
 }

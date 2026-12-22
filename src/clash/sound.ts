@@ -76,12 +76,12 @@ export class ClashSound {
     if (side === 0) this.tone('sine', 420, 940, 0.3, 0.2);
     else this.tone('square', 180, 420, 0.18, 0.08);
   }
-  lock(): void { [0, 0.09, 0.18].forEach((at) => this.tone('square', 1250, 1250, 0.05, 0.12, at)); }
+  scouted(): void { [0, 0.09, 0.18].forEach((at) => this.tone('square', 1250, 1250, 0.05, 0.12, at)); }
   fall(robot: boolean): void {
     if (robot) this.tone('sawtooth', 420, 35, 1, 0.3);
     else [784, 988, 1175, 1568].forEach((f, i) => this.tone('sine', f, f * 1.02, 0.6, 0.18, i * 0.1));
   }
-  fight(): void {
+  tied(): void {
     [0, 0.28, 0.56].forEach((at) => { this.tone('sawtooth', 196, 196, 0.24, 0.25, at); this.tone('sawtooth', 294, 294, 0.24, 0.2, at); });
     this.tone('sine', 65, 38, 1.2, 0.8);
   }

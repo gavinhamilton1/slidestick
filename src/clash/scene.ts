@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, MeshRope, Point, Rectangle, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../config';
 import { ShowdownLayout } from '../showdown/render';
-import { guardOf, other, seeded, type Pick, type Side } from '../showdown/world';
+import { other, seeded, type Pick, type Side } from '../showdown/world';
 import { CAST, outText } from './cast';
 import { Lens } from './lens';
 import type { Look } from './look';
@@ -63,7 +63,6 @@ export class ClashScene {
   private readonly beams = new Graphics();
   private readonly signs = new Container();
   private readonly puppets: Puppet[]; // all eight, by piece
-  private readonly locks: [Sprite, Sprite]; // each side's target lock, on the other side's piece
   private readonly secrets: Text[];
   private readonly on: [number | null, number | null] = [null, null]; // the pieces on the screen
   private readonly seen: [number, number] = [0, 0]; // how far each has appeared
@@ -85,7 +84,7 @@ export class ClashScene {
   private dim = 0;
   private boltAge = 1;
   private storm = 0; // how wild the rift is
-  private fighting = 0; // rises to 1 in the Guard fight, when everything is more tense
+  private tense = 0; // rises to 1 when somebody is one hit from winning
   private at: [Spot, Spot] = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
   private row: [number, number] = [1, 1]; // the box each champion stands at
   private charged: [number, number] = [0, 0];
@@ -94,7 +93,8 @@ export class ClashScene {
   private turns = 0; // rounds shown, for who fires first
   private printed: [Spot | null, Spot | null] = [null, null];
   private firing: Firing | null = null;
-  private locked: [boolean, boolean] = [false, false];
+  private ruled: Round['ruled'] = [null, null]; // the box each side's Scout has ruled out
+  private crossed = 0; // seconds since the crosses went on
   private shown: [number, number] = [0, 0]; // defence, which only drops once a hit has landed
 
   constructor(app: Application, private readonly pictures: Pictures, private readonly sound: ClashSound, private readonly look: Look, private wanted: number) {
@@ -141,11 +141,6 @@ export class ClashScene {
     this.rings.blendMode = 'normal';
     this.beams.blendMode = 'add';
     this.world.addChild(this.rings, this.shots, this.beams, this.particles.bright);
-    this.locks = SIDES.map((s) => {
-      const lock = sprite(`lock-${look.ink(s).key}`);
-      lock.visible = false;
-      return lock;
-    }) as [Sprite, Sprite];
     this.secrets = SIDES.map((s) => {
       const t = new Text({ text: '?', style: { fontFamily: FONT, fontSize: 96, fontWeight: '900', fill: look.ink(s).pale, stroke: { color: NAVY, width: 16, join: 'round' } } });
       t.anchor.set(0.5);
@@ -177,7 +172,6 @@ export class ClashScene {
       const { key, tint, pale } = look.ink(side), v = this.vaults[side]!;
       this.pools[side]!.tint = v.glow.tint = tint;
       this.slabs[side]!.forEach((slab, i) => { slab.texture = this.pictures.get(`slab-${key}-${i + 1}`); });
-      this.locks[side].texture = this.pictures.get(`lock-${key}`);
       this.secrets[side]!.style.fill = this.stats[side]!.words.style.fill = pale;
       this.stats[side]!.words.text = ''; // so that the bar is drawn again
       v.icon.texture = look.texture(`vault-${side === 0 ? 'teal' : 'orange'}`);
@@ -190,6 +184,9 @@ export class ClashScene {
   private meter(side: Side, energy: number): void {
     this.vaults[side]!.meter.texture = this.pictures.get(`energy-${this.look.ink(side).key}-${energy}`);
   }
+
+  /** Whether reduced motion is on. */
+  get still(): boolean { return this.calm_; }
 
   set calm(value: boolean) {
     this.calm_ = value;
@@ -308,15 +305,15 @@ export class ClashScene {
     this.charging(d, view);
     this.aiming(d);
     this.particles.update(d);
-    this.fighting += ((view.world.state.fight === null ? 0 : 1) - this.fighting) * Math.min(1, d * 2);
+    this.tense += (Number(view.world.state.energy.some((n) => n >= C.vault - 1)) - this.tense) * Math.min(1, d * 2);
     this.rift(d);
-    for (const side of SIDES) { this.pose(side, d, view); this.lock(side, view); }
+    for (const side of SIDES) { this.pose(side, d, view); this.cross(side, d); }
     this.lens.rift = 0.7 + this.wild * 2.2;
     this.lens.update(d);
     this.camera(dt);
   }
 
-  private get wild(): number { return Math.max(this.storm, this.fighting * 0.3); }
+  private get wild(): number { return Math.max(this.storm, this.tense * 0.3); }
 
   private camera(dt: number): void {
     this.shake *= Math.exp(-6.5 * dt);
@@ -325,8 +322,8 @@ export class ClashScene {
     this.world.position.set(cx + wide(-k, k), cy + wide(-k, k));
     this.world.rotation = wide(-k, k) * 0.0006;
     this.world.scale.set(1 + (this.calm_ ? 0 : this.zoom));
-    const g = Math.round(255 * (1 - Math.max(this.dim, this.fighting * 0.45) * 0.5));
-    this.ground.tint = (g << 16) | (g << 8) | Math.round(255 * (1 - Math.max(this.dim, this.fighting * 0.45) * 0.34));
+    const g = Math.round(255 * (1 - Math.max(this.dim, this.tense * 0.45) * 0.5));
+    this.ground.tint = (g << 16) | (g << 8) | Math.round(255 * (1 - Math.max(this.dim, this.tense * 0.45) * 0.34));
   }
 
   private charging(dt: number, view: View): void {
@@ -471,7 +468,7 @@ export class ClashScene {
     const c = this.champion(side), seen = this.seen[side], shadow = this.shadows[side];
     const v = this.vaults[side]!;
     if (!this.playing) this.meter(side, view.world.state.energy[side]);
-    v.glow.alpha = Math.max(view.world.state.fight === side ? 0.35 + 0.2 * Math.sin(this.time * 5) : 0, v.glow.alpha - dt * 0.9);
+    v.glow.alpha = Math.max(view.world.state.energy[side] >= C.vault - 1 ? 0.35 + 0.2 * Math.sin(this.time * 5) : 0, v.glow.alpha - dt * 0.9);
     shadow.visible = c !== null;
     this.plate(side, view);
     if (!c) return;
@@ -515,17 +512,18 @@ export class ClashScene {
     else box.position.set(this.beside(side, 0.2).x + this.way(side) * 150 * scale, m.y + s * (this.row[side] === 0 ? -0.3 : 0.45));
   }
 
-  /** Locked On: a sight on whoever this side is certain to hit. */
-  private lock(side: Side, view: View): void {
-    const lock = this.locks[side], them = other(side);
-    const sure = this.playing ? this.locked[side] : view.world.state.sure[side] && !view.world.state.over;
-    lock.visible = sure && (this.playing || view.who[them] !== null);
-    if (!lock.visible) return;
-    const at = this.playing || !view.hidden[them] ? this.target(them) : this.boxMiddle(them, this.row[them]);
-    lock.position.set(at.x, at.y);
-    lock.rotation = this.playing ? lock.rotation * 0.8 : Math.sin(this.time * 1.5) * 0.5;
-    lock.width = lock.height = this.layout.size * (this.playing ? 0.95 : 1.1 + 0.06 * Math.sin(this.time * 6));
-    lock.alpha = 0.9;
+  /** A cross over the box that this side's Scout has ruled out, until the shot has landed. */
+  private cross(side: Side, dt: number): void {
+    const box = this.ruled[side];
+    if (box === null) return;
+    this.crossed += dt;
+    const s = this.layout.size, m = this.boxMiddle(other(side), box), pop = Math.min(1, this.crossed * 5);
+    const r = s * 0.34 * (1 + 0.6 * (1 - pop)), { bright } = this.look.ink(side);
+    this.rings.roundRect(m.x - s / 2, m.y - s / 2, s, s, s * 0.12).fill({ color: NAVY, alpha: 0.55 * pop });
+    for (const [width, color] of [[0.2, NAVY], [0.11, bright]] as const) {
+      this.rings.moveTo(m.x - r, m.y - r).lineTo(m.x + r, m.y + r).moveTo(m.x + r, m.y - r).lineTo(m.x - r, m.y + r)
+        .stroke({ width: s * width, color, alpha: pop, cap: 'round' });
+    }
   }
 
   /** Lightning down the split, and the portal turning behind the crystal. */
@@ -579,11 +577,12 @@ export class ClashScene {
     this.round = round;
     this.gone.clear();
     this.charged = [1, 1];
-    this.locked = [...round.sure];
+    this.ruled = [...round.ruled];
+    this.crossed = 0;
     for (const side of SIDES) this.row[side] = round.picks[side].box;
     this.sound.charge([0, 0]);
     this.sound.ready();
-    if (round.sure[0] || round.sure[1]) this.sound.lock();
+    if (round.ruled.some((box) => box !== null)) this.sound.scouted();
     const s = this.layout.size;
     for (const side of SIDES) {
       const m = this.boxMiddle(side, this.row[side]);
@@ -607,12 +606,10 @@ export class ClashScene {
     for (const side of fallen) this.fall(side, round.picks[side].id);
     await Promise.all(banks);
     if (fallen.length) await this.wait(0.8);
-    if (round.starts !== null) {
-      this.sound.fight();
+    if (round.tied) {
+      this.sound.tied();
       this.lens.wave(this.layout.width / 2, this.layout.height / 2, 22, 700);
-      const them = other(round.starts);
-      this.meter(them, round.energy[them]);
-      this.news(`${round.fight === null ? 'Vault full' : 'Counter-attack'}! Beat the ${CAST[guardOf(other(round.starts))]!.name}!`, this.look.ink(round.starts).bright);
+      this.news('Both vaults are full! Next hit wins!', 0xffd166);
       void this.run(1.2, (t) => { this.storm = Math.sin(t * Math.PI); });
       await this.wait(C.newsS);
     }
@@ -646,7 +643,7 @@ export class ClashScene {
     // It fades as the real thing follows it.
     void this.run(C.fireS, (t) => { me.fade = 1 - t * 0.6; });
     await this.attack(at);
-    this.locked[side] = false;
+    this.ruled[side] = null;
     if (round.hits[side]) {
       this.freeze = this.calm_ ? 0 : C.freezeS;
       this.lens.split = 13;
@@ -871,6 +868,12 @@ export class ClashScene {
   }
 
   /** Big news across the middle. */
+  /** How much room there is between the boxes for instructions, and how big a box is. */
+  get room(): { w: number; h: number; size: number } {
+    const { size, facing } = this.layout, { w, h } = this.layout.field();
+    return { w: w * 0.96, h: facing ? h : size * 0.9, size };
+  }
+
   private news(text: string, colour: number): void {
     const { width, height, size } = this.layout;
     this.words(text, { x: width / 2, y: height / 2 - size * 0.2 }, Math.min(size * 0.42, width / (text.length * 0.62)), colour, C.newsS);
@@ -906,7 +909,7 @@ export class ClashScene {
   private async bank(side: Side, energy: number): Promise<void> {
     const v = this.vaults[side]!, from = this.target(other(side)), s = this.layout.size;
     // The cell it is about to fill.
-    const cell = v.box.toGlobal({ x: v.meter.width * (((energy - 1) * 146 + 156) / 900 - 0.5), y: 0 });
+    const cell = v.box.toGlobal({ x: v.meter.width * (((energy - 1) * 146 + 156) / 1046 - 0.5), y: 0 });
     const shard = new Sprite(this.shapes.shard);
     shard.anchor.set(0.5);
     shard.tint = this.look.ink(side).bright;
@@ -971,12 +974,12 @@ export class ClashScene {
     this.gone.clear();
     this.turns = 0;
     this.round = null;
-    this.locked = [false, false];
+    this.ruled = [null, null];
     this.firing = null;
     this.aims.clear();
     this.clearGhosts();
     this.open = 1;
-    this.lift = this.fighting = 0;
+    this.lift = this.tense = 0;
     for (const v of this.vaults) v.box.scale.set(1);
     this.dim = this.zoom = this.storm = this.shake = this.freeze = 0;
     this.charged = [0, 0];

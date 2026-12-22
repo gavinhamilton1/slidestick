@@ -223,16 +223,16 @@ const showdown = {
 // ---- portal clash ----
 const clash = {
   // The numbers on the cards and the boxes are Showdown's.
-  vault: 5, // hits to fill it, which starts the Guard fight. The pictures have 5 parts
+  vault: 6, // hits to fill it, which wins the Time Crystal. The pictures have 6 parts
+  rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
-  drained: 3, // what is left in the other vault when a side starts attacking the Guard, if it had more
   chargeS: 0.8, // holding a piece still for this long charges it
   leakS: 0.5, // a full charge drains away in this long once it's let go
   graceS: 0.12, // a piece can flicker out for this long without losing any charge
   botWaitS: [0.1, 0.5] as const, // how long the computer takes to start charging after you
   bot: {
     easy: { wander: 1 }, normal: { wander: 0.4 }, hard: { wander: 0 }, // how often it picks at random
-    value: { defence: 1, attack: 1.5, energy: 4, sure: 5, fight: 15, guard: 4 },
+    value: { defence: 1, attack: 1.5, energy: 4, scouted: 1.3 },
   },
   // The show, in seconds from both being charged.
   meetS: 0.35, // to see who the other side has played
@@ -243,8 +243,10 @@ const clash = {
   freezeS: 0.09, // everything stops for a moment on a hit
   energyS: 0.9, // from the hit to the vault
   restS: 0.9, // to look at the result
-  newsS: 1.5, // big news, like the start of the Guard fight
+  newsS: 1.5, // big news, like both vaults filling together
   winS: 2.6, // going home through the portal
+  saysSize: 0.36, // the biggest instructions on the board, next to a box
+  saysMinPx: 20,
   maxParticles: 700,
   maxPixelRatio: 2,
   slowFrameMs: 24, // slower than this for a while, and the picture gets simpler
