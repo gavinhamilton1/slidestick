@@ -86,6 +86,20 @@ describe('Portal Clash rules', () => {
     expect(w.whyNot(HERO)).toBe('out');
   });
 
+  it('gives nothing for a Scout that is knocked out, as it never gets back to its team', () => {
+    const w = world(), at: [Pick, Pick] = [{ id: SCOUT, box: 0 }, { id: DRONE, box: 2 }];
+    w.state.pieces[SCOUT]!.defence = 4;
+    const r = w.play(at, [2, 0]);
+    expect(r.hits).toEqual([true, true]); // its own shot still counts
+    expect(r.after[0]).toBe(0);
+    expect(w.state.sure).toEqual([false, false]);
+    // One that is hit and survives still reports back.
+    const v = world();
+    v.play(at, [2, 0]);
+    expect(v.state.pieces[SCOUT]!.defence).toBe(1);
+    expect(v.state.sure).toEqual([true, false]);
+  });
+
   it('makes the attack after a Scout or Rover certain to hit, once', () => {
     for (let seed = 1; seed < 30; seed++) {
       const w = world(seed);

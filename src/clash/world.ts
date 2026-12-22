@@ -113,7 +113,8 @@ export class ClashWorld {
       // The side attacking the Guard has a full vault already.
       if (hits[side] && s.fight !== side && s.energy[side] < C.vault) { s.energy[side]++; round.gained[side] = true; }
       s.last[side] = picks[side].id;
-      s.sure[side] = men[side].kind === 'scout';
+      // A Scout has to make it back to tell its team where they are.
+      s.sure[side] = men[side].kind === 'scout' && men[side].defence > 0;
     }
     round.after = [men[0].defence, men[1].defence];
     round.filled = [...s.energy];
