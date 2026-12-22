@@ -5,26 +5,85 @@ const files = import.meta.glob<string>('./art/*.webp', { eager: true, query: '?u
 /** The address of a picture, for use in the page. */
 export const pictureUrl = (name: string): string => files[`./art/${name}.webp`]!;
 
+/** Drawn in one team's colour, which the other team might be wearing. By the hue they are drawn in. */
+const TEAL = 186, ORANGE = 28;
+const DYED = new Map<string, number>([
+  ...['dragon', 'hero', 'scout', 'guard', 'fire', 'arrow', 'vault-teal'].map((n) => [n, TEAL] as const),
+  ...['drone', 'runner', 'rover', 'blocker', 'bolt', 'vault-orange'].map((n) => [n, ORANGE] as const),
+]);
+const hueOf = (name: string) => DYED.get(name.replace('face-', ''));
+
+/** Turns everything near one hue into another, and leaves the rest alone. */
+function dye(img: HTMLImageElement, from: number, to: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height), p = data.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] === 0) continue;
+    const r = p[i]!, g = p[i + 1]!, b = p[i + 2]!, max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d === 0) continue;
+    const h = (60 * (max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360;
+    const off = ((h - from + 540) % 360) - 180;
+    if (Math.abs(off) > (from === TEAL ? 50 : 32)) continue;
+    // Orange has less room than teal before it turns red or green.
+    const at = to + off * (from === TEAL ? 0.4 : 1.2);
+    const part = (n: number) => { const k = (n + at / 60) % 6; return max - d * Math.max(0, Math.min(k, 4 - k, 1)); };
+    p[i] = part(5);
+    p[i + 1] = part(3);
+    p[i + 2] = part(1);
+  }
+  ctx.putImageData(data, 0, 0);
+  return canvas;
+}
+
 /** Everything drawn beforehand, by name. */
 export class Pictures {
-  private readonly all = new Map<string, Texture>();
+  private readonly all = new Map<string, HTMLImageElement>();
+  private readonly textures = new Map<string, Texture>();
+  private readonly urls = new Map<string, string>(); // of the dyed ones
+  private dyed: Promise<void> | null = null;
 
   static async load(): Promise<Pictures> {
     const pictures = new Pictures();
-    await Promise.all(Object.entries(files).filter(([path]) => !path.includes('/face-')).map(async ([path, url]) => {
+    await Promise.all(Object.entries(files).map(async ([path, url]) => {
       const img = new Image();
       img.src = url;
       await img.decode();
-      pictures.all.set(path.replace(/^.*\/|\.webp$/g, ''), Texture.from(img));
+      pictures.all.set(path.replace(/^.*\/|\.webp$/g, ''), img);
     }));
+    await pictures.dye((name) => name.startsWith('face-')); // the menu shows both ways round
     return pictures;
   }
 
-  get(name: string): Texture {
-    const t = this.all.get(name);
-    if (!t) throw new Error(`There is no picture called ${name}`);
+  private async dye(which: (name: string) => boolean): Promise<void> {
+    await Promise.all([...this.all].map(async ([name, img]) => {
+      const from = hueOf(name);
+      if (from === undefined || !which(name)) return;
+      const canvas = dye(img, from, from === TEAL ? ORANGE : TEAL);
+      const blob = await new Promise<Blob | null>((done) => { canvas.toBlob(done, 'image/webp', 0.9); });
+      if (blob) this.urls.set(name, URL.createObjectURL(blob));
+      if (!name.startsWith('face-')) this.textures.set(`${name}+`, Texture.from(canvas));
+    }));
+  }
+
+  /** Makes the rest in the other colours, which takes a moment, so only once somebody wants them. */
+  other(): Promise<void> { return (this.dyed ??= this.dye((name) => !name.startsWith('face-'))); }
+
+  get(name: string, swapped = false): Texture {
+    const key = swapped && hueOf(name) !== undefined ? `${name}+` : name;
+    let t = this.textures.get(key);
+    if (!t) {
+      const img = this.all.get(name);
+      if (!img) throw new Error(`There is no picture called ${name}`);
+      this.textures.set(key, t = Texture.from(img));
+    }
     return t;
   }
+
+  url(name: string, swapped = false): string { return (swapped && this.urls.get(name)) || pictureUrl(name); }
 }
 
 function paint(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): Texture {

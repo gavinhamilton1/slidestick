@@ -235,7 +235,9 @@ const clash = {
     value: { defence: 1, attack: 1.5, energy: 4, sure: 5, fight: 15, guard: 4 },
   },
   // The show, in seconds from both being charged.
-  windUpS: 0.4,
+  meetS: 0.35, // to see who the other side has played
+  aimS: 0.6, // to show where a shot will go, before it is fired
+  nextS: 0.55, // between one side's shot landing and the other's turn
   fireS: 0.75, // from firing to landing
   beamS: 0.22, // how long a laser takes to cross
   freezeS: 0.09, // everything stops for a moment on a hit

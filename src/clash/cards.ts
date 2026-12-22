@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
-import { guardOf, other, ROSTER, SIDE_NAMES, teamOf, type Side } from '../showdown/world';
+import { guardOf, other, ROSTER, teamOf, type Side } from '../showdown/world';
 import { CAST, ERAS } from './cast';
+import type { Look } from './look';
 import { pictureUrl } from './pictures';
 import type { ClashWorld, Reason } from './world';
 
@@ -15,20 +16,20 @@ export class TeamCards {
   private readonly won = document.createElement('span');
   private readonly cards: { id: number; el: HTMLButtonElement; state: HTMLElement; bar: HTMLElement; left: HTMLElement }[];
 
-  constructor(private readonly side: Side, onPick: (id: number) => void) {
+  constructor(private readonly side: Side, private readonly look: Look, onPick: (id: number) => void) {
     this.el.className = 'team';
     this.el.dataset.side = String(side);
     const head = document.createElement('header');
-    head.innerHTML = `<strong>${SIDE_NAMES[side]}</strong><span>${ERAS[side]}</span>`;
+    head.innerHTML = `<strong></strong><span>${ERAS[side]}</span>`;
     this.won.className = 'won';
     head.append(this.won, this.note);
     const row = document.createElement('div');
     row.className = 'cards';
     this.cards = teamOf(side).map((id) => {
-      const { name, art } = CAST[id]!, el = document.createElement('button');
+      const { name } = CAST[id]!, el = document.createElement('button');
       el.type = 'button';
       el.className = 'card';
-      el.innerHTML = `<span class="face"><img src="${pictureUrl(`face-${art}`)}" alt="" draggable="false" /><img class="rest" src="${pictureUrl('resting')}" alt="" draggable="false" /></span>
+      el.innerHTML = `<span class="face"><img alt="" draggable="false" /><img class="rest" src="${pictureUrl('resting')}" alt="" draggable="false" /></span>
         <span class="about"><strong>${name}</strong><span class="stats">Attack <b></b></span><em></em><span class="life" title="Defence"><i><i></i></i><b></b></span></span>`;
       const [attack, left] = el.querySelectorAll<HTMLElement>('b');
       attack!.textContent = String(CONFIG.showdown.cards[ROSTER[id]!.kind].attack);
@@ -39,6 +40,14 @@ export class TeamCards {
       return { id, el, state: el.querySelector('em')!, bar: el.querySelector<HTMLElement>('i i')!, left: left! };
     });
     this.el.append(head, row);
+  }
+
+  /** Puts on the side's colour, and goes to its end of the table. */
+  dress(): void {
+    this.el.dataset.colour = this.look.ink(this.side).key;
+    this.el.dataset.seat = String(this.look.seat(this.side));
+    this.el.querySelector('strong')!.textContent = this.look.name(this.side);
+    for (const { id, el } of this.cards) el.querySelector('img')!.src = this.look.url(`face-${CAST[id]!.art}`);
   }
 
   /** How many battles this side has won, out of how many it needs. */

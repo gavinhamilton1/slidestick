@@ -32,6 +32,7 @@ export abstract class Puppet extends Container {
   protected readonly body = new Container();
   private readonly rest: Float32Array;
   private readonly geometry: PlaneGeometry;
+  private readonly skin: Mesh;
   private readonly light: Mesh;
   protected readonly w: number;
   protected readonly h: number;
@@ -47,10 +48,14 @@ export abstract class Puppet extends Container {
     this.rest = this.geometry.positions.slice();
     this.light = new Mesh({ geometry: this.geometry, texture });
     this.light.blendMode = 'add';
-    this.body.addChild(new Mesh({ geometry: this.geometry, texture }), this.light);
+    this.skin = new Mesh({ geometry: this.geometry, texture });
+    this.body.addChild(this.skin, this.light);
     this.body.position.set(-this.w / 2, -this.h * foot);
     this.addChild(this.body);
   }
+
+  /** Changes to the same picture in other colours. */
+  wear(texture: Texture): void { this.skin.texture = this.light.texture = texture; }
 
   /** Where a point of the picture has got to. Both go from 0 to 1. */
   protected abstract bend(p: [number, number]): void;

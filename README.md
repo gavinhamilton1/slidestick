@@ -97,10 +97,12 @@ The printed pieces from Ember work here too, and only two are ever on the screen
 
 The new version of Showdown, for two or for one against the computer. Medieval champions and robots are fighting over one Time Crystal, and it uses the same four pieces on each side.
 
-- Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions fire at each other. Each one aims at one of the three boxes on the other side, picked by luck.
+- Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions take it in turns to fire. Each shot goes into the Time Crystal and comes out towards one of the three boxes on the other side, picked by luck.
 - A hit takes your attack off their defence and puts energy in your vault. Every piece rests for a round after it plays.
 - Five hits fill your vault, and then you attack the other side's Guard or Blocker. Beat it to take the Time Crystal. While it defends it can fill its own vault, and then it attacks you instead.
 - A game is the best of three battles, or a single battle if you're short of time.
+- You can pick which figures you play against the computer, and which set is teal and which is orange so that they match the ones you printed.
+- The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.
 
 It has a page of its own at [slidestick.fun/play/clash](https://slidestick.fun/play/clash/), because it uses [PixiJS](https://pixijs.com) for the animation. I haven't tried it with real pieces yet.
 

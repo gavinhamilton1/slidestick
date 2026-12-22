@@ -5,7 +5,7 @@ import { CONFIG } from '../config';
 import { audio } from '../game/audio';
 import { slidestick } from '../piece';
 import type { Level } from '../showdown/bot';
-import { other, seeded, SIDE_NAMES, sideOf, type Pick, type Side } from '../showdown/world';
+import { guardOf, other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
 import { inputKind, loadScale } from '../ui/input';
 import { button, choice, line, options } from '../ui/menuParts';
 import { loadSettings, settingsButtons } from '../ui/settings';
@@ -14,14 +14,15 @@ import { save } from '../ui/storage';
 import '../ui/style.css';
 import { choose } from './bot';
 import { TeamCards } from './cards';
-import { CAST } from './cast';
+import { CAST, ERAS } from './cast';
 import { Charge } from './charge';
 import './clash.css';
 import { introCard, overText } from './intro';
+import { Look } from './look';
 import { pictureUrl, Pictures } from './pictures';
-import { ClashScene } from './scene';
+import { ClashScene, type Spot } from './scene';
 import { ClashSound } from './sound';
-import { ClashWorld } from './world';
+import { ClashWorld, type Round } from './world';
 
 const C = CONFIG.clash, S = CONFIG.showdown;
 const SIDES = [0, 1] as const;
@@ -58,27 +59,35 @@ async function start(root: HTMLElement): Promise<void> {
   surface.append(app.canvas);
 
   const sound = new ClashSound();
-  const scene = new ClashScene(app, pictures, sound, touch ? S.pieceMm * pxPerMm : 170);
+  const look = new Look(pictures);
+  const scene = new ClashScene(app, pictures, sound, look, touch ? S.pieceMm * pxPerMm : 170);
   const touches = touch ? new ShowdownInput(surface, pxPerMm) : null;
   const charge = new Charge();
   let world = new ClashWorld(random);
   let known = world; // what the screen shows, which only learns the result once the shots have landed
-  scene.onLand = () => { known = world; };
+  let shown: Round | null = null; // being played out
+  scene.onLand = (side) => {
+    const them = other(side), id = shown!.picks[them].id;
+    known.state.pieces[id]!.defence = shown!.after[them];
+  };
   let phase: Phase = 'menu';
   let opponent = choice('clash.opponent', ['person', 'computer'] as const, 'computer');
   let level = choice<Level>('clash.level', ['easy', 'normal', 'hard'], 'easy');
   let length = choice('clash.length', ['one', 'three'] as const, 'three');
+  let figures = choice<Side>('clash.figures', [0, 1], 0); // which set you have against the computer
+  look.swapped = choice<Side>('clash.swapped', [0, 1], 0) === 1;
   let wins: Pair<number> = [0, 0]; // battles in this match
   let rounds = 0; // in the whole match
   let chosen: Pair<number | null> = [null, null]; // from the cards, for a finger or the mouse
   let locked: Pair<Pick | null> = [null, null]; // charged with the mouse, which can only hold one box at a time
+  let printed: Pair<Spot | null> = [null, null]; // where each side's printed piece is, or was when it was charged
   let bot: Pick | null = null;
   let botWait = 0;
   let mouse: { side: Side; box: number } | null = null; // what the mouse is holding
   let news = '', newsFor = 0;
   let game = 0; // so an old round can't carry on into a new game
 
-  const cards = SIDES.map((side) => new TeamCards(side, (id) => pickCard(side, id)));
+  const cards = SIDES.map((side) => new TeamCards(side, look, (id) => pickCard(side, id)));
   stage.querySelector('.teams')!.append(...cards.map((c) => c.el));
 
   const applySettings = () => {
@@ -89,7 +98,8 @@ async function start(root: HTMLElement): Promise<void> {
   applySettings();
   const needed = () => (length === 'three' ? C.battles : 1);
   const matchWon = () => wins.some((n) => n >= needed());
-  const isBot = (side: Side) => side === 1 && opponent === 'computer';
+  const isBot = (side: Side) => side !== look.home && opponent === 'computer';
+  const theirs = () => other(look.home);
 
   function go(next: Phase): void {
     phase = next;
@@ -102,13 +112,14 @@ async function start(root: HTMLElement): Promise<void> {
     charge.clear();
     locked = [null, null];
     mouse = null;
+    printed = [null, null];
     news = '';
     for (const side of SIDES) {
       const can = world.choices(side);
       // With only one piece to play there is nothing to choose.
       chosen[side] = can.length === 1 ? can[0]! : null;
     }
-    bot = opponent === 'computer' && !world.state.over ? choose(world, 1, level, random) : null;
+    bot = opponent === 'computer' && !world.state.over ? choose(world, theirs(), level, random) : null;
     botWait = C.botWaitS[0] + random() * (C.botWaitS[1] - C.botWaitS[0]);
   }
 
@@ -124,6 +135,14 @@ async function start(root: HTMLElement): Promise<void> {
     stage.toggleAttribute('data-people', opponent === 'person' && touch);
     go('pick');
     resize();
+  }
+
+  /** Puts everyone in their places and their colours. */
+  async function applyLook(): Promise<void> {
+    look.home = opponent === 'computer' ? figures : 0;
+    if (look.swapped) await pictures.other();
+    for (const side of SIDES) cards[side]!.dress();
+    scene.dress();
   }
 
   function showScore(): void {
@@ -154,23 +173,24 @@ async function start(root: HTMLElement): Promise<void> {
     menu.classList.toggle('small', over !== null);
     menu.replaceChildren(logo);
     if (over) {
-      const { title, text } = overText(over, done, needed()), h = document.createElement('h1');
+      const { title, text } = overText(over, look, done, needed()), h = document.createElement('h1');
       h.textContent = title;
       menu.append(h, line(text));
       if (needed() > 1) {
         const score = document.createElement('div');
         score.className = 'score';
-        score.append(...SIDES.map((side) => {
+        score.append(...[look.home, theirs()].map((side) => {
           const box = document.createElement('div'), gems = document.createElement('span');
+          box.dataset.colour = look.ink(side).key;
           gems.className = 'won';
           gems.innerHTML = Array.from({ length: needed() }, (_, i) => `<i data-won="${i < wins[side]!}"></i>`).join('');
-          box.append(`${SIDE_NAMES[side]} ${wins[side]}`, gems);
+          box.append(`${look.name(side)} ${wins[side]}`, gems);
           return box;
         }));
         menu.append(score);
         if (done) menu.append(line(`That took ${rounds} rounds.`));
       }
-    } else menu.append(...introCard(touch));
+    } else menu.append(...introCard(look, touch));
     if (over && !done) {
       // Only the next battle matters in the middle of a match.
       menu.append(button('Next battle', newGame, true), button('Leave the match', quit));
@@ -181,12 +201,32 @@ async function start(root: HTMLElement): Promise<void> {
     const box = document.createElement('div');
     box.className = 'choices';
     const levels = options('Computer', ['easy', 'normal', 'hard'] as const, (v) => LEVEL_NAMES[v], () => level, (v) => { level = v; save('clash.level', v); });
-    levels.disabled = opponent !== 'computer';
+    const mine = options<Side>('You play', SIDES, (v) => ERAS[v], () => figures, (v) => { figures = v; save('clash.figures', v); void redress(); });
+    const only = () => { levels.disabled = mine.disabled = opponent !== 'computer'; };
+    only();
+    const redress = async () => {
+      await applyLook();
+      if (phase !== 'menu' || over) return;
+      // The pictures on the card change too, but the buttons stay, so the keyboard keeps its place.
+      for (const el of menu.querySelectorAll('.how, .cast, .rest-note')) el.remove();
+      logo.after(...introCard(look, touch));
+    };
+    /** Two portraits to a button, as they would look. */
+    function colours(): HTMLFieldSetElement {
+      const set = options<Side>('Colours', SIDES, (v) => (v ? 'Orange Medieval and Teal Robots' : 'Teal Medieval and Orange Robots'), () => (look.swapped ? 1 : 0),
+        (v) => { look.swapped = v === 1; save('clash.swapped', v); void redress(); });
+      set.querySelectorAll('button').forEach((b, i) => {
+        b.setAttribute('aria-label', b.textContent!);
+        b.classList.add('pair');
+        b.innerHTML = ['dragon', 'drone'].map((n, side) => `<img data-colour="${(side + i) % 2 ? 'orange' : 'teal'}" src="${pictures.url(`face-${n}`, i === 1)}" alt="" />`).join('');
+      });
+      return set;
+    }
     const settings = document.createElement('div');
     settings.className = 'row';
     settings.append(...settingsButtons(applySettings));
     box.append(options('Opponent', ['person', 'computer'] as const, (v) => (v === 'person' ? 'Person' : 'Computer'), () => opponent,
-      (v) => { opponent = v; save('clash.opponent', v); levels.disabled = v !== 'computer'; }), levels,
+      (v) => { opponent = v; save('clash.opponent', v); only(); void redress(); }), levels, mine, colours(),
       options('Length', ['one', 'three'] as const, (v) => (v === 'one' ? '1 battle' : 'Best of 3'), () => length, (v) => { length = v; save('clash.length', v); }), settings);
     menu.append(box, button(over ? 'Play again' : 'Start', newGame, true));
     if (over) menu.append(button('How to play', quit));
@@ -205,12 +245,12 @@ async function start(root: HTMLElement): Promise<void> {
   // ---- choosing and holding ----
 
   function whyNot(id: number): string {
-    const { name } = CAST[id]!, side = sideOf(id);
+    const { name } = CAST[id]!, guard = CAST[guardOf(sideOf(id))]!.name;
     switch (world.whyNot(id)) {
       case 'out': return `The ${name} is out.`;
       case 'resting': return `The ${name} is resting this round.`;
       case 'home': return `The ${name} stays with the vault while the others can fight.`;
-      case 'fight': return `The ${CAST[side === 0 ? 1 : 5]!.name} has to defend the crystal now.`;
+      case 'fight': return `The ${guard} has to defend the crystal now.`;
       default: return '';
     }
   }
@@ -225,9 +265,9 @@ async function start(root: HTMLElement): Promise<void> {
 
   if (!touches) {
     surface.addEventListener('pointerdown', (e) => {
-      const r = surface.getBoundingClientRect(), at = scene.layout.anyBoxAt(e.clientX - r.left, e.clientY - r.top);
+      const r = surface.getBoundingClientRect(), at = scene.boxAt(e.clientX - r.left, e.clientY - r.top);
       if (!at || phase !== 'pick' || isBot(at.side) || locked[at.side]) return;
-      if (chosen[at.side] === null) { tell(`${SIDE_NAMES[at.side]}, choose one of your cards first.`); return; }
+      if (chosen[at.side] === null) { tell(`${look.name(at.side)}, choose one of your cards first.`); return; }
       mouse = at;
       surface.setPointerCapture(e.pointerId);
     });
@@ -236,27 +276,29 @@ async function start(root: HTMLElement): Promise<void> {
   }
 
   /** What each side has down in its boxes, and whether anything is down at all. */
-  function held(now: number): { picks: Pair<Pick | null>; any: boolean } {
+  function held(now: number): { picks: Pair<Pick | null>; any: boolean; pieces: Pair<Spot | null> } {
     const picks: Pair<Pick | null> = [locked[0], locked[1]];
+    const pieces: Pair<Spot | null> = [null, null];
     let any = false;
     if (mouse && chosen[mouse.side] !== null) picks[mouse.side] = { id: chosen[mouse.side]!, box: mouse.box };
     for (const h of touches?.holds(now) ?? []) {
-      const at = scene.layout.anyBoxAt(h.x, h.y);
+      const at = scene.boxAt(h.x, h.y);
       if (!at || isBot(at.side)) continue;
       any = true;
+      if (h.id !== null) pieces[at.side] = { x: h.x, y: h.y };
       if (picks[at.side] || phase !== 'pick') continue;
       if (h.id !== null && sideOf(h.id) !== at.side) {
-        const side = sideOf(h.id);
-        tell(`The ${CAST[h.id]!.name} goes in one of ${SIDE_NAMES[side]}’s boxes.`);
+        const side = sideOf(h.id), { name } = CAST[h.id]!;
+        tell(isBot(side) ? `The computer has the ${name}. You’re playing the ${ERAS[at.side]} pieces.` : `The ${name} goes in one of ${look.name(side)}’s boxes.`);
         continue;
       }
       const id = h.id ?? chosen[at.side];
-      if (id === null) { tell(`${SIDE_NAMES[at.side]}, tap a card first, or hold a printed piece in a box.`); continue; }
+      if (id === null) { tell(`${look.name(at.side)}, tap a card first, or hold a printed piece in a box.`); continue; }
       if (!world.canPick(at.side, id)) { tell(whyNot(id)); continue; }
       chosen[at.side] = id;
       picks[at.side] = { id, box: at.box };
     }
-    return { picks, any };
+    return { picks, any, pieces };
   }
 
   function message(): string {
@@ -264,23 +306,26 @@ async function start(root: HTMLElement): Promise<void> {
     const { fight } = world.state, busy = SIDES.map((side) => charge.who[side] !== null || locked[side] !== null);
     if (touch) {
       if (opponent === 'person') {
-        if (busy[0] !== busy[1]) return `Waiting for ${SIDE_NAMES[busy[0] ? 1 : 0]}.`;
-        return busy[0] ? '' : fight !== null ? `${SIDE_NAMES[fight]} attacks the ${CAST[fight === 0 ? 5 : 1]!.name}. Both hold a piece.` : 'Both hold a piece in one of your boxes.';
+        if (busy[0] !== busy[1]) return `Waiting for ${look.name(busy[0] ? 1 : 0)}.`;
+        return busy[0] ? '' : fight !== null ? `${look.name(fight)} attacks the ${CAST[guardOf(other(fight))]!.name}. Both hold a piece.` : 'Both hold a piece in one of your boxes.';
       }
-      return busy[0] ? '' : fight === 0 ? 'Attack the Blocker! Hold a piece in one of your boxes.' : fight === 1 ? 'Defend the crystal! Hold your Guard in a box.' : 'Hold a piece in one of your boxes.';
+      const me = look.home;
+      return busy[me] ? '' : fight === me ? `Attack the ${CAST[guardOf(theirs())]!.name}! Hold a piece in one of your boxes.` : fight !== null ? `Defend the crystal! Hold your ${CAST[guardOf(me)]!.name} in a box.` : 'Hold a piece in one of your boxes.';
     }
-    const side: Side = locked[0] ? 1 : 0;
+    const side: Side = locked[look.home] ? theirs() : look.home;
     if (busy[side]) return '';
-    const who = opponent === 'person' ? `${SIDE_NAMES[side]}: ` : '';
+    const who = opponent === 'person' ? `${look.name(side)}: ` : '';
     return chosen[side] === null ? `${who}${who ? 'c' : 'C'}hoose one of your cards.` : `${who}${who ? 'p' : 'P'}ress and hold one of your boxes.`;
   }
 
   function picking(dt: number, now: number): void {
-    const { picks } = held(now);
+    const { picks, pieces } = held(now), me = look.home;
+    // A piece that flickers out for a moment is still there as long as its charge is.
+    for (const side of SIDES) if (pieces[side] || !charge.who[side] || (picks[side] && !pieces[side])) printed[side] = pieces[side];
     if (bot) {
       // It starts charging a moment after you do.
-      if (charge.who[0]) botWait -= dt;
-      if (botWait <= 0 && charge.who[0]) picks[1] = bot;
+      if (charge.who[me]) botWait -= dt;
+      if (botWait <= 0 && charge.who[me]) picks[theirs()] = bot;
     }
     const ready = charge.hold(dt, picks);
     if (!touches) for (const side of SIDES) {
@@ -294,8 +339,10 @@ async function start(root: HTMLElement): Promise<void> {
     const round = world.play([charge.who[0]!, charge.who[1]!]), mine = game;
     rounds++;
     go('clash');
+    shown = round;
     void scene.play(round).then(() => {
       if (mine !== game) return;
+      known = world;
       if (round.over) {
         if (round.over.winner !== null) wins[round.over.winner]++;
         showScore();
@@ -348,8 +395,9 @@ async function start(root: HTMLElement): Promise<void> {
     }
     for (const side of SIDES) cards[side]!.update(known, secret(side) ? null : phase === 'clash' ? null : chosen[side], isBot(side));
     // The computer has made up its mind before you start.
-    const who: Pair<Pick | null> = [charge.who[0], charge.who[1] ?? (phase === 'pick' ? bot : null)];
-    scene.update(dt, { charge: charge.level, who, hidden: [secret(0), secret(1)], world: known });
+    const who: Pair<Pick | null> = [charge.who[0], charge.who[1]];
+    if (bot && phase === 'pick') who[theirs()] ??= bot;
+    scene.update(dt, { charge: charge.level, who, hidden: [secret(0), secret(1)], printed, world: known });
     app.render();
   }
   const loop = () => {
@@ -364,11 +412,12 @@ async function start(root: HTMLElement): Promise<void> {
   };
   document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) sound.charge([0, 0]); });
   resize();
+  await applyLook();
   quit();
   loop();
   if (debug) {
     Object.assign(window, { clash: {
-      scene, charge, again: newRound, world: () => world, phase: () => phase,
+      scene, charge, look, again: newRound, world: () => world, phase: () => phase,
       /** Stops the clock and moves it on by hand, to look at one moment. */
       step: async (s: number) => {
         stepped = true;

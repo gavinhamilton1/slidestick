@@ -33,7 +33,7 @@ Portal Clash has its own page at `/play/clash/`, with all eight champions, the f
 
 | Word | Meaning |
 |---|---|
-| Teal, Orange | The two sides. Teal is player one and Medieval. Orange is player two or the computer, and Robots |
+| Teal, Orange | The two sides. Teal is Medieval and Orange is Robots unless the players swap the colours in the menu, so that the screen matches the figures they printed. This brief uses the usual colours |
 | Champion, piece | A Dragon or Drone, Hero or Runner, Scout or Rover, Guard or Blocker |
 | Box | One of the three places on each side where a piece is held |
 | Charge ring | The ring that fills over 0.8 seconds while a piece is held still |
@@ -73,8 +73,8 @@ The table uses the medieval names, and each robot has the same numbers as the pi
 ### A round
 
 1. **Pick and charge.** Each player holds one piece they are allowed to play in one of their three boxes. The charge ring fills over 0.8 seconds while it stays there.
-2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random. An empty box never fires.
-3. **Hit.** If the attack lands on the box their piece is in, your attack comes off its defence. Both sides fire at the same moment, so both can hit, both can miss, and a piece that is knocked out still does its damage.
+2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random. The screen shows one shot and then the other, and the sides take it in turns to go first. Every shot goes through the Time Crystal, and a thinner version of the same fire, laser, arrows or bolts runs ahead of it to the box it is aimed at. An empty box never fires.
+3. **Hit.** If the attack lands on the box their piece is in, your attack comes off its defence. Both sides always get their shot, whoever went first, so both can hit, both can miss, and a piece that is knocked out still does its damage.
 4. **Fill the vault.** Every hit adds 1 energy to that team's vault, up to 5. It belongs to the team, so it is kept when a piece is knocked out.
 5. **Rest.** The piece that just played sits out the next round, unless it is the only one that side could play.
 
@@ -111,7 +111,7 @@ In 3,000 simulated battles with both sides picking at random, the first to fill 
 
 A **battle** ends when somebody takes the Time Crystal or a whole team is out, and everyone is back for the next one. A **match** is the best of 3 battles, or a single battle for a quick game. A drawn battle counts for nobody.
 
-With both sides picking at random, a typical battle is about **17 rounds** and a typical best of 3 is about **44**. A round takes about 4 seconds to charge and watch, plus however long the players take to choose. At 15 seconds a round that is about 4 minutes for a battle and 11 for a match, but the 15 seconds is a guess until children have played it. The number of battles is `battles` in `src/config.ts`.
+With both sides picking at random, a typical battle is about **17 rounds** and a typical best of 3 is about **44**. A round takes about 6 seconds to charge and watch, plus however long the players take to choose. At 17 seconds a round that is about 5 minutes for a battle and 12 for a match, but the 17 seconds is a guess until children have played it. The number of battles is `battles` in `src/config.ts`.
 
 Which box you choose still makes no difference to the odds.
 
@@ -238,8 +238,9 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 
 ## The screen
 
-- **Two layouts.** The boxes go down the left and right, or along the bottom (Teal) and top (Orange) with the players facing each other. The game uses whichever makes the boxes bigger.
-- **At the box:** the charge ring goes round the piece, with its attack and defence beside it. A hand and a figure cover most of the box, so keep both outside the 38 mm.
+- **Two layouts.** The boxes go down the left and right, or along the bottom and top with the players facing each other. Against the computer you choose which figures you play, and you always sit on the left or at the bottom. With two people that is the Medieval side. The game uses whichever makes the boxes bigger.
+- **On the box:** the champion stands on its box. If there is a printed piece in the box instead, no champion is drawn for that side, and the shots leave from and land on the piece itself.
+- **At the box:** the charge ring goes round the piece. Its attack and defence are under the champion, or beside a printed piece, and so is the hit sign. A hand and a figure cover most of the box, so keep both outside the 38 mm.
 - **For each team:** the vault with its 5 parts, and a small card with all four pieces.
 - **On pieces that can't play:** the resting badge.
 
@@ -249,7 +250,7 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 | Fingers | Tap a card, then hold a finger in a box |
 | Mouse | Click a card, then a box. Against another person the first choice stays hidden until both have picked |
 
-Against the computer, Orange has already chosen when the round starts, and shows a question mark until both fire.
+The computer has already chosen when the round starts, and shows a question mark until both are charged.
 
 ## The code
 
@@ -260,6 +261,8 @@ Against the computer, Orange has already chosen when the round starts, and shows
 | [world.ts](../src/clash/world.ts) | The rules. Knows nothing about the screen |
 | [charge.ts](../src/clash/charge.ts) | The two charge rings |
 | [bot.ts](../src/clash/bot.ts) | The computer player |
+| [look.ts](../src/clash/look.ts) | Which end each side sits at, and which colour it wears |
+| [pictures.ts](../src/clash/pictures.ts) | Loads the pictures, and dyes them when the colours are swapped |
 | [cast.ts](../src/clash/cast.ts) | The name, picture, size and weapon of each champion |
 | [puppet.ts](../src/clash/puppet.ts) | How each champion moves, by bending its picture |
 | [scene.ts](../src/clash/scene.ts) | The battlefield, the attacks and the order things happen in |
@@ -314,7 +317,7 @@ To run it, use `npm run dev` and open `/play/#showdown`. Before the `#` you can 
 
 ## What is settled and what isn't
 
-**Gavin decided:** the name and the story, one Time Crystal, Medieval on Teal against Robots on Orange, every piece resting after it plays, the charge ring, a team vault with 5 parts, stats at the box, attacks only from the champions, the numbers for each piece, the Scout's certain hit, the ages, the look of the concept sheet, the rules of the Guard fight, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+**Gavin decided:** the name and the story, one Time Crystal, Medieval against Robots with a choice of who is Teal and who is Orange, every piece resting after it plays, the charge ring, a team vault with 5 parts, stats at the box, attacks only from the champions, the numbers for each piece, the Scout's certain hit, the ages, the look of the concept sheet, the rules of the Guard fight, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
 
 **Still open:**
 
