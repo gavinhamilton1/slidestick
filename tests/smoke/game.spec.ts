@@ -91,6 +91,39 @@ test('losing and winning both lead to another game', async ({ page }) => {
   await expect(page.getByText('Best score 1,234')).toBeVisible();
 });
 
+test('the station gets angry, breaks up and leaves a fresh game behind it', async ({ page }) => {
+  await page.goto('/play/?sim=1&debug=1#play');
+  await phase(page, 'playing');
+  await page.evaluate(() => {
+    const w = window.rocketWorld;
+    w.wave = w.level.waves.length - 2;
+    w.time = 140;
+    w.entries = [];
+    w.enemies = [];
+  });
+  /** Fire this many shots straight through the gap. */
+  const shoot = (shots: number) => page.evaluate((n) => {
+    const w = window.rocketWorld;
+    for (let i = 0; i < n; i++) {
+      const e = w.boss!, a = e.boss!.ringAngle, s = w.shots[i]!;
+      const x = e.x + Math.cos(a) * 26, y = e.y + Math.sin(a) * 26;
+      Object.assign(s, { active: true, x, y, px: x, py: y, vx: -Math.cos(a) * 180, vy: -Math.sin(a) * 180 });
+    }
+  }, shots);
+  // All of it has to be on the screen, because shots that leave the screen are gone.
+  await expect.poll(() => page.evaluate(() => window.rocketWorld.boss?.y ?? 0), { timeout: 10_000 }).toBeGreaterThan(40);
+  await shoot(20);
+  await expect.poll(() => page.evaluate(() => window.rocketWorld.boss?.boss?.phase)).toBe(2);
+  await shoot(20);
+  await phase(page, 'won');
+  // There is time to watch it blow up.
+  await expect(page.getByRole('heading', { name: 'Station destroyed' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Station destroyed' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await phase(page, 'playing');
+  await expect(page.locator('.play')).toHaveAttribute('data-score', '0');
+});
+
 test('the play area is upright on a computer', async ({ page }) => {
   for (const [hash, stage] of [['play', '.play'], ['duel', '.duel']] as const) {
     await page.goto(`/play/?sim=1&debug=1#${hash}`);

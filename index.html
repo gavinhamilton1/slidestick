@@ -4,20 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#10123d" />
-    <title>Slidestick: a 3D printed controller for your tablet</title>
-    <meta name="description" content="Slide it, twist it and press it. A free 3D printed controller for touchscreens with no electronics, and free games to play with it." />
-    <link rel="canonical" href="https://slidestick.fun/" />
-    <meta property="og:title" content="Slidestick: a 3D printed controller for your tablet" />
-    <meta property="og:description" content="Slide it, twist it and press it. A free 3D printed controller for touchscreens with no electronics, and free games to play with it." />
+    <title>Tapbits: 3D printed pieces and games for your tablet</title>
+    <meta name="description" content="Free games for a tablet that you play with 3D printed pieces, your fingers or a mouse. The pieces have no electronics and you can print them at home." />
+    <link rel="canonical" href="https://tapbits.fun/" />
+    <meta property="og:title" content="Tapbits: 3D printed pieces and games for your tablet" />
+    <meta property="og:description" content="Free games for a tablet that you play with 3D printed pieces, your fingers or a mouse. The pieces have no electronics and you can print them at home." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://slidestick.fun/" />
-    <meta property="og:image" content="https://slidestick.fun/share.png" />
+    <meta property="og:url" content="https://tapbits.fun/" />
+    <meta property="og:image" content="https://tapbits.fun/share.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="./site/img/mascot.svg" />
     <link rel="manifest" href="./app.webmanifest" vite-ignore />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" vite-ignore />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Slidestick" />
+    <meta name="apple-mobile-web-app-title" content="Tapbits" />
     <link rel="stylesheet" href="./site/site.css" />
   </head>
   <body>
@@ -33,9 +33,9 @@
     <main id="main">
       <section class="hero">
         <div class="words">
-          <img class="logo" src="./site/img/logo.webp" width="1200" height="603" alt="Slidestick" />
+          <img class="logo" src="./site/img/logo.svg" width="1200" height="619" alt="Tapbits" />
           <h1>Give your touchscreen something to hold on to</h1>
-          <p>The Slidestick is a 3D printed controller that sits on the glass of a tablet. You slide it to move, twist it to turn and press the button on top to fire. There are no batteries or electronics in it, and the games are free.</p>
+          <p>Tapbits are 3D printed pieces that you play with on the glass of a tablet. There is a controller called the Slidestick and sixteen figures to battle with, and none of them have any batteries or electronics. The games are free.</p>
           <div class="buttons">
             <a class="button" href="./play/">Play now</a>
             <a class="button second" href="#print">Print one</a>
@@ -47,14 +47,15 @@
 
       <section class="how">
         <div class="words">
-          <h2>Four moves and no electronics</h2>
+          <img class="logo" src="./site/img/slidestick-logo.webp" width="1200" height="603" loading="lazy" alt="Slidestick" />
+          <h2>The controller with four moves</h2>
           <dl class="moves">
             <dt>Slide</dt><dd>it across the glass to move.</dd>
             <dt>Twist</dt><dd>it to turn, all the way round if you like.</dd>
             <dt>Press</dt><dd>the button on top to fire.</dd>
             <dt>Lift</dt><dd>it off the glass to pause, or to take a penalty in Puck Duel.</dd>
           </dl>
-          <p>It is printed in conductive plastic, so the pads underneath carry the touch of your hand to the screen, and the screen sees them as fingertips. Three of them make an uneven triangle, which is how the game knows which way you are pointing.</p>
+          <p>The Slidestick is printed in conductive plastic, so the pads underneath carry the touch of your hand to the screen, and the screen sees them as fingertips. Three of them make an uneven triangle, which is how the game knows which way you are pointing.</p>
         </div>
         <figure>
           <div class="pads">
@@ -69,18 +70,30 @@
         </figure>
       </section>
 
+      <section class="figures">
+        <h2>Sixteen figures in four sets</h2>
+        <p>Each figure twists onto a base with its own pattern of pads, so the game knows which piece you are holding. Every set has the same four jobs, so any of them can take on any other.</p>
+        <div class="sets">
+          <figure><img src="./site/img/figures-medieval.webp" width="900" height="366" loading="lazy" alt="The Dragon, Hero, Scout and Guard" /><figcaption>Medieval</figcaption></figure>
+          <figure><img src="./site/img/figures-robots.webp" width="900" height="356" loading="lazy" alt="The Drone, Runner, Rover and Blocker" /><figcaption>Robots</figcaption></figure>
+          <figure><img src="./site/img/figures-magic.webp" width="900" height="356" loading="lazy" alt="The Phoenix, Sorcerer, Witch and Dwarf" /><figcaption>Magic</figcaption></figure>
+          <figure><img src="./site/img/figures-military.webp" width="900" height="359" loading="lazy" alt="The Jet, Ranger, Soldier and Tank" /><figcaption>Military</figcaption></figure>
+        </div>
+        <p>The figures are newer than the Slidestick and I haven't tried them all on a real screen yet. The <a href="https://github.com/gavinhamilton1/slidestick/tree/main/figures">files to print</a> are with the source code, along with <a href="https://github.com/gavinhamilton1/slidestick#board-game-pieces">how to put them together</a>.</p>
+      </section>
+
       <section class="games">
-        <h2>Six games so far</h2>
+        <h2>Three games so far</h2>
         <article>
           <img src="./site/img/portal-clash.webp" width="1200" height="834" loading="lazy" alt="Portal Clash, with a dragon breathing blue fire across a rift in time at a robot drone, and the Time Crystal between them" />
           <div>
-            <h3>Showdown: Portal Clash</h3>
+            <h3>Portal Clash</h3>
             <p><b>Two players, or one against the computer.</b> Medieval champions, robots, magic and the military are fighting over the Time Crystal. You both hold a piece in one of your boxes to charge it up, and then they fire at each other across the rift.</p>
             <p>Every hit puts energy in your vault. The first to fill theirs takes the crystal home. It is new, so I'm still trying it out.</p>
           </div>
         </article>
         <article>
-          <img src="./site/img/puck-duel.webp" width="1200" height="834" loading="lazy" alt="Puck Duel, with two ringed Slidesticks facing each other across a table and a puck from each in play" />
+          <img src="./site/img/puck-duel.webp" width="1200" height="834" loading="lazy" alt="Puck Duel cover art: a blue ring and an orange ring in a neon arena, with a glowing puck flying between them" />
           <div>
             <h3>Puck Duel</h3>
             <p><b>Two players, or one against the computer.</b> It is a bit like air hockey, except that your Slidestick is both the goal and the shooter, so you have to open yourself up to take a shot.</p>
@@ -95,7 +108,7 @@
             <p>The station only takes damage through the gap in its ring, so you need to move around below it and fire when the gap comes round to you.</p>
           </div>
         </article>
-        <p>There are three board games for two as well, called Ember, Bedrock and Showdown, and you can play all of them with your fingers or a mouse.</p>
+        <p>You can play all of them with your fingers or a mouse as well.</p>
         <div class="buttons">
           <a class="button" href="./play/">Play them in your browser</a>
           <span class="small">They're free and there is no account or install.</span>
@@ -103,7 +116,7 @@
       </section>
 
       <section class="print" id="print">
-        <h2>Print your own</h2>
+        <h2>Print a Slidestick</h2>
         <div class="split">
           <div>
             <p>The Slidestick is three parts that print without supports and clip together, with no glue. The files are free to use, change and share.</p>
@@ -144,11 +157,11 @@
         <div>
           <div>
             <h3>Use the model</h3>
-            <p>The 3D model is under <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE-3D-MODEL.md">CC BY 4.0</a>, so you can print it, change it and even sell it, as long as you give credit.</p>
+            <p>The 3D models are under <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE-3D-MODEL.md">CC BY 4.0</a>, so you can print them, change them and even sell them, as long as you give credit.</p>
           </div>
           <div>
             <h3>Build a game</h3>
-            <p>The code is under the <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE">MIT licence</a>. The part that tracks the Slidestick is separate from the games, so you can <a href="https://github.com/gavinhamilton1/slidestick#build-your-own-game">drop it into your own</a>.</p>
+            <p>The code is under the <a href="https://github.com/gavinhamilton1/slidestick/blob/main/LICENSE">MIT licence</a>. The part that tracks the pieces is separate from the games, so you can <a href="https://github.com/gavinhamilton1/slidestick#build-your-own-game">drop it into your own</a>.</p>
           </div>
         </div>
       </section>

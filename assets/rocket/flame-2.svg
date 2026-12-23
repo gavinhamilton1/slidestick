@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -30 120 260">
+<defs><linearGradient id="flame-outer" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200"><stop offset="0" stop-color="#ffb347"/><stop offset="0.5" stop-color="#ff8a2a"/><stop offset="1" stop-color="#f2541b" stop-opacity="0.85"/></linearGradient>
+<linearGradient id="flame-inner" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="150"><stop offset="0" stop-color="#fff3b8"/><stop offset="0.6" stop-color="#ffd15c"/><stop offset="1" stop-color="#ffab3a" stop-opacity="0.9"/></linearGradient><filter id="flame-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<path d="M0 -14C23.8 -14 34 6 34 24L28.1 70.5L21.4 56.1L21.9 139.7L12.1 117.8L2.1 185L-12.1 117.8L-22.5 137.8L-21.4 56.1L-34.8 75.8L-34 24C-34 6 -23.8 -14 0 -14Z" fill="#ff8a2a" opacity=".55" filter="url(#flame-glow)"/>
+<path d="M0 -14C23.1 -14 33 6 33 24L31.7 59.6L22.5 40.9L24.7 99.2L16.6 87.4L14.3 152.6L9 133.9L-2.1 186L-9 133.9L-17.1 144.7L-16.6 87.4L-26.7 103.5L-22.5 40.9L-31.5 51.1L-33 24C-33 6 -23.1 -14 0 -14Z" fill="url(#flame-outer)" stroke-linejoin="round"/>
+<path d="M0 -14C15.4 -14 22 6 22 24L18.9 53.5L13.9 44.6L13.9 109.3L7.8 93.6L-1.1 147L-7.8 93.6L-10.7 108.6L-13.9 44.6L-21.3 58.2L-22 24C-22 6 -15.4 -14 0 -14Z" fill="url(#flame-inner)"/><path d="M0 -14C8.4 -14 12 6 12 24L8.6 51.6L6.1 42.3L-0.3 90L-6.1 42.3L-10.3 47.9L-12 24C-12 6 -8.4 -14 0 -14Z" fill="#fffbe6"/>
+</svg>

@@ -1,0 +1,163 @@
+import { Container, Graphics, Text, type TextStyleFontWeight } from 'pixi.js';
+import { CONFIG } from '../config';
+import { outBack } from './actors';
+import type { Pose2, World } from './world';
+
+const G = CONFIG.game;
+const FONT = 'system-ui, sans-serif';
+const MINT = 0x7ee0a1, DARK = 0x1c2745, RED = 0xff5d5d, VIOLET = 0xb9a3ff, AMBER = 0xffb347;
+
+/** The shields, the score, the station's health and the names of the waves. Letters are drawn in px, or they would be blurred. */
+export class Hud {
+  readonly box = new Container();
+  private readonly left = new Container();
+  private readonly right = new Container();
+  private readonly middle = new Container();
+  private readonly shields: Graphics[];
+  private readonly score: Text;
+  private readonly combo: Text;
+  private readonly bar = new Graphics();
+  private readonly banner: Text;
+  private readonly lines = new Graphics();
+  private readonly pops: { text: Text; age: number; y: number }[] = [];
+  private readonly pulse: number[];
+  private had = G.rocket.shields;
+  private counted = 0; // the score on the screen, which runs up to the real one
+  private bump = 0;
+  private times = 1;
+  private health = 0; // on the bar, which drops a little after the real one
+  private bannerAge = Infinity;
+
+  constructor(private readonly s: number) {
+    const word = (parent: Container, mm: number, weight: TextStyleFontWeight, fill: number) => {
+      const t = new Text({ text: '', style: { fontFamily: FONT, fontSize: mm * s, fontWeight: weight, fill, stroke: { color: 0x060914, width: mm * s * 0.12, join: 'round' } } });
+      parent.addChild(t);
+      return t;
+    };
+    this.box.addChild(this.left, this.right, this.middle);
+    // Small shields in a row.
+    this.shields = Array.from({ length: G.rocket.shields }, (_, i) => {
+      const g = new Graphics().moveTo(0, -3.4).lineTo(2.9, -2.3).lineTo(2.9, 0.5).quadraticCurveTo(2.5, 2.8, 0, 3.8).quadraticCurveTo(-2.5, 2.8, -2.9, 0.5).lineTo(-2.9, -2.3).closePath()
+        .fill(0xffffff).stroke({ color: 0x060914, width: 0.6 });
+      g.position.set((8 + i * 7.2) * s, 9 * s);
+      this.left.addChild(g);
+      return g;
+    });
+    this.pulse = this.shields.map(() => 0);
+    this.score = word(this.right, 8, '800', 0xffffff);
+    this.combo = word(this.right, 5, '800', AMBER);
+    this.score.anchor.set(1, 0.5);
+    this.combo.anchor.set(1, 0.5);
+    this.middle.addChild(this.bar);
+    this.banner = word(this.box, 10, '900', 0xffffff);
+    this.banner.anchor.set(0.5);
+    this.box.addChild(this.lines);
+  }
+
+  announce(name: string, danger: boolean): void {
+    this.banner.text = name;
+    this.banner.style.fill = danger ? RED : 0xffffff;
+    this.bannerAge = 0;
+  }
+
+  /** Points that float up from what earned them. */
+  pop(x: number, y: number, points: number, big: boolean): void {
+    let p = this.pops.find((q) => q.age >= 1);
+    if (!p) {
+      if (this.pops.length >= 12) return;
+      const text = new Text({ text: '', style: { fontFamily: FONT, fontSize: 5 * this.s, fontWeight: '800', fill: 0xffe9b0, stroke: { color: 0x060914, width: 0.9 * this.s, join: 'round' } } });
+      text.anchor.set(0.5);
+      this.box.addChild(text);
+      this.pops.push(p = { text, age: 1, y: 0 });
+    }
+    p.text.text = `+${points}`;
+    p.text.x = x * this.s;
+    p.y = y * this.s;
+    p.text.scale.set(big ? 1.8 : 1);
+    p.age = 0;
+  }
+
+  reset(): void {
+    this.had = G.rocket.shields;
+    this.counted = 0;
+    this.score.text = '0';
+    this.pulse.fill(0);
+    this.health = 0;
+    this.bannerAge = Infinity;
+    for (const p of this.pops) p.age = 1;
+  }
+
+  update(dt: number, world: World, pose: Pose2, calm: boolean, clock: number): void {
+    const { s } = this, w = world.width;
+    /** Fades a corner when the rocket is close to it. */
+    const fade = (el: Container, x: number, bw: number, bh: number) => {
+      const d = Math.hypot(Math.max(x - pose.x, 0, pose.x - x - bw), Math.max(5 - pose.y, 0, pose.y - 5 - bh));
+      el.alpha += ((d < G.hud.fadeDistanceMm ? G.hud.fadedAlpha : 1) - el.alpha) * Math.min(1, dt * 10);
+    };
+    fade(this.left, 5, 40, 14);
+    fade(this.right, w - 50, 45, 14);
+
+    if (world.shields !== this.had) {
+      for (let i = Math.min(world.shields, this.had); i < Math.max(world.shields, this.had); i++) if (this.pulse[i] !== undefined) this.pulse[i] = 1;
+      this.had = world.shields;
+    }
+    this.shields.forEach((g, i) => {
+      const p = this.pulse[i] = Math.max(0, this.pulse[i]! - dt * 2.2), full = i < world.shields;
+      const last = full && world.shields === 1 && !calm ? 0.12 * Math.sin(clock * 9) : 0;
+      g.scale.set(s * (1 + (calm ? 0 : p * 0.7) + last));
+      g.tint = full ? (world.shields === 1 ? AMBER : MINT) : p > 0 ? RED : DARK;
+    });
+
+    if (this.counted !== world.score) {
+      if (world.score > this.counted) this.bump = 1;
+      const step = Math.max(1, Math.ceil((world.score - this.counted) * Math.min(1, dt * 12)));
+      this.counted = Math.min(world.score, this.counted + step);
+      this.score.text = this.counted.toLocaleString('en');
+    }
+    this.bump *= Math.exp(-8 * dt);
+    this.score.scale.set(1 + (calm ? 0 : this.bump * 0.14));
+    this.score.position.set((w - 5) * s, 9 * s);
+    if (world.multiplier !== this.times || this.combo.text === '') {
+      this.times = world.multiplier;
+      this.combo.text = `Combo ×${this.times}`;
+    }
+    this.combo.visible = this.times > 1;
+    this.combo.position.set((w - 5) * s, 16 * s);
+
+    const { boss } = world;
+    this.middle.visible = !!boss;
+    if (boss) {
+      const bw = Math.min(90, w - 90), x = (w - bw) / 2, full = G.enemies.boss.health, colour = boss.boss!.phase === 1 ? VIOLET : RED;
+      // It fills up as the station arrives.
+      if (this.health < boss.health) this.health = Math.min(boss.health, this.health + dt * full * 0.7);
+      else this.health += (boss.health - this.health) * Math.min(1, dt * 4);
+      fade(this.middle, x, bw, 5);
+      const g = this.bar.clear(), part = (n: number) => Math.max(0.01, (bw - 1) * (n / full)) * s;
+      g.roundRect(x * s, 6 * s, bw * s, 5 * s, 2.5 * s).fill({ color: 0x0a0f20, alpha: 0.85 }).stroke({ color: colour, width: 0.5 * s, alpha: 0.8 });
+      g.roundRect((x + 0.5) * s, 6.5 * s, part(this.health), 4 * s, 2 * s).fill(0xffffff);
+      g.roundRect((x + 0.5) * s, 6.5 * s, part(Math.min(this.health, boss.health)), 4 * s, 2 * s).fill(colour);
+      g.roundRect((x + 1.5) * s, 7.1 * s, Math.max(0.01, part(Math.min(this.health, boss.health)) - 2 * s), 1 * s, 0.5 * s).fill({ color: 0xffffff, alpha: 0.4 });
+      // Where it gets angry.
+      g.rect((x + bw * (G.boss.phase2Health / full)) * s - 0.25 * s, 6 * s, 0.5 * s, 5 * s).fill({ color: 0x0a0f20, alpha: 0.9 });
+    } else this.health = 0;
+
+    this.bannerAge += dt;
+    const t = this.bannerAge, on = t < 2.2, y = world.height * 0.2 * s;
+    this.banner.visible = this.lines.visible = on;
+    if (on) {
+      const a = Math.min(1, t / 0.15) * Math.min(1, (2.2 - t) * 3), long = 60 * s * (calm ? 1 : 1 - (1 - Math.min(1, t / 0.5)) ** 3);
+      this.banner.alpha = a;
+      this.banner.position.set((w / 2) * s, y);
+      this.banner.scale.set(calm ? 1 : 2.2 - 1.2 * outBack(Math.min(1, t / 0.35)));
+      const g = this.lines.clear();
+      for (const side of [-1, 1]) g.roundRect((w / 2) * s - long / 2, y + side * 8 * s - 0.3 * s, long, 0.6 * s, 0.3 * s).fill({ color: this.banner.style.fill as number, alpha: a * 0.7 });
+    }
+
+    for (const p of this.pops) {
+      p.age = Math.min(1, p.age + dt * 1.2);
+      p.text.visible = p.age < 1;
+      p.text.y = p.y - (1 - (1 - p.age) ** 2) * 9 * s;
+      p.text.alpha = Math.min(1, (1 - p.age) * 3);
+    }
+  }
+}

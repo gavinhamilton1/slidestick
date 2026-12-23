@@ -1,6 +1,5 @@
 import { CONFIG } from '../config';
-import { SIDE_COLOURS } from '../ember/render';
-import { KIND_NAMES, ROSTER } from '../ember/world';
+import { KIND_NAMES, ROSTER, SIDE_COLOURS } from '../clash/pieces';
 import {
   bindSimulatorInput, boardSet, PairSimulator, PieceSetTracker, PieceSimulator, pieceSet, slidestick,
   TouchSource, type FrameSource, type PieceProfile, type TouchPoint, type TrackerConfig,

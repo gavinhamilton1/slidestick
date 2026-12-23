@@ -124,7 +124,7 @@ describe('codes', () => {
   });
 
   it('makes a QR code the right size, and refuses one that is too long', () => {
-    expect(makeQr('https://slidestick.fun/play/#link=BCDFG')).toHaveLength(29);
+    expect(makeQr('https://tapbits.fun/play/#link=BCDFG')).toHaveLength(29);
     expect(() => makeQr('x'.repeat(107))).toThrow();
   });
 });

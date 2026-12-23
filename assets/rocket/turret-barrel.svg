@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -120 168 240">
+<defs><linearGradient id="turret-steel" gradientUnits="userSpaceOnUse" x1="-20" y1="0" x2="20" y2="0"><stop offset="0" stop-color="#b9c4d4"/><stop offset="0.5" stop-color="#7b879b"/><stop offset="1" stop-color="#4b566a"/></linearGradient>
+<linearGradient id="turret-tip" gradientUnits="userSpaceOnUse" x1="-20" y1="-100" x2="20" y2="-84"><stop offset="0" stop-color="#ffd08f"/><stop offset="1" stop-color="#e07d28"/></linearGradient><linearGradient id="turret-house" gradientUnits="userSpaceOnUse" x1="-20" y1="-26" x2="22" y2="26"><stop offset="0" stop-color="#8e9bb0"/><stop offset="1" stop-color="#3e485c"/></linearGradient></defs>
+<g stroke="#1a1410" stroke-width="4.5" stroke-linejoin="round"><path d="M-19 -86H-5V-8H-19Z" fill="url(#turret-steel)"/><path d="M-21 -102H-3V-82H-21Z" fill="url(#turret-tip)"/><path d="M-19 -56H-5" stroke-width="3"/><path d="M5 -86H19V-8H5Z" fill="url(#turret-steel)"/><path d="M3 -102H21V-82H3Z" fill="url(#turret-tip)"/><path d="M5 -56H19" stroke-width="3"/>
+<path d="M-22 -30H22L27 -22V20L18 29H-18L-27 20V-22Z" fill="url(#turret-house)"/><path d="M-13 -14H13V14H-13Z" fill="#232a3a" stroke-width="3.5"/></g>
+<path d="M-20 -18V14" stroke="#dfe7f2" stroke-width="3.5" stroke-linecap="round" opacity=".8"/><path d="M-7 -7H7M-7 0H7M-7 7H7" stroke="#ffa54d" stroke-width="3" stroke-linecap="round"/>
+<path d="M-17 -82V-62M7 -82V-62" stroke="#eef3fa" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+</svg>

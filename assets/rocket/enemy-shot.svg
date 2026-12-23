@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<defs><radialGradient id="enemy-shot-glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="48"><stop offset="0" stop-color="#ff5d5d" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ff3b3b" stop-opacity="0.45"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></radialGradient>
+<radialGradient id="enemy-shot-ball" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="25"><stop offset="0" stop-color="#fff6ee"/><stop offset="0.34" stop-color="#ffd2c4"/><stop offset="0.55" stop-color="#ff6a5e"/><stop offset="1" stop-color="#d3202f"/></radialGradient></defs>
+<circle r="48" fill="url(#enemy-shot-glow)"/><circle r="24" fill="url(#enemy-shot-ball)" stroke="#ffb3a8" stroke-width="3"/>
+<circle r="17" fill="none" stroke="#ffe3da" stroke-width="2.5" stroke-dasharray="9 17.7" opacity=".9"/>
+</svg>

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { other, ROSTER, teamOf, type Side } from '../showdown/world';
+import { other, ROSTER, teamOf, type Side } from './pieces';
 import type { Look } from './look';
 import { pictureUrl } from './pictures';
 import type { ClashWorld } from './world';
@@ -28,7 +28,7 @@ export class TeamCards {
       el.innerHTML = `<span class="face"><img alt="" draggable="false" /><img class="rest" src="${pictureUrl('resting')}" alt="" draggable="false" /><span class="left"></span><i class="gem" hidden></i></span>
         <span class="about"><strong></strong><span class="stats">Attack <b></b></span><em></em><span class="life" title="Defence"><i><i></i></i><b></b></span></span>`;
       const [attack, left] = el.querySelectorAll<HTMLElement>('b');
-      attack!.textContent = String(CONFIG.showdown.cards[ROSTER[id]!.kind].attack);
+      attack!.textContent = String(CONFIG.clash.cards[ROSTER[id]!.kind].attack);
       // Someone else's hand may be down already, and then a tap never becomes a click.
       el.addEventListener('pointerdown', () => onPick(id));
       el.addEventListener('click', (e) => { if (e.detail === 0) onPick(id); }); // from the keyboard

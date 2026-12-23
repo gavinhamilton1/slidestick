@@ -1,12 +1,13 @@
 import { CONFIG } from '../config';
-import type { Level } from '../showdown/bot';
-import { other, teamOf, type Pick, type Side } from '../showdown/world';
+import { other, teamOf, type Pick, type Side } from './pieces';
 import { CRYSTAL, type ClashWorld } from './world';
 
 /**
  * The computer player. Every box has the same odds, so all it decides is which
  * piece to play, and whether to put it on the crystal. It tries each one against whatever the other side might play.
  */
+
+export type Level = 'easy' | 'normal' | 'hard';
 
 const V = CONFIG.clash.bot.value;
 

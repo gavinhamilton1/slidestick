@@ -3,10 +3,10 @@ import { choose } from '../../src/clash/bot';
 import { Charge } from '../../src/clash/charge';
 import { ClashWorld, CRYSTAL } from '../../src/clash/world';
 import { CONFIG } from '../../src/config';
-import type { Level } from '../../src/showdown/bot';
-import { seeded, type Pick, type Side } from '../../src/showdown/world';
+import type { Level } from '../../src/clash/bot';
+import { seeded, type Pick, type Side } from '../../src/clash/pieces';
 
-const C = CONFIG.clash, CARDS = CONFIG.showdown.cards;
+const C = CONFIG.clash, CARDS = CONFIG.clash.cards;
 const DRAGON = 0, GUARD = 1, HERO = 2, SCOUT = 3; // Teal's
 const ROVER = 4, BLOCKER = 5, DRONE = 6, RUNNER = 7; // Orange's
 const picks = (a: number, b: number): [Pick, Pick] => [{ id: a, box: 0 }, { id: b, box: 0 }];

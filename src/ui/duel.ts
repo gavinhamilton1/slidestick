@@ -1,15 +1,18 @@
+// The website doesn't let pages build code from text, and this does without it.
+import 'pixi.js/unsafe-eval';
+import { Application } from 'pixi.js';
 import { CONFIG } from '../config';
+import { DuelArt, picture } from '../duel/art';
 import { DuelBot } from '../duel/bot';
-import { drawDuel, SIDE_COLOURS, SIDE_NAMES } from '../duel/render';
+import { SIDE_NAMES } from '../duel/look';
+import { DuelScene } from '../duel/scene';
 import { DuelWorld, forward, type DuelEventType, type Result, type Side } from '../duel/world';
 import { audio } from '../game/audio';
-import { Effects } from '../game/effects';
 import type { GameEventType } from '../game/world';
 import { FingerPairTracker, PairTracker, slidestick } from '../piece';
 import { createDuelInput } from './duelInput';
-import { drawFingers, FINGER_HELP } from './fingerGuide';
+import { FINGER_HELP } from './fingerGuide';
 import { inputKind, loadScale } from './input';
-import { prepareCanvas } from './labDraw';
 import { keepPortrait } from './portrait';
 import { button, choice, line, options } from './menuParts';
 import { loadControls, loadLiftGap, loadSettings, settingsButtons } from './settings';
@@ -62,8 +65,9 @@ export function mountDuel(root: HTMLElement): () => void {
   }, CONFIG.piece.pair, scale, () => canvas.clientHeight);
   input.source.onFrame((f) => pair.handleFrame(f));
 
+  const app = new Application();
   let phase: Phase = 'menu';
-  let fx = new Effects(loadSettings().reducedMotion);
+  let scene: DuelScene | null = null; // until its pictures have been drawn
   let world = newWorld();
   let bot = new DuelBot(world, 1);
   let phaseAge = 0;
@@ -86,20 +90,7 @@ export function mountDuel(root: HTMLElement): () => void {
   function onEvent(type: DuelEventType, x: number, y: number, side: Side): void {
     const sound = SOUNDS[type];
     if (sound) audio.play(sound, 4);
-    const colour = SIDE_COLOURS[side], all = Math.PI * 2;
-    if (type === 'fire') fx.burst(x, y, 8, world.players[side].heading, 1, 60, 0.25, '#ffffff');
-    if (type === 'wall') fx.burst(x, y, 5, 0, all, 35, 0.25, colour);
-    if (type === 'deflect' || type === 'clash') fx.burst(x, y, 10, 0, all, 60, 0.3, '#ffffff');
-    if (type === 'expire') {
-      fx.burst(x, y, 26, 0, all, 70, 0.5, colour);
-      fx.ring(x, y, 4, 14, 0.4, colour);
-    }
-    if (type === 'goal') {
-      fx.burst(x, y, 70, 0, all, 120, 1, colour);
-      fx.ring(x, y, 10, 70, 1, colour);
-      fx.shake = 3;
-    }
-    if (type === 'penalty') fx.ring(x, y, 40, 27, 0.5, '#dcecff');
+    scene?.event(type, x, y, side, world);
   }
 
   const isBot = (side: Side) => side === 1 && opponent === 'computer';
@@ -112,8 +103,8 @@ export function mountDuel(root: HTMLElement): () => void {
   }
 
   function startMatch(): void {
-    fx = new Effects(loadSettings().reducedMotion);
     world = newWorld();
+    scene?.reset();
     bot = new DuelBot(world, 1);
     // Let the keyboard reach the pieces instead of the menu.
     (document.activeElement as HTMLElement | null)?.blur();
@@ -122,12 +113,12 @@ export function mountDuel(root: HTMLElement): () => void {
 
   // ---- menus ----
 
-  function showMenu(id: string, title: string, parts: () => HTMLElement[]): void {
+  function showMenu(id: string, title: string | HTMLElement, parts: () => HTMLElement[], above?: HTMLElement): void {
     if (shown === id) return;
     shown = id;
     const h1 = document.createElement('h1');
-    h1.textContent = title;
-    menu.replaceChildren(h1, ...parts());
+    h1.append(title);
+    menu.replaceChildren(...(above ? [above] : []), h1, ...parts());
     menu.hidden = false;
   }
 
@@ -145,7 +136,7 @@ export function mountDuel(root: HTMLElement): () => void {
 
   function updateMenu(): void {
     if (phase === 'menu') {
-      showMenu('menu', 'Puck Duel', () => [
+      showMenu('menu', picture('logo', 'Puck Duel'), () => [
         line('Fire a puck into the other goal. Let go or lift off and you freeze for 3 seconds.'),
         line('If the scores are level at the end, whoever faced forward for longer wins.'),
         options('Opponent', OPPONENTS, (v) => (v === 'person' ? 'Person' : 'Computer'),
@@ -165,15 +156,18 @@ export function mountDuel(root: HTMLElement): () => void {
       const left = kind === 'sim' ? 'Blue presses L. Orange presses P.' : 'Blue plays at the bottom, Orange at the top.';
       showMenu(`waiting ${missing.join()}`, fingers ? 'Place your fingers' : 'Place your Slidesticks', () => [
         line(`Waiting for ${missing.join(' and ')}. ${left}`), ...settingsButtons((s) => {
-          fx.reducedMotion = s.reducedMotion;
+          if (scene) scene.calm = s.reducedMotion;
         }), quit(),
       ]);
     } else if (phase === 'over' && phaseAge > D.goalPauseS && world.result) {
-      const { title, why } = describe(world.result);
+      if (shown === 'over') return;
+      const { title, why } = describe(world.result), { winner } = world.result;
+      const badge = winner === null ? undefined : picture(winner === 0 ? 'badge-blue' : 'badge-orange', '');
+      if (badge) badge.className = 'badge';
       showMenu('over', title, () => [
         line(why), button('Play again', startMatch, true),
         button('Change match', () => go('menu')), quit(),
-      ]);
+      ], badge);
     } else if (shown !== '') {
       shown = '';
       menu.hidden = true;
@@ -198,6 +192,10 @@ export function mountDuel(root: HTMLElement): () => void {
     upright.fit();
     const { w, h } = size();
     world.resize(w, h);
+    if (scene) {
+      app.renderer.resize(canvas.clientWidth, canvas.clientHeight);
+      scene.resize(w, h);
+    }
     notice.hidden = Math.min(w, h) >= CONFIG.game.minArenaSideMm;
     notice.textContent = 'This screen is small for two players.';
   }
@@ -236,7 +234,6 @@ export function mountDuel(root: HTMLElement): () => void {
       absentFor = anyone ? 0 : absentFor + dt;
       if (phase === 'playing' && absentFor >= D.abandonedS) go('waiting');
     }
-    if (phase !== 'waiting') fx.update(dt);
     updateMenu();
 
     let banner: string | null = null;
@@ -249,11 +246,9 @@ export function mountDuel(root: HTMLElement): () => void {
       banner = world.result?.by === 'goals' ? 'Goal' : 'Time';
       bannerSide = world.result?.winner ?? null;
     }
-    const { ctx } = prepareCanvas(canvas);
-    drawDuel(ctx, scale, world, fx, {
-      clock: now / 1000, banner, bannerSide, menu: phase === 'menu', fingers: fingers !== null, held: [isHeld(0), isHeld(1)],
+    scene?.update(dt, world, {
+      banner, bannerSide, menu: phase === 'menu', live: phase === 'playing', fingers: fingers?.trackers ?? null, held: [isHeld(0), isHeld(1)],
     });
-    if (fingers) for (const s of SIDES) drawFingers(ctx, scale, fingers.trackers[s], SIDE_COLOURS[s]);
     if (stage.dataset.phase !== phase) stage.dataset.phase = phase;
     const score = world.players.map((p) => p.score).join('-');
     if (stage.dataset.score !== score) stage.dataset.score = score;
@@ -274,8 +269,41 @@ export function mountDuel(root: HTMLElement): () => void {
   }
   loop();
 
+  let gone = false;
+  async function draw(): Promise<void> {
+    await app.init({
+      canvas, preference: 'webgl', // the lens is only written for WebGL
+      width: canvas.clientWidth, height: canvas.clientHeight, antialias: true, autoStart: false, sharedTicker: false,
+      resolution: Math.min(CONFIG.clash.maxPixelRatio, devicePixelRatio || 1), background: '#081019', powerPreference: 'high-performance',
+    });
+    app.ticker.stop();
+    // Pixi listens to touches by default, which would get in the way of telling the pieces apart.
+    app.renderer.events.setTargetElement(null as unknown as HTMLElement);
+    const art = gone ? null : await DuelArt.load(scale * app.renderer.resolution);
+    if (gone || !art) {
+      art?.destroy();
+      app.destroy();
+      return;
+    }
+    scene = new DuelScene(app, art, scale);
+    scene.calm = loadSettings().reducedMotion;
+    resize();
+    stage.dataset.drawn = '';
+  }
+  draw().catch((e: unknown) => {
+    console.error(e);
+    notice.hidden = false;
+    notice.textContent = 'The table can’t be drawn in this browser. Puck Duel needs WebGL.';
+  });
+
   return () => {
+    gone = true;
     cancelAnimationFrame(raf);
+    if (scene) {
+      scene.destroy();
+      scene = null;
+      app.destroy();
+    }
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('resize', resize);
     upright.dispose();

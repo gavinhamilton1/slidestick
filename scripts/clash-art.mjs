@@ -1,10 +1,10 @@
-// Turns the SVGs in assets/showdown into the pictures that Portal Clash loads.
+// Turns the SVGs in assets/clash into the pictures that Portal Clash loads.
 // Run it after changing the artwork: node scripts/clash-art.mjs
 // Add the start of a name to do only those, such as: node scripts/clash-art.mjs energy
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const FROM = 'assets/showdown/', TO = 'src/clash/art/';
+const FROM = 'assets/clash/', TO = 'src/clash/art/';
 // name, source, width in pixels, and the parts to rub out (in the SVG's own units)
 const art = [
   ['board', 'board/board-empty', 2200],

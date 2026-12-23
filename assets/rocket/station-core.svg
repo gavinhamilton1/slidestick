@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -130 260 260">
+<defs><radialGradient id="station-core-glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="128"><stop offset="0" stop-color="#b6ff6b" stop-opacity="0.85"/><stop offset="0.55" stop-color="#7be03c" stop-opacity="0.35"/><stop offset="1" stop-color="#5fd02c" stop-opacity="0"/></radialGradient>
+<linearGradient id="station-core-top" gradientUnits="userSpaceOnUse" x1="-36" y1="-40" x2="36" y2="40"><stop offset="0" stop-color="#f3ffd9"/><stop offset="0.45" stop-color="#b6ff6b"/><stop offset="1" stop-color="#6fd63e"/></linearGradient></defs>
+<circle r="128" fill="url(#station-core-glow)"/><path d="M0 -92L79.7 -46L79.7 46L0 92L-79.7 46L-79.7 -46Z" fill="#7be03c" stroke="#173a12" stroke-width="8" stroke-linejoin="round"/>
+<g stroke="#d9ffb0" stroke-width="2.5" stroke-linejoin="round"><path d="M0 -92L79.7 -46L43.3 -25L0 -50Z" fill="#c6ff8a"/><path d="M79.7 -46L79.7 46L43.3 25L43.3 -25Z" fill="#a6f560"/><path d="M79.7 46L0 92L0 50L43.3 25Z" fill="#6ccf3c"/><path d="M0 92L-79.7 46L-43.3 25L0 50Z" fill="#3fa02c"/><path d="M-79.7 46L-79.7 -46L-43.3 -25L-43.3 25Z" fill="#358c2a"/><path d="M-79.7 -46L0 -92L0 -50L-43.3 -25Z" fill="#62c238"/>
+<path d="M0 -50L43.3 -25L43.3 25L0 50L-43.3 25L-43.3 -25Z" fill="url(#station-core-top)"/></g>
+<path d="M-30 -16L-2 -34 14 -24 -18 4Z" fill="#fff" opacity=".7"/><path d="M8 30L30 16 32 2Z" fill="#fff" opacity=".35"/>
+<path d="M-70 -34L-6 -74" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+</svg>

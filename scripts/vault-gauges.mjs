@@ -3,7 +3,7 @@
 //   node scripts/vault-gauges.mjs && node scripts/clash-art.mjs energy
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
-const TO = 'assets/showdown/gauges/';
+const TO = 'assets/clash/gauges/';
 const parts = Number(readFileSync('src/config.ts', 'utf8').match(/^ {2}vault: (\d+)/m)[1]);
 // The row of parts. scene.ts uses the same numbers to send the energy to the right one.
 const LEFT = 88, WIDTH = 876, GAP = 10, pitch = WIDTH / parts, wide = pitch - GAP;

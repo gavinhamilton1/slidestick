@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-62 -62 124 124">
+<defs><linearGradient id="drone-body" gradientUnits="userSpaceOnUse" x1="-22" y1="-20" x2="22" y2="20"><stop offset="0" stop-color="#ffb3ea"/><stop offset="0.45" stop-color="#f373cf"/><stop offset="1" stop-color="#a83192"/></linearGradient>
+<linearGradient id="drone-wing" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="46" y2="36"><stop offset="0" stop-color="#e05cbd"/><stop offset="1" stop-color="#9c2d8a"/></linearGradient><linearGradient id="drone-wing2" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="46" y2="36"><stop offset="0" stop-color="#ff8fdc"/><stop offset="1" stop-color="#c748a8"/></linearGradient>
+<radialGradient id="drone-eye" gradientUnits="userSpaceOnUse" cx="-1" cy="-7" r="13"><stop offset="0" stop-color="#fff"/><stop offset="0.35" stop-color="#ff9df0"/><stop offset="0.75" stop-color="#b51ee0"/><stop offset="1" stop-color="#5b0f86"/></radialGradient></defs>
+<g stroke="#2b0a2e" stroke-width="4" stroke-linejoin="round"><g><path d="M12 -6C32 -8 46 10 47 40C38 30 26 26 12 28Z" fill="url(#drone-wing)"/><path d="M20 3C31 5 38 13 42 26" fill="none" stroke="#ffd0f1" stroke-width="2.5" opacity=".8"/></g><g transform="scale(-1 1)"><path d="M12 -6C32 -8 46 10 47 40C38 30 26 26 12 28Z" fill="url(#drone-wing2)"/><path d="M20 3C31 5 38 13 42 26" fill="none" stroke="#ffd0f1" stroke-width="2.5" opacity=".8"/></g>
+<path d="M-13 24H13L9 36H-9Z" fill="#4a3a5e"/>
+<path d="M0 -49C15 -32 24 -14 23 5C22 18 17 26 12 30H-12C-17 26 -22 18 -23 5C-24 -14 -15 -32 0 -49Z" fill="url(#drone-body)"/>
+<path d="M-23 12L-14 9V28M23 12L14 9V28" fill="none" stroke-width="3"/>
+<ellipse cy="-7" rx="11" ry="15" fill="url(#drone-eye)" stroke-width="3.5"/></g>
+<path d="M-16 -8C-14 -20 -9 -30 -3 -38" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".85"/><circle cx="-3.5" cy="-13" r="3" fill="#fff"/>
+</svg>

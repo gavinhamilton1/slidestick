@@ -117,91 +117,11 @@ const duel = {
   bot: { moveSpeed: 80, turnSpeed: 4.5, reactS: 0.7, lapse: 0.3, fireMinS: 0.6, fireMaxS: 1.8, aimError: 0.16 },
 };
 
-/** The board strategy game. Units are mm, for a board the width of an 11 inch tablet. */
-const ember = {
-  boardWidth: 227, // reaches grow and shrink with the real width
-  minBoard: { width: 180, height: 130 },
-  movesPerTurn: 2,
-  firstTurnMoves: 1, // going first is an advantage
-  reach: { dragon: 75, hero: 55, guard: 42, scout: 85 },
-  carryReach: 36,
-  body: 30, // the closest the middles of two pieces can be
-  guardZone: 42, // enemies can't slide closer to a guard than this
-  touch: 44, // end a move this close to an enemy and you attack it
-  help: 60, // pieces this close to the one attacked join in
-  fireWidth: 13, fireFromStart: 8, fireFromEnd: 14, fireTurns: 2,
-  emberHeat: 26, // only a hero can get closer than this
-  pickUp: 16,
-  fuseTurns: 8, // the ember flares after lying this long, so nobody can wait for ever
-  flareRadius: 48,
-  home: 38, // depth of each castle
-  edge: 16,
-  outTurns: 2,
-  minMove: 8, // less than this and the piece hasn't moved
-  slideStep: 1.5,
-  grip: {
-    fingerMm: 22, // how close to a piece a finger has to be
-    fingerDelayMs: 120, // so the first pad of a real piece isn't taken for a finger
-    settleMs: 400, // a real piece must be let go for this long to end its move
-    placeMm: 10, // how far out a real piece can be before we ask for it to be put back
-  },
-  bot: { speed: 130, pauseS: 0.45 },
-};
-
-/** The block building game. Life and damage are in half hearts, and heights in blocks. */
-const bedrock = {
-  columns: 6, rows: 8, // each player's back row is at one end
-  maxHeight: 4,
-  crystalsToWin: 3,
-  crystalsEach: 3, // buried in each half
-  days: 20, // turns each, and then night falls
-  life: 8,
-  maxHit: 4, // the most one turn can take, so nothing goes from full life to out
-  hit: { dragon: 4, hero: 3, guard: 2, scout: 1 },
-  highGround: 1, // extra when attacking from above
-  fallFree: 1, // levels that can be fallen without getting hurt
-  climb: { dragon: 2, hero: 1, guard: 1, scout: 2 },
-  flight: 3,
-  fireRange: 2,
-  fireRest: 2, // counts down at the start of each of your turns
-  scoutDigs: 2,
-  outTurns: 3,
-  backLife: 4,
-  heroLives: 2,
-  startEarth: 3,
-  stealReach: 1, // levels above its own that a piece can steal from
-  // On a screen too small for the printed pieces, the squares a piece can reach grow.
-  zoom: {
-    pieceMm: 38, // the bases are up to 36 mm across
-    smallMm: 5.5, // the squares out of reach get no smaller than this, if there is room
-    reachMm: 16, // nor the ones in reach than this
-    movedMm: 9, // a printed piece that has gone less than this has stayed where it was
-    settleMs: 400, // it has to be let go for this long to count as put down
-    fingerDelayMs: 120, // so the first pad of a printed piece isn't taken for a finger
-  },
-  // The turn passes by itself this long after there is nothing left to do, so there is
-  // time to undo. It waits longer when one of your pieces is in danger.
-  passAfterS: 1.5,
-  passInDangerS: 3.5,
-  hints: 3,
-  bot: {
-    easy: { look: 0, pick: 6 }, normal: { look: 4, pick: 2 }, hard: { look: 14, pick: 1 },
-    pauseS: 0.55,
-    value: {
-      stacked: 110, carried: 50, carriedStep: 5, nearCrystal: 1.6, buried: 2, life: 4.5, out: 12,
-      heroDown: 70, stealable: 14, beaconBase: 5, escort: 1, chase: 1.5, raid: 4, lastHero: 2,
-    },
-  },
-};
-
-/**
- * The 4 v 4 crystal game. Each player holds one piece in one of their three
- * boxes, and random lines across the board decide who hits.
- */
-const showdown = {
+/** The 4 v 4 game for the printed figures. */
+const clash = {
   boxes: 3, // on each side
-  steps: 5, // from the start to the other side's crystal
   pieceMm: 38, // the box a printed piece needs
+  fingerDelayMs: 120, // so the first pad of a printed piece isn't taken for a finger
   // Defence is the piece's life: a hit takes the attack off it.
   cards: {
     dragon: { attack: 4, defence: 8 },
@@ -209,20 +129,6 @@ const showdown = {
     scout: { attack: 2, defence: 5 },
     guard: { attack: 1, defence: 10 },
   },
-  scoutTwice: false, // whether the scout can play two rounds running
-  holdS: 0.8, // both pieces held still this long before the lines are drawn
-  drawS: 2.2, // the lines being drawn
-  showS: 2.4, // the result, before the next round
-  bot: {
-    easy: { wander: 1 }, normal: { wander: 0.3 }, hard: { wander: 0 }, // how often it picks at random
-    value: { defence: 1, out: 8, step: 2.2, stepPower: 1.6, sure: 2.5, guard: 0.6 },
-  },
-};
-
-/** Linking screens together. Units are mm and seconds. */
-// ---- portal clash ----
-const clash = {
-  // The numbers on the cards and the boxes are Showdown's.
   vault: 10, // hits to fill it, which wins the Time Crystal. Redraw its pictures if you change it: scripts/vault-gauges.mjs
   rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
@@ -258,6 +164,7 @@ const clash = {
   slowFrameMs: 24, // slower than this for a while, and the picture gets simpler
 };
 
+/** Linking screens together. Units are mm and seconds. */
 const link = {
   code: { letters: 'BCDFGHJKLMNPQRSTVWXZ', length: 5 }, // no vowels, so it never spells anything
   maxScreens: 4,
@@ -327,18 +234,20 @@ const game = {
     orbitFraction: 0.12, // of the shorter side
     height: 1 / 3, // the middle of its orbit, from the top
   },
-  flow: { slowScale: 0.25, slowMaxS: 1.5, countdownS: 1, endDelayS: 1.4 }, // 6.1
+  flow: { slowScale: 0.25, slowMaxS: 1.5, countdownS: 1, endDelayS: 1.4, wonDelayS: 3 }, // 6.1. The station takes a while to blow up
   hud: { fadeDistanceMm: 30, fadedAlpha: 0.3 }, // 6.2
   pools: { shots: 48, enemyShots: 160, particles: 500 },
+  show: {
+    maxParticles: 650, maxPixelRatio: 2,
+    slowFrameMs: 24, // slower than this for a while, and the picture gets simpler
+    wreckS: 1.9, // from the last hit to the station blowing up
+  },
 };
 
 export const CONFIG = {
   portrait,
   game,
   duel,
-  ember,
-  bedrock,
-  showdown,
   clash,
   link,
   piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },

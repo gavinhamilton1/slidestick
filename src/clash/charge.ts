@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import type { Pick } from '../showdown/world';
+import type { Pick } from './pieces';
 
 const C = CONFIG.clash;
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -84 168 168">
+<defs><linearGradient id="turret-plate" gradientUnits="userSpaceOnUse" x1="-50" y1="-50" x2="50" y2="50"><stop offset="0" stop-color="#ffc27a"/><stop offset="0.45" stop-color="#f08e35"/><stop offset="1" stop-color="#a8531a"/></linearGradient>
+<linearGradient id="turret-foot" gradientUnits="userSpaceOnUse" x1="-14" y1="-60" x2="14" y2="-40"><stop offset="0" stop-color="#ffb866"/><stop offset="1" stop-color="#b45f20"/></linearGradient><radialGradient id="turret-well" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="36"><stop offset="0" stop-color="#1c2130"/><stop offset="1" stop-color="#3d465a"/></radialGradient></defs>
+<g stroke="#2a1408" stroke-width="5" stroke-linejoin="round"><g transform="rotate(45)"><path d="M-17 -66L-12 -72H12L17 -66V-44H-17Z" fill="url(#turret-foot)"/></g><g transform="rotate(135)"><path d="M-17 -66L-12 -72H12L17 -66V-44H-17Z" fill="url(#turret-foot)"/></g><g transform="rotate(225)"><path d="M-17 -66L-12 -72H12L17 -66V-44H-17Z" fill="url(#turret-foot)"/></g><g transform="rotate(315)"><path d="M-17 -66L-12 -72H12L17 -66V-44H-17Z" fill="url(#turret-foot)"/></g>
+<path d="M-30 -56H30L56 -30V30L30 56H-30L-56 30V-30Z" fill="url(#turret-plate)"/>
+<path d="M-23 -43H23L43 -23V23L23 43H-23L-43 23V-23Z" fill="#c96d22" stroke-width="4"/><circle r="33" fill="url(#turret-well)" stroke-width="4"/></g>
+<path d="M-50 -26L-28 -50H24" fill="none" stroke="#ffe7c2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<circle r="26" fill="none" stroke="#ffa54d" stroke-width="3" stroke-dasharray="12 8.4" opacity=".9"/>
+<g fill="#5b2c0e"><circle cx="41.7" cy="-41.7" r="4.5"/><circle cx="41.7" cy="41.7" r="4.5"/><circle cx="-41.7" cy="41.7" r="4.5"/><circle cx="-41.7" cy="-41.7" r="4.5"/></g>
+</svg>

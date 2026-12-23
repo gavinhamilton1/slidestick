@@ -1,7 +1,7 @@
 import { Application, Container, Graphics, MeshRope, Point, Rectangle, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../config';
-import { ShowdownLayout } from '../showdown/render';
-import { other, ROSTER, seeded, sideOf, type Pick, type Side } from '../showdown/world';
+import { ClashLayout } from './layout';
+import { other, ROSTER, seeded, sideOf, type Pick, type Side } from './pieces';
 import { SHOTS, type Shot } from './cast';
 import { Lens } from './lens';
 import type { Look } from './look';
@@ -46,7 +46,7 @@ interface Job { age: number; length: number; step: (t: number) => void; done: ()
 
 /** Draws the battlefield and plays out each round on it. All sizes are CSS pixels. */
 export class ClashScene {
-  layout: ShowdownLayout;
+  layout: ClashLayout;
   /** Two people with the tablet between them, so everything has to be read from both ends. */
   table = false;
   /** Called as each side's shot lands, which is when everyone sees what it did. */
@@ -111,7 +111,7 @@ export class ClashScene {
   private shown: [number, number] = [0, 0]; // defence, which only drops once a hit has landed
 
   constructor(app: Application, private readonly pictures: Pictures, private readonly sound: ClashSound, private readonly look: Look, private wanted: number) {
-    this.layout = new ShowdownLayout(1, 1, wanted);
+    this.layout = new ClashLayout(1, 1, wanted);
     const sprite = (name: string, parent: Container = this.world) => {
       const s = new Sprite(pictures.get(name));
       s.anchor.set(0.5);
@@ -222,7 +222,7 @@ export class ClashScene {
   set detail(value: number) { this.particles.amount = value; }
 
   resize(w: number, h: number): void {
-    const l = this.layout = new ShowdownLayout(w, h, this.wanted, this.table ? 'always' : true), cx = w / 2, cy = h / 2;
+    const l = this.layout = new ClashLayout(w, h, this.wanted, this.table ? 'always' : true), cx = w / 2, cy = h / 2;
     this.view.filterArea = new Rectangle(0, 0, w, h);
     this.lens.place(w, h, l.facing);
     this.world.pivot.set(cx, cy);

@@ -1,12 +1,12 @@
 import { CONFIG } from '../config';
-import { other, teamOf, ROSTER, type Kind, type Side } from '../showdown/world';
+import { other, teamOf, ROSTER, type Kind, type Side } from './pieces';
 import { ABOUT, type Champion } from './cast';
 import type { Look } from './look';
 import type { Over } from './world';
 
 /** The card that opens the game and shows how to play, made from the game's own pictures. */
 
-const CARDS = CONFIG.showdown.cards;
+const CARDS = CONFIG.clash.cards;
 const picture = (look: Look) => (name: string, style: string, side: Side = 0) => `<img src="${look.url(name, side)}" alt="" draggable="false" style="${style}" />`;
 const flip = 'transform:scaleX(-1)';
 

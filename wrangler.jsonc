@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // The website and games are the files in dist. The script only relays messages
   // between linked screens, at /link/ and a code.
+  // Still the old name on purpose: Cloudflare would treat another one as a new site.
   "name": "slidestick",
   "compatibility_date": "2026-12-19",
   "main": "relay/worker.ts",

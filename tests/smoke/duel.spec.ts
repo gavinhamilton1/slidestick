@@ -86,6 +86,16 @@ test('alone against the computer, letting go for long enough pauses the match', 
   await phase(page, 'playing');
 });
 
+test('the arena is drawn under the security rules that the website is served with', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  const reply = await page.goto('http://localhost:5198/play/?sim=1#duel');
+  expect(reply!.headers()['content-security-policy']).toContain("script-src 'self' 'unsafe-inline'");
+  await expect(page.getByRole('heading', { name: 'Puck Duel' })).toBeVisible();
+  await expect(page.locator('.duel')).toHaveAttribute('data-drawn', '');
+  expect(problems).toEqual([]);
+});
+
 test.describe('touch', () => {
   test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
   test('two Slidesticks are tracked at once, with ten touches down', async ({ page }) => {

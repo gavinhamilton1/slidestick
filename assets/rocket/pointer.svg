@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -45 100 90">
+<defs><linearGradient id="pointer-fill" gradientUnits="userSpaceOnUse" x1="0" y1="-25" x2="0" y2="25"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#7fe3ff"/></linearGradient><filter id="pointer-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<path d="M0 -26L32 20 0 9 -32 20Z" fill="#7fe3ff" opacity=".7" filter="url(#pointer-glow)"/>
+<path d="M0 -26L32 20 0 9 -32 20Z" fill="url(#pointer-fill)" stroke="#0b1e36" stroke-width="4" stroke-linejoin="round"/>
+</svg>

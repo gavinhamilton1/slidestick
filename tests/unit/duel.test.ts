@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
 import { DuelBot } from '../../src/duel/bot';
@@ -343,5 +344,22 @@ describe('two pieces on one screen', () => {
     sims[0].toggleLift(now());
     run(200);
     expect(tracker.trackers[0].state.status).toBe('TRACKING');
+  });
+});
+
+describe('the artwork', () => {
+  it('has the same ring, goal and puck as the rules', () => {
+    const script = readFileSync('scripts/duel-art.mjs', 'utf8');
+    const [, ring, half, puck] = script.match(/const RING = ([\d.]+), HALF = ([\d.]+), PUCK = ([\d.]+)/)!.map(Number);
+    expect(ring).toBe(D.player.ringRadius);
+    expect(half! * 2 * DEG).toBeCloseTo(D.player.openingRad);
+    expect(puck).toBe(D.puck.radius);
+    // The ring stops exactly at each side of the opening.
+    const at = (deg: number) => `${+(ring! * Math.sin(deg * DEG)).toFixed(2)} ${+(-ring! * Math.cos(deg * DEG)).toFixed(2)}`;
+    for (const name of ['ring-blue', 'ring-orange']) {
+      const svg = readFileSync(`assets/duel/${name}.svg`, 'utf8');
+      expect(svg).toContain(`M${at(half!)}A${ring} ${ring}`);
+      expect(svg).toContain(`1 1 ${at(-half!)}L`);
+    }
   });
 });

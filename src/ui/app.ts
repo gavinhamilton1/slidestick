@@ -1,19 +1,16 @@
 import { audio } from '../game/audio';
-import { mountBedrock } from './bedrock';
 import { mountDuel } from './duel';
-import { mountEmber } from './ember';
 import { mountLinkTest } from './linkTest';
 import { mountPieces } from './pieces';
 import { mountPlay } from './play';
 import { loadSettings } from './settings';
 import { mountSetup } from './setup';
-import { mountShowdown } from './showdown';
 import { mountTitle } from './title';
 import { mountTouchLab } from './touchLab';
 
 const SCREENS: Record<string, (root: HTMLElement) => () => void> = {
   '#lab': mountTouchLab, '#setup': mountSetup, '#play': mountPlay,
-  '#duel': mountDuel, '#ember': mountEmber, '#bedrock': mountBedrock, '#showdown': mountShowdown, '#pieces': mountPieces,
+  '#duel': mountDuel, '#pieces': mountPieces,
   '#link': mountLinkTest, // or #link=CODE to join straight away
 };
 

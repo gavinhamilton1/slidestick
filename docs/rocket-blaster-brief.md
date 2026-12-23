@@ -1,8 +1,8 @@
 # Rocket Blaster: a brief for making its graphics
 
-This is everything an artist or an image generator needs to draw Rocket Blaster without having played it. The game works today with simple neon outlines, and what I want now is proper artwork that fits the same shapes.
+This is everything an artist or an image generator needs to draw Rocket Blaster without having played it. The first set of artwork is now in the game. It is all SVG, it lives in `assets/rocket/` and `scripts/rocket-art.mjs` draws it, so use this brief if you want to change it or make a set of your own that fits the same shapes.
 
-![Rocket Blaster as it looks today](images/rocket-blaster.png)
+![Rocket Blaster before it had any artwork, which shows the shapes to fit](images/rocket-blaster.png)
 
 ## The game
 
@@ -34,7 +34,7 @@ The rocket itself is still needed, because people who play with a mouse or their
 
 The sizes are how big each thing is on the glass. Everything is hit as a **circle** of that size, so fill the circle and don't leave big empty corners.
 
-| Thing | Size | Today's colour | What it is and does |
+| Thing | Size | Colour | What it is and does |
 |---|---|---|---|
 | Rocket | 36 mm long, 28 mm wide | `#7fe3ff` ice blue | The hero. Pointed nose, two swept fins, chunky and toy-like |
 | Shield ring | 54 mm circle, empty in the middle | `#7fe3ff` | A thin energy ring. Also needs a red `#ff5d5d` one for being hit |

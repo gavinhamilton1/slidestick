@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -240 400 480">
+<defs>
+<linearGradient id="rocket-hull" gradientUnits="userSpaceOnUse" x1="-74" y1="-60" x2="74" y2="20"><stop offset="0" stop-color="#c9f4ff"/><stop offset="0.32" stop-color="#8fe2fb"/><stop offset="0.68" stop-color="#4fb4dd"/><stop offset="1" stop-color="#2b77aa"/></linearGradient>
+<linearGradient id="rocket-fin" gradientUnits="userSpaceOnUse" x1="54" y1="20" x2="122" y2="120"><stop offset="0" stop-color="#4fb0d8"/><stop offset="1" stop-color="#2f7fb2"/></linearGradient><linearGradient id="rocket-fin2" gradientUnits="userSpaceOnUse" x1="54" y1="20" x2="122" y2="120"><stop offset="0" stop-color="#7bd3f0"/><stop offset="1" stop-color="#4aa4cf"/></linearGradient>
+<linearGradient id="rocket-pod" gradientUnits="userSpaceOnUse" x1="100" y1="60" x2="142" y2="80"><stop offset="0" stop-color="#b5efff"/><stop offset="0.5" stop-color="#66c6e8"/><stop offset="1" stop-color="#2f7fb2"/></linearGradient>
+<linearGradient id="rocket-metal" gradientUnits="userSpaceOnUse" x1="-46" y1="0" x2="46" y2="0"><stop offset="0" stop-color="#aab6c6"/><stop offset="0.35" stop-color="#dfe6ef"/><stop offset="0.7" stop-color="#76849a"/><stop offset="1" stop-color="#4a566b"/></linearGradient>
+<linearGradient id="rocket-glass" gradientUnits="userSpaceOnUse" x1="-24" y1="-104" x2="26" y2="-34"><stop offset="0" stop-color="#5fb2f2"/><stop offset="0.5" stop-color="#1f5fae"/><stop offset="1" stop-color="#0e2f6b"/></linearGradient>
+<clipPath id="rocket-clip"><path d="M0 -210C44 -168 74 -92 74 -14C74 46 64 92 48 122H-48C-64 92 -74 46 -74 -14C-74 -92 -44 -168 0 -210Z"/></clipPath></defs>
+<g stroke="#0b1e36" stroke-width="7" stroke-linejoin="round"><g>
+<path d="M58 8C92 26 112 56 122 96L104 122C88 104 70 98 54 100Z" fill="url(#rocket-fin)"/>
+<path d="M66 34C88 46 100 64 108 88" fill="none" stroke="#d6f6ff" stroke-width="4" opacity=".55"/>
+<path d="M110 146H130L127 158H113Z" fill="#59677d"/>
+<path d="M120 30C136 56 141 88 138 120C137 134 134 143 130 148H110C106 143 103 134 102 120C99 88 104 56 120 30Z" fill="url(#rocket-pod)"/>
+<path d="M114 60C109 82 108 104 110 126" fill="none" stroke="#eafcff" stroke-width="5" opacity=".8"/></g><g transform="scale(-1 1)">
+<path d="M58 8C92 26 112 56 122 96L104 122C88 104 70 98 54 100Z" fill="url(#rocket-fin2)"/>
+<path d="M66 34C88 46 100 64 108 88" fill="none" stroke="#d6f6ff" stroke-width="4" opacity=".55"/>
+<path d="M110 146H130L127 158H113Z" fill="#59677d"/>
+<path d="M120 30C136 56 141 88 138 120C137 134 134 143 130 148H110C106 143 103 134 102 120C99 88 104 56 120 30Z" fill="url(#rocket-pod)"/>
+<path d="M114 60C109 82 108 104 110 126" fill="none" stroke="#eafcff" stroke-width="5" opacity=".8"/></g>
+<path d="M-38 118H38L46 152H-46Z" fill="url(#rocket-metal)"/><path d="M-41 134H41" stroke-width="4"/>
+<path d="M0 -210C44 -168 74 -92 74 -14C74 46 64 92 48 122H-48C-64 92 -74 46 -74 -14C-74 -92 -44 -168 0 -210Z" fill="url(#rocket-hull)"/></g>
+<g clip-path="url(#rocket-clip)"><path d="M0 -210C44 -168 74 -92 74 -14C74 46 64 92 48 122H22C44 60 48 -40 34 -108C26 -150 12 -184 0 -210Z" fill="#1c5f95" opacity=".32"/>
+<path d="M-70 -138Q0 -112 70 -138V-215H-70Z" fill="#2f8fc6" opacity=".55"/>
+<g fill="none" stroke="#12466f" stroke-width="4" opacity=".75"><path d="M-70 -138Q0 -112 70 -138M-80 22Q0 48 80 22M-80 88Q0 112 80 88M-46 36V92M46 36V92"/></g>
+<path d="M-56 -52C-52 -106 -34 -150 -12 -178" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+<path d="M-60 -20Q-60 -6 -59 6" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/></g>
+<g fill="#12466f" opacity=".7"><circle cx="-30" cy="101" r="3"/><circle cx="-10" cy="105" r="3"/><circle cx="10" cy="105" r="3"/><circle cx="30" cy="101" r="3"/></g>
+<g stroke="#0b1e36" stroke-width="6"><circle cy="-66" r="40" fill="url(#rocket-metal)"/><circle cy="-66" r="29" fill="url(#rocket-glass)" stroke-width="5"/></g>
+<path d="M-20 -72A21 21 0 0 1 2 -87" fill="none" stroke="#e6f8ff" stroke-width="7" stroke-linecap="round"/><circle cx="12" cy="-54" r="4" fill="#9fdcff" opacity=".8"/>
+<path d="M0 22C12 50 14 92 8 128H-8C-14 92 -12 50 0 22Z" fill="url(#rocket-pod)" transform="translate(0 6)" stroke="#0b1e36" stroke-width="6" stroke-linejoin="round"/>
+<path d="M-3 60C-6 82 -5 104 -4 122" fill="none" stroke="#eafcff" stroke-width="4" opacity=".8"/>
+</svg>

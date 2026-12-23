@@ -1,6 +1,6 @@
 {
-  "name": "Slidestick",
-  "short_name": "Slidestick",
+  "name": "Tapbits",
+  "short_name": "Tapbits",
   "description": "Games to play with a Slidestick, printed figures, your fingers or a mouse.",
   "lang": "en-GB",
   "start_url": "./play/",

@@ -4,13 +4,13 @@ import { Application } from 'pixi.js';
 import { CONFIG } from '../config';
 import { audio } from '../game/audio';
 import { slidestick } from '../piece';
-import type { Level } from '../showdown/bot';
-import { other, ROSTER, seeded, SIDE_NAMES, teamOf, type Pick, type Side } from '../showdown/world';
+import type { Level } from './bot';
+import { other, ROSTER, seeded, SIDE_NAMES, teamOf, type Pick, type Side } from './pieces';
 import { inputKind, loadScale } from '../ui/input';
 import { button, choice, line, options } from '../ui/menuParts';
 import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
-import { ShowdownInput } from '../ui/showdownInput';
+import { HoldInput } from './input';
 import { save } from '../ui/storage';
 import '../ui/style.css';
 import { choose } from './bot';
@@ -25,7 +25,7 @@ import { ClashScene, type Spot } from './scene';
 import { ClashSound } from './sound';
 import { ClashWorld, CRYSTAL, type Round } from './world';
 
-const C = CONFIG.clash, S = CONFIG.showdown;
+const C = CONFIG.clash;
 const SIDES = [0, 1] as const;
 const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', normal: 'Medium', hard: 'Hard' };
 type Phase = 'menu' | 'pick' | 'clash' | 'letgo';
@@ -63,8 +63,8 @@ async function start(root: HTMLElement): Promise<void> {
 
   const sound = new ClashSound();
   const look = new Look(pictures);
-  const scene = new ClashScene(app, pictures, sound, look, touch ? S.pieceMm * pxPerMm : 170);
-  const touches = touch ? new ShowdownInput(surface, pxPerMm) : null;
+  const scene = new ClashScene(app, pictures, sound, look, touch ? C.pieceMm * pxPerMm : 170);
+  const touches = touch ? new HoldInput(surface, pxPerMm) : null;
   const charge = new Charge();
   let world = new ClashWorld(random);
   let known = world; // what the screen shows, which only learns the result once the shots have landed
@@ -194,7 +194,7 @@ async function start(root: HTMLElement): Promise<void> {
     sound.charge([0, 0]);
     const logo = new Image();
     logo.src = pictureUrl('logo');
-    logo.alt = 'Showdown: Portal Clash';
+    logo.alt = 'Portal Clash';
     logo.className = 'logo';
     menu.classList.toggle('small', over !== null);
     menu.replaceChildren(logo);

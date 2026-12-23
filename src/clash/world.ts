@@ -1,8 +1,8 @@
 import { CONFIG } from '../config';
-import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '../showdown/world';
+import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from './pieces';
 
 /**
- * The rules of Showdown: Portal Clash. Each round both players hold one piece
+ * The rules of Portal Clash. Each round both players hold one piece
  * in one of their three boxes, and each fires at a random box on the other
  * side. A hit takes the attack off their defence and puts 1 energy in the
  * team's vault, and the first side with a full vault takes the Time Crystal. If
@@ -12,10 +12,10 @@ import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '
  * Nothing here knows about the screen.
  */
 
-const C = CONFIG.clash, S = CONFIG.showdown;
-const SIDES = [0, 1] as const, BOXES = Array.from({ length: S.boxes }, (_, i) => i);
+const C = CONFIG.clash;
+const SIDES = [0, 1] as const, BOXES = Array.from({ length: C.boxes }, (_, i) => i);
 /** The Time Crystal, for a pick that isn't in one of its side's boxes. */
-export const CRYSTAL = S.boxes;
+export const CRYSTAL = C.boxes;
 
 export interface Piece { kind: Kind; side: Side; attack: number; defence: number; max: number }
 export interface Over { winner: Side | null; why: 'crystal' | 'out' }
@@ -52,7 +52,7 @@ export class ClashWorld {
   constructor(private readonly random: () => number = Math.random) {
     this.state = {
       pieces: ROSTER.map(({ kind, side }) => {
-        const { attack, defence } = S.cards[kind];
+        const { attack, defence } = C.cards[kind];
         return { kind, side, attack, defence, max: defence };
       }),
       round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), blocked: [null, null], used: ROSTER.map(() => false), over: null,

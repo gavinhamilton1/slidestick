@@ -1,14 +1,16 @@
+// The website doesn't let pages build code from text, and this does without it.
+import 'pixi.js/unsafe-eval';
+import { Application } from 'pixi.js';
 import { CONFIG } from '../config';
+import { Art } from '../game/art';
 import { audio } from '../game/audio';
-import { Effects } from '../game/effects';
 import { Flow } from '../game/flow';
 import { level1 } from '../game/level1';
-import { drawGame } from '../game/render';
+import { RocketScene } from '../game/scene';
 import { World } from '../game/world';
 import { FingerTracker, PieceTracker, slidestick } from '../piece';
-import { drawFingers, FINGER_HELP } from './fingerGuide';
+import { FINGER_HELP } from './fingerGuide';
 import { createInput, inputKind, loadScale } from './input';
-import { prepareCanvas } from './labDraw';
 import { keepPortrait } from './portrait';
 import {
   loadBest, loadControls, loadLiftGap, loadSettings, saveBest, settingsButtons,
@@ -46,8 +48,8 @@ export function mountPlay(root: HTMLElement): () => void {
 
   let world!: World;
   let flow!: Flow;
-  let fx!: Effects;
-  let bannerAge = Infinity;
+  const app = new Application();
+  let scene: RocketScene | null = null; // until its pictures have been drawn
   let endAge = 0;
   let ended = false;
   let shown = '';
@@ -58,14 +60,12 @@ export function mountPlay(root: HTMLElement): () => void {
 
   function restart(): void {
     const { w, h } = arena();
-    fx = new Effects(loadSettings().reducedMotion);
     flow = new Flow();
     world = new World(level1, w, h, (type, x, y, angle, size) => {
-      fx.handle(type, x, y, angle, size);
+      scene?.handle(type, x, y, angle, size);
       audio.play(type, size);
-      if (type === 'wave') bannerAge = 0;
     });
-    bannerAge = Infinity;
+    scene?.reset(world);
     endAge = 0;
     ended = false;
     placedAgain = true;
@@ -111,11 +111,11 @@ export function mountPlay(root: HTMLElement): () => void {
   }
 
   const quit = () => button('Quit', () => { location.hash = ''; });
-  const settings = () => settingsButtons((s) => { fx.reducedMotion = s.reducedMotion; });
+  const settings = () => settingsButtons((s) => { if (scene) scene.calm = s.reducedMotion; });
 
   function updateMenu(): void {
     if (world.outcome !== 'playing') {
-      if (endAge < G.flow.endDelayS || shown === world.outcome) return;
+      if (endAge < (world.outcome === 'won' ? G.flow.wonDelayS : G.flow.endDelayS) || shown === world.outcome) return;
       const again = button('Play again', restart, true);
       if (world.outcome === 'lost') {
         const reached = level1.waves[world.wave]?.name ?? '';
@@ -135,7 +135,7 @@ export function mountPlay(root: HTMLElement): () => void {
         `Time ${mins}:${String(secs).padStart(2, '0')}`,
         `Accuracy ${Math.round(world.accuracy * 100)}%`,
       ], [again, quit()]);
-    } else if (flow.phase === 'placing' || flow.phase === 'paused') {
+    } else if (scene && (flow.phase === 'placing' || flow.phase === 'paused')) {
       if (shown === 'paused') return;
       const help = kind === 'sim' ? 'Press L to put it back and carry on.'
         : fingers ? `${FINGER_HELP} Lift your hand to pause, or to get a better angle.`
@@ -150,8 +150,23 @@ export function mountPlay(root: HTMLElement): () => void {
     upright.fit();
     const { w, h } = arena();
     world.resize(w, h);
+    if (scene) {
+      app.renderer.resize(canvas.clientWidth, canvas.clientHeight);
+      scene.resize(w, h);
+    }
     notice.hidden = Math.min(w, h) >= G.minArenaSideMm;
     notice.textContent = 'This screen is small for the rocket. A tablet works better.';
+  }
+
+  let usual = 1000 / 60, checked = 0, simpler = 0;
+  /** Less detail, a step at a time, until the screen keeps up. */
+  function simplify(now: number, ms: number): void {
+    usual += (Math.min(100, ms) - usual) * 0.03;
+    if (now - checked < 2000 || simpler >= 3 || usual < G.show.slowFrameMs) return;
+    checked = now;
+    scene!.detail = 1 - ++simpler * 0.22;
+    app.renderer.resolution = Math.max(1, app.renderer.resolution * 0.78);
+    resize();
   }
 
   let raf = 0;
@@ -159,13 +174,14 @@ export function mountPlay(root: HTMLElement): () => void {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
     const dt = Math.min(G.maxFrameMs, now - last) / 1000;
+    if (scene) simplify(now, now - last);
     last = now;
     input.source.update(now);
     tracker.tick(now);
     const { state } = tracker;
     const alive = world.outcome === 'playing';
     if (upright.sideways()) flow.pause();
-    else if (alive) flow.update(dt, state.status);
+    else if (alive && scene) flow.update(dt, state.status); // nothing starts before it can be seen
 
     const pose = { x: state.x, y: state.y, heading: state.heading };
     if (state.status === 'ABSENT') Object.assign(pose, world.start);
@@ -180,16 +196,10 @@ export function mountPlay(root: HTMLElement): () => void {
 
     const gameDt = dt * (alive ? flow.timeScale : 1);
     world.advance(gameDt, pose);
-    fx.update(gameDt);
-    bannerAge += gameDt;
     if (!alive) endAge += dt;
     updateMenu();
 
-    const { ctx } = prepareCanvas(canvas);
-    drawGame(ctx, scale, world, fx, {
-      pose, speed, bannerAge, clock: now / 1000, phase: flow.phase, progress: flow.progress,
-    });
-    if (fingers) drawFingers(ctx, scale, fingers, '#5fd4ff');
+    scene?.update(gameDt, dt, world, { pose, speed, clock: now / 1000, phase: flow.phase, progress: flow.progress, fingers });
     // Read by the smoke test.
     const phase = alive ? flow.phase : world.outcome;
     if (stage.dataset.phase !== phase) stage.dataset.phase = phase;
@@ -209,8 +219,42 @@ export function mountPlay(root: HTMLElement): () => void {
   }
   loop();
 
+  let gone = false;
+  async function draw(): Promise<void> {
+    await app.init({
+      canvas, preference: 'webgl', // the lens is only written for WebGL
+      width: canvas.clientWidth, height: canvas.clientHeight, antialias: true, autoStart: false, sharedTicker: false,
+      resolution: Math.min(G.show.maxPixelRatio, devicePixelRatio || 1), background: '#060914', powerPreference: 'high-performance',
+    });
+    app.ticker.stop();
+    // Pixi listens to touches by default, which would get in the way of telling the pieces apart.
+    app.renderer.events.setTargetElement(null as unknown as HTMLElement);
+    const art = gone ? null : await Art.load(scale * app.renderer.resolution);
+    if (gone || !art) {
+      art?.destroy();
+      app.destroy();
+      return;
+    }
+    scene = new RocketScene(app, art, scale);
+    scene.calm = loadSettings().reducedMotion;
+    scene.reset(world);
+    checked = performance.now() + 2000; // the first few pictures are always slow
+    resize();
+  }
+  draw().catch((e: unknown) => {
+    console.error(e);
+    notice.hidden = false;
+    notice.textContent = 'Rocket Blaster needs WebGL, which this browser has turned off.';
+  });
+
   return () => {
+    gone = true;
     cancelAnimationFrame(raf);
+    if (scene) {
+      scene.destroy();
+      scene = null;
+      app.destroy();
+    }
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('resize', resize);
     upright.dispose();

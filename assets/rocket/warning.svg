@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<defs><linearGradient id="warning-fill" gradientUnits="userSpaceOnUse" x1="0" y1="-38" x2="0" y2="34"><stop offset="0" stop-color="#ffb0a0"/><stop offset="0.4" stop-color="#ff5d5d"/><stop offset="1" stop-color="#c62436"/></linearGradient><filter id="warning-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<path d="M0 -36L36 8V34L0 -2 -36 34V8Z" fill="#ff3b3b" opacity=".8" filter="url(#warning-glow)"/>
+<path d="M0 -36L36 8V34L0 -2 -36 34V8Z" fill="url(#warning-fill)" stroke="#3d0912" stroke-width="4" stroke-linejoin="round"/>
+<path d="M-29 10L0 -26 29 10" fill="none" stroke="#ffe3da" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+</svg>

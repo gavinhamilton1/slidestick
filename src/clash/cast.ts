@@ -1,5 +1,5 @@
 import type { Texture } from 'pixi.js';
-import type { Kind } from '../showdown/world';
+import type { Kind } from './pieces';
 import type { Shapes } from './pictures';
 import { Blocker, Dragon, Drone, Dwarf, Guard, Hero, Jet, Phoenix, Ranger, Rover, Runner, Scout, Soldier, Sorcerer, Tank, Witch, type Puppet } from './puppet';
 

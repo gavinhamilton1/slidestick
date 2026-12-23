@@ -1,5 +1,5 @@
 import type { Texture } from 'pixi.js';
-import { other, ROSTER, SIDE_NAMES, type Side } from '../showdown/world';
+import { other, ROSTER, SIDE_NAMES, type Side } from './pieces';
 import { FIGURES, type Champion, type FigureSet, type SetName, type Shot } from './cast';
 import type { Colour, Pictures } from './pictures';
 

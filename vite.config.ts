@@ -26,9 +26,9 @@ function singleFile(): Plugin {
         const tag = html.split('\n').find((l) => /<script|rel="stylesheet"/.test(l) && l.includes(name));
         if (!tag) continue;
         if (file.type === 'chunk' && file.imports.length > 0) throw new Error(`${name} needs other files`);
-        // Keep the code from closing its own tag.
+        // Keep the code from closing its own tag. Vite also leaves a gap for files to load early, and here there are none.
         const code = file.type === 'chunk'
-          ? `<script type="module">${file.code.replaceAll('</script', '<\\/script')}</script>`
+          ? `<script type="module">${file.code.replaceAll('</script', '<\\/script').replace(/\b__VITE_PRELOAD__\w*/g, 'void 0')}</script>`
           : `<style>${String(file.source)}</style>`;
         html = html.replace(tag, () => code);
         delete bundle[name];
@@ -50,6 +50,30 @@ function modelFiles(): Plugin {
     apply: 'build',
     generateBundle() {
       for (const fileName of MODEL) this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) });
+    },
+  };
+}
+
+/**
+ * Builds the games page by itself. PixiJS loads parts of itself as it needs them, which
+ * can't work from disk, so everything goes in one script. Only a page of its own can do that.
+ */
+function gamesPage(): Plugin {
+  return {
+    name: 'games-page',
+    apply: 'build',
+    async closeBundle() {
+      await build({
+        configFile: false,
+        base: './',
+        logLevel: 'warn',
+        publicDir: false,
+        plugins: [singleFile()],
+        build: {
+          emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 2000,
+          rolldownOptions: { input: GAMES, output: { codeSplitting: false } },
+        },
+      });
     },
   };
 }
@@ -81,7 +105,7 @@ function offline(): Plugin {
     apply: 'build',
     closeBundle: {
       order: 'post',
-      sequential: true, // Portal Clash has to be built first
+      sequential: true, // the games have to be built first
       handler() {
         const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidestick.*)$|\.DS_Store$/;
         const names = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
@@ -102,8 +126,8 @@ const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk
   appType: 'mpa',
-  plugins: [singleFile(), modelFiles(), clashPage(), offline()],
-  build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', GAMES, 'safety/index.html', '404.html'] } },
+  plugins: [modelFiles(), gamesPage(), clashPage(), offline()],
+  build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'safety/index.html', '404.html'] } },
   // Linked screens need the relay: run `npm run relay` next to this.
   // Listen on every interface so a tablet on the same network can connect.
   server: { host: true, port: 5173, proxy: relay },
