@@ -247,7 +247,7 @@ for (const [name, c] of Object.entries(TEAMS)) {
   save('table-frame', 'arena walls and lines', [0, 0, W, H],
     '',
     path(`M0 0H${W}V${H}H0ZM${wall} ${wall}V${H - wall}H${W - wall}V${wall}Z`, 'fill="#303c57"')
-      + `<g fill="none" stroke="#8fa3c4" stroke-width=".55" opacity=".5"><path d="M${line} ${cy}H${W - line}"/><circle cx="${cx}" cy="${cy}" r="18"/></g><circle cx="${cx}" cy="${cy}" r="1.6" fill="#8fa3c4" opacity=".6"/>`
+      + `<g fill="none" stroke="#8fa3c4" stroke-width=".55" opacity=".5"><path d="M22 ${cy}H${W - 22}"/><circle cx="${cx}" cy="${cy}" r="18"/></g><circle cx="${cx}" cy="${cy}" r="1.6" fill="#8fa3c4" opacity=".6"/>`
       + end(TEAMS.orange) + `<g transform="rotate(180 ${cx} ${cy})">${end(TEAMS.blue)}</g>`);
 }
 

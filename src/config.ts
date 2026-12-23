@@ -111,6 +111,9 @@ const duel = {
   },
   puck: { radius: 4, speed: 150, minSpeed: 100, maxSpeed: 330, lifeS: 5 },
   penaltyS: 3,
+  clockMm: 11.5, // from the left of the table to the middle of the clock
+  pauseMm: 20, // and to the pause button, just past it
+  tieLabelMm: 3.4, // the size of the letters beside the tie breaker bar
   exposedWithinRad: 45 * DEG,
   drawMarginS: 0.05,
   goalPauseS: 1.6,
@@ -252,7 +255,7 @@ const pause = {
   tapPx: 16, // a finger that moves further than this wasn't tapping
   sizePx: 44,
   minPx: 28, // with a mouse, in a small window
-  ofTable: 0.065, // of the width of the Puck Duel table, so that it clears the words beside it
+  ofTable: 0.065, // of the width of the Puck Duel table, when the window is small
   edgePx: 10, // from the side of the screen, and to whatever is next to it
 };
 

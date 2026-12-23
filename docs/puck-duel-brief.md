@@ -18,8 +18,8 @@ Lift off or let go and you are **frozen** for three seconds with your goal open.
 
 - **Always upright**, with **Blue at the bottom and Orange at the top**. Design for 158 x 227 mm, which is an 11 inch tablet. An unfolded phone is nearly square (about 129 x 143 mm), so the table has to stretch or crop without looking wrong.
 - **The two players face each other**, so nothing on the table can have a right way up. Turn the table half way round and swap the two colours, and it should look the same.
-- **The strip across the middle**, 36 mm deep, is where the pieces can't go. It holds the scores, the clock and the tie-break, once for each player and turned to face them, so keep the artwork quiet there. There is a line across the very middle.
-- **The right hand edge** has a narrow bar, 4 x 82 mm, that shows who would win a tie.
+- **The strip across the middle**, 36 mm deep, is where the pieces can't go. It holds a score for each player, turned to face them, and one clock and the pause button at the left hand end. The clock is sideways, with the top of the numbers towards the middle of the table, which works for both players. Because of all that, keep the artwork quiet there. There is a line across the very middle.
+- **The right hand edge** has a narrow bar, 4 x 82 mm, that shows who would win a tie, with "tie breaker" in small letters along it.
 - **Pucks bounce off all four sides**, so the edge of the screen is a wall and should look like one, no more than 2 mm thick.
 - **Hands cover both ends** of the table, behind each piece. Put nothing important there.
 

@@ -212,10 +212,10 @@ export function mountDuel(root: HTMLElement): () => void {
     upright.fit();
     const { w, h } = size();
     world.resize(w, h);
-    // It has to fit beside the clock, which is smaller on a smaller table.
-    const { sizePx, minPx, edgePx } = CONFIG.pause, side = kind === 'touch' ? sizePx : Math.max(minPx, Math.min(sizePx, w * scale * CONFIG.pause.ofTable));
+    // On the middle line, next to the clock.
+    const { sizePx, minPx } = CONFIG.pause, side = kind === 'touch' ? sizePx : Math.max(minPx, Math.min(sizePx, w * scale * CONFIG.pause.ofTable));
     pause.style.width = pause.style.height = `${side}px`;
-    pause.style.left = `${(edgePx * side) / sizePx}px`;
+    pause.style.left = `${D.pauseMm * scale}px`;
     if (scene) {
       app.renderer.resize(canvas.clientWidth, canvas.clientHeight);
       scene.resize(w, h);

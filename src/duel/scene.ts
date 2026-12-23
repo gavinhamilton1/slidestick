@@ -5,7 +5,7 @@ import { makeShapes } from '../clash/shapes';
 import { CONFIG } from '../config';
 import type { FingerTracker } from '../piece';
 import type { Burst, DuelArt } from './art';
-import { formatClock, SIDE_COLOURS, SIDE_NAMES } from './look';
+import { formatClock, SIDE_COLOURS } from './look';
 import type { DuelEventType, DuelWorld, Side } from './world';
 
 const D = CONFIG.duel;
@@ -47,7 +47,7 @@ interface PuckLook {
   box: Container; light: Sprite; disc: Sprite; life: Graphics; rope: MeshRope; points: Point[];
   past: { x: number; y: number; t: number }[]; ember: number;
 }
-interface HudLook { box: Container; clock: Text; score: Text; top: Text; bottom: Text; seconds: Text; dot: Sprite; shown: number; bump: number }
+interface HudLook { box: Container; score: Text; top: Text; bottom: Text; seconds: Text; dot: Sprite; shown: number; bump: number }
 interface Playing { sprite: Sprite; frames: Texture[]; age: number; span: number }
 interface Runner { side: Side; at: number; speed: number; age: number; span: number; size: number; sprite: Sprite }
 
@@ -72,6 +72,8 @@ export class DuelScene {
   private readonly banners: Text[];
   private runners: Runner[] = [];
   private playing: Playing[] = [];
+  private readonly clock: Text;
+  private readonly tie: Text;
   private banner = '';
   private bannerAge = 0;
   private time = 0;
@@ -120,10 +122,16 @@ export class DuelScene {
       const box = new Container();
       this.hud.addChild(box);
       return {
-        box, clock: words(box, 9, '700'), score: words(box, 14.5, '800', TINT[s]), top: words(box, 5, '700'), bottom: words(box, 5, '600'),
+        box, score: words(box, 14.5, '800', TINT[s]), top: words(box, 5, '700'), bottom: words(box, 5, '600'),
         seconds: words(this.hud, 5, '700', TINT[s]), dot: glow(this.hud, 5 * scale, OPEN), shown: 0, bump: 0,
       };
     });
+    // Sideways, so that neither player has it upside down. The top of the letters is towards the table.
+    this.clock = words(this.hud, 9, '700');
+    this.clock.rotation = UP;
+    this.tie = words(this.hud, D.tieLabelMm, '600', 0xa9b8cf);
+    this.tie.text = 'tie breaker';
+    this.tie.rotation = -UP;
     this.world.addChild(this.bar);
 
     this.players = SIDES.map((s) => {
@@ -186,13 +194,14 @@ export class DuelScene {
       s.position.set(w / 2, side === 0 ? h : 0);
       s.setSize(w * 1.7, h * 0.75);
     });
+    this.clock.style.fontSize = strip * 0.55 * this.scale;
+    this.clock.position.set(D.clockMm * this.scale, (h / 2) * this.scale);
+    this.tie.position.set((w - 10 - 1.2 - D.tieLabelMm * 0.75) * this.scale, (h / 2) * this.scale);
     this.huds.forEach((t, side) => {
       const s = this.scale, out = side === 0 ? 1 : -1;
       t.box.position.set((w / 2) * s, (h / 2) * s);
       t.box.rotation = side === 0 ? 0 : Math.PI;
-      t.clock.style.fontSize = strip * 0.5 * s;
       t.score.style.fontSize = strip * 0.8 * s;
-      t.clock.position.set(-w * 0.33 * s, (strip / 2) * s);
       t.score.position.set(0, (strip / 2) * s);
       const middle = h / 2 + out * (this.barLength / 2 + 5);
       t.seconds.position.set((w - 8) * s, middle * s);
@@ -394,8 +403,12 @@ export class DuelScene {
     this.hud.visible = this.bar.visible = !view.menu;
     if (view.menu) return;
     const last = world.clock <= 10 && world.phase !== 'over';
+    this.clock.text = formatClock(world.clock);
+    this.clock.tint = last ? 0xff7a7a : 0xffffff;
+    this.clock.scale.set(last && view.live && !this.calm_ ? 1 + 0.16 * (world.clock % 1) ** 3 : 1);
     for (const side of SIDES) {
-      const t = this.huds[side]!, p = world.players[side], x = w * 0.27 * s;
+      // On the right of the screen for both, because the clock and the pause button are on the left.
+      const t = this.huds[side]!, p = world.players[side], x = (side === 0 ? 1 : -1) * w * 0.27 * s;
       if (p.score !== t.shown) {
         t.bump = p.score > t.shown ? 1 : 0;
         t.shown = p.score;
@@ -403,11 +416,7 @@ export class DuelScene {
       t.bump = Math.max(0, t.bump - dt * 1.6);
       t.score.text = String(p.score);
       t.score.scale.set(this.calm_ ? 1 : 1 + 0.9 * t.bump ** 2);
-      t.clock.text = formatClock(world.clock);
-      t.clock.tint = last ? 0xff7a7a : 0xffffff;
-      t.clock.scale.set(last && view.live && !this.calm_ ? 1 + 0.16 * (world.clock % 1) ** 3 : 1);
-
-      // How to get moving again if you are frozen, who would win a tie, or what to do about it while your goal is turned away.
+      // How to get moving again if you are frozen.
       const set = (top: string, bottom: string, a: number, b: number, inkA: number, inkB: number) => {
         t.top.text = top;
         t.bottom.text = bottom;
@@ -422,14 +431,7 @@ export class DuelScene {
         const size = Math.min(6.5, w * 0.038);
         if (p.penalty > 0) set('Frozen', String(Math.ceil(p.penalty)), size, size, ICE, ICE);
         else set('Put your', view.fingers ? 'fingers back' : 'Slidestick back', size, size, ICE, ICE);
-      } else if (world.phase !== 'over' && !world.facesOpponent(side)) {
-        const size = Math.min(5.5, w * 0.033);
-        set('Face forward', 'to win a tie', size, size * 0.75, 0xffffff, 0xffffff);
-      } else {
-        const size = Math.min(5.5, w * 0.033) * 0.75, leader = world.exposureLeader;
-        set('Longest facing forward', `wins a tie: ${leader === null ? 'level' : leader === side ? 'you' : SIDE_NAMES[leader]}`,
-          size, size, 0xa9b8cf, leader === null ? 0xa9b8cf : TINT[leader]);
-      }
+      } else t.top.text = t.bottom.text = '';
       t.seconds.text = `${p.exposure.toFixed(0)}s`;
       t.dot.visible = !p.locked && world.facesOpponent(side);
     }
