@@ -238,7 +238,7 @@ describe('Portal Clash rules', () => {
       if (w.state.over.winner !== null) wins[w.state.over.winner === hard ? 0 : 1]!++;
     }
     expect(wins[0]! / games).toBeGreaterThan(0.55);
-  });
+  }, 30_000); // GitHub's machines are a lot slower
 
   it('is nearly always won with the crystal, with most of the winners still in', () => {
     const random = seeded(4), games = 3000;
@@ -253,5 +253,5 @@ describe('Portal Clash rules', () => {
     expect(out / games).toBeLessThan(0.01);
     expect(winners / games).toBeGreaterThan(3); // of 4
     expect(losers / games).toBeGreaterThan(2);
-  });
+  }, 30_000);
 });
