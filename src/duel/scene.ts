@@ -126,12 +126,12 @@ export class DuelScene {
         seconds: words(this.hud, 5, '700', TINT[s]), dot: glow(this.hud, 5 * scale, OPEN), shown: 0, bump: 0,
       };
     });
-    // Sideways, so that neither player has it upside down. The top of the letters is towards the table.
+    // Sideways, so that neither player has it upside down. They face into the table, with the bottom of the letters towards the middle.
     this.clock = words(this.hud, 9, '700');
-    this.clock.rotation = UP;
+    this.clock.rotation = -UP;
     this.tie = words(this.hud, D.tieLabelMm, '600', 0xa9b8cf);
     this.tie.text = 'tie breaker';
-    this.tie.rotation = -UP;
+    this.tie.rotation = UP;
     this.world.addChild(this.bar);
 
     this.players = SIDES.map((s) => {
