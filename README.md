@@ -7,7 +7,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 The project was called Slidestick when that was all there was, so the repo and a few other places still use the name.
 
-This repo has the 3D models, the code that tracks the pieces and three games: **Rocket Blaster** for one player, **Puck Duel** for two, and **Portal Clash** for two, which uses the printed figures. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck** for one, which has a printed DJ deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the Slidestick's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -87,6 +87,23 @@ A 4 v 4 battle for two, or for one against the computer. Medieval champions, rob
 
 It has a page of its own at [tapbits.fun/play/clash](https://tapbits.fun/play/clash/). I haven't tried it with real pieces yet.
 
+### Beat Deck
+
+You are the DJ, and notes run down the screen to your deck in time with the music. Play each one as it reaches the white line. It is played upright, like Rocket Blaster.
+
+- **Pads:** the left one is the kick drum and the right one is the snare. Tap it when the note lands in its ring.
+- **Record:** push it back and forth for as long as the blue strip lasts.
+- **Volume and crossfader:** slide them the way the arrows point. The crossfader mixes from one track into the other.
+- **Knobs:** turn them the way the arrows point.
+
+Easy only uses the pads and the record, Medium adds the two sliders and Hard adds the knobs. Miss a note and the music goes dull until your next hit. Every ten in a row makes each note worth more, up to four times. If your sound comes through wireless headphones or a speaker it will be late, so run the **Sound check** from the menu first and tap along with the clicks.
+
+With a keyboard, F and J are the pads and the arrow keys work everything else.
+
+There is a deck to print in [deck/](deck/), with a record that turns, two knobs, two sliders and pads on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
+
+The music is by Tricks & Traps, from [Free Rhythm Game Music Pack 1](https://opengameart.org/content/free-rhythm-game-music-pack-1), and it is free for anybody to use (CC0). I cut the tracks down and changed their speed slightly so that they mix, which `scripts/deck-music.py` does.
+
 ### Install it as an app
 
 You can install the site so that the games open full screen from their own icon, and it saves everything on the device so they work without the internet too. Linked screens are the exception, because they talk to each other through the relay.
@@ -109,7 +126,7 @@ If you run out of twist, lift one steering finger at a time and put it back down
 
 ### Run it without a server
 
-The games are a single static page and don't need a backend; only the **Link screens** test does. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. Portal Clash is the exception: it is in `dist/play/clash/` and only runs from a web address. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
+The games are a single static page and don't need a backend; only the **Link screens** test does. Run `npm run build` and you get `dist/play/index.html`, which you can double-click to open on a computer or put on any static web host. Portal Clash and Beat Deck are the exceptions: they are in `dist/play/clash/` and `dist/play/deck/`, and only run from a web address. For a tablet you will want it on a web address, because tablets don't reliably run pages opened as files.
 
 ## Before it touches your screen
 
@@ -240,6 +257,8 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/clash/` | Portal Clash's rules, drawing and computer opponent |
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
+| `src/deck/` | Beat Deck: the notes, scoring, sound and drawing |
+| `deck/` | The DJ deck to print |
 | `figures/` | The board game pieces to print |
 | `old-models/` | Earlier Slidesticks and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |

@@ -17,6 +17,7 @@
     { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Portal Clash", "url": "./play/clash/", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Portal Clash", "url": "./play/clash/", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Beat Deck", "url": "./play/deck/", "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

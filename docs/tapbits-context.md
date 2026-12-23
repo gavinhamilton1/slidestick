@@ -14,7 +14,7 @@ The project has three parts:
 
 1. **The Slidestick**, a controller that anyone can print at home.
 2. **The figures**, sixteen board game pieces in four sets that work in the same way.
-3. **Three games in a web browser**, which also play with bare fingers, or with a mouse and keyboard.
+3. **Four games in a web browser**, which also play with bare fingers, or with a mouse and keyboard.
 
 | | |
 |---|---|
@@ -108,6 +108,7 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 | Rocket Blaster | 1 | `/play/#play` | Slidestick, fingers, mouse |
 | Puck Duel | 2, or 1 | `/play/#duel` | Two Slidesticks, fingers, mouse and keyboard |
 | Portal Clash | 2, or 1 | `/play/clash/` | Printed figures, fingers, mouse |
+| Beat Deck | 1 | `/play/deck/` | Fingers, mouse, or the printed DJ deck |
 
 **Every game has a pause button**, or Escape on a keyboard, with Resume, Start again or Change match, the sound and motion settings, and Quit. The other hand is often holding a piece, and browsers don't make a click out of a tap while something else is touching the screen, so use `button` or `onTap` from `src/ui/menuParts.ts` for anything that can be pressed during a game.
 
@@ -153,6 +154,10 @@ The game for the figures, and the most finished of the three. Everything about i
 - A game is one battle or the best of three. Gavin finds that it takes 3 to 4 minutes in real play.
 - It has been simulated thousands of times to look for a way to always win, and there isn't one that we have found. **Run those simulations again if you change the numbers.**
 
+### Beat Deck
+
+One player is the DJ. Notes run down a track to the deck at the bottom of an upright screen, and each is played as it reaches the line: tap the kick and snare pads, scratch the record, slide the volume and crossfader, and turn the gain and filter knobs. Easy uses the pads and record, Medium adds the sliders and Hard adds the knobs. There are two sets of about two and a half minutes, each of which mixes one CC0 track by Tricks & Traps into another. The deck is drawn on the screen for fingers or a mouse. The printed deck is 150 x 102 mm and hasn't been tested yet.
+
 ### The games page and the test tools
 
 - **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidestick, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
@@ -177,6 +182,7 @@ There isn't one style for the whole project yet, so each game has its own:
 | Rocket Blaster | Neon outlines on black | Ice blue `#7fe3ff`, violet `#b9a3ff`, green `#b6ff6b`, red `#ff5d5d` |
 | Puck Duel | A neon sports arena at night, with light tubes, dark metal and lots of sparks | Blue `#5fd4ff`, orange `#ffa64d`, green `#b6ff6b` |
 | Portal Clash | Colourful cartoon with thick outlines and big effects | Teal `#35b6c9`, orange `#f08a24`, lime `#d2f632`, gold `#ffd166`, navy `#10123e` |
+| Beat Deck | A night club with a crowd and a runway of glowing notes | Lime `#d3f531`, pink `#f5306f`, cyan `#5fd4ff`, orange `#fb9a3c`, violet `#c792ff`, navy `#0a0b2a` |
 
 - **Two people sit at opposite ends of the tablet**, so anything both of them need to read is shown twice, once facing each way.
 - **Instructions on the board are large, stylised and short.**
@@ -185,7 +191,7 @@ There isn't one style for the whole project yet, so each game has its own:
 
 ## The code
 
-TypeScript in strict mode, built with Vite. All three games are drawn with PixiJS, and there is no framework or engine besides that. Portal Clash has a page of its own. The rest build into a single HTML file that runs straight from disk.
+TypeScript in strict mode, built with Vite. All four games are drawn with PixiJS, and there is no framework or engine besides that. Portal Clash and Beat Deck each have a page of their own. The rest build into a single HTML file that runs straight from disk.
 
 | Folder | What is in it |
 |---|---|
@@ -218,7 +224,7 @@ Add to the address, before the `#`: `?sim=1` for a mouse, `?sim=0` for touch, or
 
 - **Ask Gavin before you commit, push or publish anything**, because a push goes live by itself.
 - Put every number you might want to tune in `src/config.ts`. Keep the rules out of the drawing code, and the screen out of the rules.
-- Don't add libraries, engines or files from elsewhere without asking. PixiJS is agreed for all three games.
+- Don't add libraries, engines or files from elsewhere without asking. PixiJS is agreed for all of the games.
 - Never need more than two printed pieces on the screen.
 - If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
 - Every game needs unit tests for its rules, a bot, and a browser test, and has to fit an 11 inch tablet, an unfolded phone of about 129 x 143 mm and a laptop.
@@ -233,7 +239,7 @@ Add to the address, before the `#`: `?sim=1` for a mouse, `?sim=0` for touch, or
 
 ## What is settled and what isn't
 
-**Settled:** the three games, the pillar for the centre pad, one Slidestick with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
+**Settled:** the four games, the pillar for the centre pad, one Slidestick with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
 
 **Not tried on real hardware yet**
 - The stronger hinge and the extra room for the button.

@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+interface Spot { x: number; y: number; contactR: number; travel: number }
+interface Deck { origin: { x: number; y: number }; scale: number; deck: Record<string, Spot> }
+
+test.use({ viewport: { width: 820, height: 1180 } });
+
+test('the deck test follows every control', async ({ page }) => {
+  page.on('pageerror', (e) => { throw e; });
+  await page.goto('/play/?sim=1&debug#deck');
+  const { origin: o, scale: s, deck } = await page.evaluate(() => {
+    const { origin, scale, deck: d } = (window as unknown as { deckTest: Deck }).deckTest;
+    return { origin, scale, deck: d };
+  });
+  const top = (await page.locator('.surface').boundingBox())!.y;
+  const at = (x: number, y: number) => [o.x + x * s, top + o.y + y * s] as const;
+  // The whole deck is on the screen, below the results.
+  expect(o.y - 51 * s).toBeGreaterThan(0);
+  expect(at(0, 51)[1]).toBeLessThanOrEqual(1180);
+  for (const name of ['platter', 'gain', 'filter']) {
+    const { x, y, contactR: r } = deck[name]!;
+    const spot = (a: number) => at(x + r * Math.cos(a), y + r * Math.sin(a));
+    await page.mouse.move(...spot(0));
+    await page.mouse.down();
+    for (let i = 1; i <= 40; i++) await page.mouse.move(...spot((i * Math.PI) / 16));
+    await page.mouse.up();
+    await expect(page.locator(`[data-id="${name}"] span`)).toHaveText(/^4[45]\d°, no cut-outs$/);
+  }
+  const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+    await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 6 }); await page.mouse.up();
+  };
+  const { cross, volume, pad1, pad2 } = deck as Record<'cross' | 'volume' | 'pad1' | 'pad2', Spot>;
+  await drag(at(cross.x, cross.y), at(cross.x - cross.travel / 2, cross.y));
+  await expect(page.locator('[data-id="cross"] span')).toHaveText('0%, no cut-outs');
+  await drag(at(volume.x, volume.y), at(volume.x, volume.y - volume.travel / 2));
+  await expect(page.locator('[data-id="volume"] span')).toHaveText('100%, no cut-outs');
+  for (let i = 0; i < 3; i++) await page.mouse.click(...at(pad1.x, pad1.y));
+  await page.mouse.click(...at(pad2.x, pad2.y));
+  await expect(page.locator('[data-id="pad1"] span')).toHaveText('3 hits');
+  await expect(page.locator('[data-id="pad2"] span')).toHaveText('1 hit');
+  await expect(page.locator('[data-id="stray"]')).toContainText('No touches away');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/deck.png` });
+});

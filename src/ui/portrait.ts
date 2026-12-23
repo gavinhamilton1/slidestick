@@ -24,12 +24,12 @@ type Lockable = ScreenOrientation & { lock?: (to: string) => Promise<void> };
  * window. A tablet uses its whole screen, and asks to be turned if it is held
  * sideways, because most browsers don't let a page lock it.
  */
-export function keepPortrait(stage: HTMLElement): Portrait {
+export function keepPortrait(stage: HTMLElement, quit = () => { location.hash = ''; }): Portrait {
   const cover = document.createElement('div');
   cover.className = 'turn';
   cover.hidden = true;
   cover.innerHTML = '<div class="device"></div><p>Turn your screen upright</p><button type="button">Quit</button>';
-  cover.querySelector('button')!.addEventListener('click', () => { location.hash = ''; });
+  cover.querySelector('button')!.addEventListener('click', quit);
   stage.append(cover);
   stage.classList.add('portrait');
 

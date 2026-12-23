@@ -51,13 +51,13 @@
 .catalogue .gear svg { width: 30px; }
 
 .posters {
-  /* Tall enough to fill the window, and never too wide for three. */
+  /* Tall enough to fill the window, and never too wide for four. */
   --poster: max(210px, min(360px, calc((100dvh - clamp(84px, 15vh, 140px) - 150px) * 0.75)));
   list-style: none;
   margin: auto 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, var(--poster)));
+  grid-template-columns: repeat(4, minmax(0, var(--poster)));
   justify-content: center;
   gap: clamp(14px, 2.6vw, 34px);
 }
@@ -72,10 +72,9 @@
 @media (max-width: 600px) {
   .posters, .posters:not(:has(li:nth-child(3))) { grid-template-columns: minmax(0, 340px); }
 }
-/* An upright tablet has room for two rows. */
-@media (min-width: 601px) and (max-aspect-ratio: 3/4) {
-  .posters { display: flex; flex-wrap: wrap; }
-  .posters li { width: min(46%, calc((100dvh - 350px) * 0.375)); }
+/* An upright tablet or an unfolded phone has two rows. */
+@media (min-width: 601px) and (max-aspect-ratio: 1/1) {
+  .posters, .posters:not(:has(li:nth-child(3))) { grid-template-columns: repeat(2, min(46%, calc((100dvh - 350px) * 0.375))); }
 }
 @media (prefers-reduced-motion: reduce) { .posters a { transition: none; } .posters a:hover, .posters a:active { transform: none; } }
 

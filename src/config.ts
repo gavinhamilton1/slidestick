@@ -300,7 +300,73 @@ const pause = {
   edgePx: 10, // from the side of the screen, and to whatever is next to it
 };
 
+// The DJ deck, deck/Deck.scad. In mm from the middle of its frame, y towards the player.
+const deck = {
+  frame: { w: 150, h: 102, corner: 7 },
+  // Each turns a contact round its middle
+  platter: { x: -34, y: -10, r: 38, contactR: 28 },
+  gain: { x: 12.2, y: -35.5, r: 12, contactR: 5.1 },
+  filter: { x: 38.6, y: -35.5, r: 12, contactR: 5.1 },
+  // Each slides a contact along a line
+  cross: { x: 0, y: 39.5, travel: 50, across: true },
+  volume: { x: 63.5, y: -15, travel: 50, across: false },
+  pad1: { x: 15.5, y: 5, w: 22.5, h: 26 },
+  pad2: { x: 40.3, y: 5, w: 22.5, h: 26 },
+  cap: { w: 18, l: 18 }, // of a slider
+  edgeMm: 6, // from the bottom of the screen
+  // How far from where it should be a contact can land, so the frame can be a little out of place
+  reach: { turn: 6, slide: 7, pad: 10 },
+  gapMs: 250, // a contact that comes back within this cut out, rather than being let go
+  // Finding the middle of something that turns. A step is a part of the contact's distance from the middle
+  fit: { step: 0.08, points: 90, minTurnDeg: 200, maxShiftMm: 5, maxErrorMm: 1 },
+  // A finger on the deck that is drawn on the screen can land anywhere on a control
+  finger: { slide: 11, pad: 3, middleMm: 5 /* too near the middle of the platter to tell which way it goes */ },
+  game: {
+    mixBars: 8, // both tracks play for this long in the middle
+    outroBars: 4, // with no notes, while the last track fades
+    readyS: 1, countInBeats: 4, // before the music starts
+    endS: 2, // after the last note
+    moveBeats: 3, // how long a scratch, turn or slide lasts, which leaves a beat to get back to the pads
+    levels: {
+      easy: { perBar: 2, step: 4, perfectS: 0.08, goodS: 0.18, seeS: 2.6 },
+      medium: { perBar: 3, step: 2, perfectS: 0.065, goodS: 0.14, seeS: 2.2 },
+      hard: { perBar: 5, step: 1, perfectS: 0.05, goodS: 0.11, seeS: 1.8 },
+    },
+    earlyS: 0.25, lateS: 0.2, // a move can start and finish this much either side
+    turnDeg: 90,
+    slideNeed: 0.6, // of the whole slider, or all that is left of it
+    scratch: { tickBeats: 0.5, tickDeg: 10 }, // it has to move this far in each tick
+    grades: { scratch: { perfect: 0.7, good: 0.35 }, move: { perfect: 0.9, good: 0.45 } },
+    points: { tap: { perfect: 100, good: 60 }, move: { perfect: 300, good: 180 } },
+    comboStep: 10, comboMax: 4, // every ten in a row is worth another times one
+    hype: { start: 0.4, hit: 0.035, miss: 0.07 },
+    stars: [0.3, 0.5, 0.7, 0.85, 0.95],
+    quietVolume: 0.3, // where a volume slide goes down to
+    easeS: 0.25, // how fast a control's sound goes back once it is let go
+    fullTurnDeg: 120, // for all of a knob's effect
+    scratchDegPerS: 200, // the speed of a record
+    sound: {
+      master: 0.8, kick: 0.5, snare: 0.32, click: 0.3,
+      muffleHz: 800, // after a miss, until the next hit
+      openHz: 20000, shutHz: 20, // filters that do nothing
+      lowHz: 350, highHz: 2200, // the filter knob turned all the way each way
+      gainDb: 7,
+      underScratch: 0.35, scratchS: 0.5, // half of the piece of the track that is under the platter
+      guestBar: 8, // which part of the other track is heard on a quick go of the crossfader
+      jumpS: 0.08, lean: 0.05, // how the screen's clock follows the sound's
+    },
+    check: { clicks: 16, everyS: 0.6, ignore: 4, needed: 6, minS: -0.08, maxS: 0.45 },
+    key: { scratchDegPerS: 420, turnDegPerS: 120, slidePerS: 0.8 },
+    roomMm: 3, // round the deck when it is drawn on the screen
+    deckShare: 0.44, // the most of the screen's height it can take
+    maxPixelRatio: 2,
+    lineMm: 7, // from the top of the deck to where the notes should be played
+    far: 2.4, // how much smaller a note is when it first appears
+  },
+};
+
 export const CONFIG = {
+  deck,
   pause,
   portrait,
   game,

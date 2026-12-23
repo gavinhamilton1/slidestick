@@ -5,6 +5,7 @@ import { build } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const GAMES = 'play/index.html';
+const OWN_PAGES = ['play/clash/index.html', 'play/deck/index.html'];
 const MODEL = ['Slidestick-base.stl', 'Slidestick-cap.stl', 'Slidestick-pillars.stl', 'Slidestick.scad'];
 
 /**
@@ -80,12 +81,12 @@ function gamesPage(): Plugin {
 }
 
 /**
- * Portal Clash uses PixiJS and lots of pictures, so it is a page of its own. It is
- * built separately, so that it shares no files with the games page, which has to be one file.
+ * Portal Clash has lots of pictures and Beat Deck has its music, so each is a page of its own. They
+ * are built separately, so that they share no files with the games page, which has to be one file.
  */
-function clashPage(): Plugin {
+function ownPages(): Plugin {
   return {
-    name: 'clash-page',
+    name: 'own-pages',
     apply: 'build',
     async closeBundle() {
       await build({
@@ -93,7 +94,7 @@ function clashPage(): Plugin {
         base: './',
         logLevel: 'warn',
         publicDir: false,
-        build: { emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 900, rollupOptions: { input: 'play/clash/index.html' } },
+        build: { emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 900, rollupOptions: { input: OWN_PAGES } },
       });
     },
   };
@@ -111,7 +112,7 @@ function offline(): Plugin {
         const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidestick.*)$|\.DS_Store$/;
         const names = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
           .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').replace(/^dist\//, '')).filter((n) => !skip.test(n)).sort();
-        if (!names.includes('play/clash/index.html')) throw new Error('Portal Clash is missing from the offline files');
+        for (const page of OWN_PAGES) if (!names.includes(page)) throw new Error(`${page} is missing from the offline files`);
         const worker = readFileSync('src/sw.js', 'utf8'), hash = createHash('sha256').update(worker);
         for (const n of names) hash.update(n).update(readFileSync(`dist/${n}`));
         // Cloudflare sends /play/index.html on to /play/, so ask for the short one.
@@ -127,7 +128,7 @@ const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk
   appType: 'mpa',
-  plugins: [modelFiles(), gamesPage(), clashPage(), offline()],
+  plugins: [modelFiles(), gamesPage(), ownPages(), offline()],
   build: { modulePreload: { polyfill: false }, rollupOptions: { input: ['index.html', 'safety/index.html', '404.html'] } },
   // Linked screens need the relay: run `npm run relay` next to this.
   // Listen on every interface so a tablet on the same network can connect.

@@ -1,4 +1,5 @@
 import { audio } from '../game/audio';
+import { mountDeckTest } from './deckTest';
 import { mountDuel } from './duel';
 import { mountLinkTest } from './linkTest';
 import { mountPieces } from './pieces';
@@ -10,6 +11,7 @@ import { mountTouchLab } from './touchLab';
 const SCREENS: Record<string, (root: HTMLElement) => () => void> = {
   '#lab': mountTouchLab, '#play': mountPlay,
   '#duel': mountDuel, '#pieces': mountPieces,
+  '#deck': mountDeckTest,
   '#link': mountLinkTest, // or #link=CODE to join straight away
 };
 
