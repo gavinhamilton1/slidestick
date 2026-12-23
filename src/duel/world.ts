@@ -41,8 +41,8 @@ export interface Result { winner: Side | null; by: 'goals' | 'time' | 'exposure'
 
 const wrap = (a: number) => a - TAU * Math.round(a / TAU);
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
-/** Straight up the table: the left player looks right, and the other way round. */
-export const forward = (side: Side): number => (side === 0 ? 0 : Math.PI);
+/** Straight along the table: the player at the bottom looks up, and the other way round. */
+export const forward = (side: Side): number => (side === 0 ? -1 : 1) * (Math.PI / 2);
 
 /** The rules of the puck game. It knows nothing of screens or touches. */
 export class DuelWorld {
@@ -62,7 +62,7 @@ export class DuelWorld {
   ) {
     this.clock = rules.seconds;
     const player = (side: Side): Player => {
-      const x = width * (side === 0 ? 0.2 : 0.8), y = height / 2;
+      const x = width / 2, y = height * (side === 0 ? 0.8 : 0.2);
       return {
         x, y, px: x, py: y, heading: forward(side), score: 0, exposure: 0, exposed: false,
         locked: false, penalty: 0,
@@ -98,11 +98,11 @@ export class DuelWorld {
   /** The area a player's centre is kept in: their own half, clear of the middle. */
   bounds(side: Side): { x0: number; x1: number; y0: number; y1: number } {
     const m = D.player.edgeMargin;
-    const line = this.width / 2 - this.width * D.player.neutralFraction - R;
+    const line = this.height / 2 - this.height * D.player.neutralFraction - R;
     const reach = Math.max(m, line);
     return {
-      x0: side === 0 ? m : this.width - reach, x1: side === 0 ? reach : this.width - m,
-      y0: m, y1: this.height - m,
+      x0: m, x1: this.width - m,
+      y0: side === 0 ? this.height - reach : m, y1: side === 0 ? this.height - m : reach,
     };
   }
 

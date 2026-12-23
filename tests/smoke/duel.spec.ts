@@ -22,13 +22,13 @@ test('two people on one keyboard: score, freeze, win, and play again', async ({ 
   await group('First to').getByRole('button', { name: '1' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await phase(page, 'countdown');
-  await page.mouse.move(230, 410);
+  await page.mouse.move(590, 650);
   await phase(page, 'playing');
 
   // Orange lifts off, is frozen for 3 seconds, and comes back.
   const orange = () => page.evaluate(() => {
     const p = window.duelWorld.players[1];
-    return { locked: p.locked, y: p.y, heading: p.heading };
+    return { locked: p.locked, x: p.x, heading: p.heading };
   });
   await page.keyboard.press('p');
   await expect.poll(async () => (await orange()).locked).toBe(true);
@@ -37,16 +37,16 @@ test('two people on one keyboard: score, freeze, win, and play again', async ({ 
   expect((await orange()).locked).toBe(true);
   await expect.poll(async () => (await orange()).locked, { timeout: 3000 }).toBe(false);
 
-  const before = (await orange()).y;
-  await page.keyboard.down('ArrowUp');
+  const before = (await orange()).x;
+  await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(400);
-  await page.keyboard.up('ArrowUp');
-  expect((await orange()).y).toBeLessThan(before - 20);
-  await page.keyboard.down('ArrowDown');
+  await page.keyboard.up('ArrowLeft');
+  expect((await orange()).x).toBeLessThan(before - 20);
+  await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(400);
-  await page.keyboard.up('ArrowDown');
+  await page.keyboard.up('ArrowRight');
 
-  await page.mouse.move(230, 410);
+  await page.mouse.move(590, 650);
   await page.keyboard.press('Space');
   await phase(page, 'over');
   await expect(page.locator('.duel')).toHaveAttribute('data-score', '1-0');
@@ -87,7 +87,7 @@ test('alone against the computer, letting go for long enough pauses the match', 
 });
 
 test.describe('touch', () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
   test('two Slidesticks are tracked at once, with ten touches down', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('rocket-blaster.scale.touch.slidestick', '5'));
     await page.goto('/play/?debug=1#duel');
@@ -99,13 +99,13 @@ test.describe('touch', () => {
       const w = window as unknown as { was?: string[] };
       const before = w.was ?? [];
       w.was = down;
-      // "L3" is pad 3 of the left piece. The right one faces the other way.
+      // "B3" is pad 3 of Blue's piece, at the bottom. Orange's faces the other way.
       const touch = (p: string) => {
         const [x, y] = pads[Number(p[1])]!;
-        const s = p[0] === 'L' ? 1 : -1;
+        const s = p[0] === 'B' ? 1 : -1;
         return new Touch({
           identifier: Number(p[1]) + (s === 1 ? 0 : 10), target,
-          clientX: (s === 1 ? 250 : 930) + s * x! * 5, clientY: 400 + s * y! * 5,
+          clientX: 410 + s * y! * 5, clientY: (s === 1 ? 930 : 250) - s * x! * 5,
         });
       };
       const active = down.map(touch);
@@ -115,14 +115,14 @@ test.describe('touch', () => {
         cancelable: true, bubbles: true, touches: active, targetTouches: active, changedTouches: changed,
       }));
     }, { type, down });
-    const left = ['L0', 'L1', 'L2', 'L3'], right = ['R0', 'R1', 'R2', 'R3'];
-    await send('touchstart', left);
+    const blue = ['B0', 'B1', 'B2', 'B3'], orange = ['O0', 'O1', 'O2', 'O3'];
+    await send('touchstart', blue);
     await expect(page.getByText('Waiting for Orange')).toBeVisible();
-    await send('touchstart', [...left, ...right]);
+    await send('touchstart', [...blue, ...orange]);
     await phase(page, 'playing');
-    await send('touchstart', [...left, ...right, 'L4', 'R4']);
+    await send('touchstart', [...blue, ...orange, 'B4', 'O4']);
     expect(await page.evaluate(() => window.duelWorld.players.map((p) => p.puck.active))).toEqual([true, true]);
-    await send('touchend', [...left, 'L4']);
+    await send('touchend', [...blue, 'B4']);
     await expect.poll(() => page.evaluate(() => window.duelWorld.players.map((p) => p.locked)))
       .toEqual([false, true]);
   });

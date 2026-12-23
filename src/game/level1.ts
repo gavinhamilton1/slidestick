@@ -3,7 +3,7 @@ import type { Edge, EnemyKind } from './entities';
 export interface Spawn {
   kind: EnemyKind;
   edge: Edge;
-  at: number; // 0 to 1 along the edge, from the top or left
+  at: number; // 0 to 1 along the edge, from the top or left. The sides stop at `entry.depth`.
   delay: number; // seconds after the wave starts
 }
 
@@ -46,14 +46,14 @@ export const level1: Level = {
       name: 'Wave 3',
       latestStart: 38,
       restoreShield: true,
-      spawns: [s('large', 'top', 0.3, 0), s('large', 'right', 0.6, 3), s('large', 'bottom', 0.4, 6)],
+      spawns: [s('large', 'top', 0.3, 0), s('large', 'right', 0.6, 3), s('large', 'left', 0.4, 6)],
     },
     {
       name: 'Wave 4',
       latestStart: 60,
       spawns: [
         s('drone', 'left', 0.5, 0), s('drone', 'right', 0.5, 0),
-        s('drone', 'top', 0.5, 5), s('drone', 'bottom', 0.5, 5),
+        s('drone', 'top', 0.3, 5), s('drone', 'top', 0.7, 5),
         s('drone', 'left', 0.3, 10), s('drone', 'right', 0.7, 10),
       ],
     },
@@ -62,8 +62,8 @@ export const level1: Level = {
       latestStart: 82,
       spawns: [
         s('turret', 'left', 0.5, 0), s('turret', 'right', 0.5, 0),
-        s('small', 'top', 0.3, 3), s('small', 'bottom', 0.7, 5),
-        s('small', 'top', 0.7, 8), s('small', 'bottom', 0.3, 10),
+        s('small', 'top', 0.3, 3), s('small', 'right', 0.2, 5),
+        s('small', 'top', 0.7, 8), s('small', 'left', 0.2, 10),
       ],
     },
     {
@@ -71,7 +71,7 @@ export const level1: Level = {
       latestStart: 108,
       restoreShield: true,
       spawns: [
-        s('turret', 'bottom', 0.5, 0), s('large', 'left', 0.4, 1), s('large', 'right', 0.6, 4),
+        s('turret', 'top', 0.5, 0), s('large', 'left', 0.4, 1), s('large', 'right', 0.6, 4),
         s('drone', 'left', 0.7, 6), s('drone', 'right', 0.3, 6),
         s('drone', 'top', 0.2, 11), s('drone', 'top', 0.8, 11),
         s('drone', 'left', 0.2, 16), s('drone', 'right', 0.8, 16),
@@ -81,7 +81,7 @@ export const level1: Level = {
       name: 'Mining station',
       latestStart: 135,
       needsClear: true,
-      spawns: [s('boss', 'right', 0.5, 0)],
+      spawns: [s('boss', 'top', 0.5, 0)],
     },
   ],
 };

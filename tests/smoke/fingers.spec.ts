@@ -3,12 +3,12 @@ import type { DuelWorld } from '../../src/duel/world';
 
 declare global { interface Window { duelWorld: DuelWorld } }
 
-test.use({ hasTouch: true });
+test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
 
-/** Finger positions in px. Upper case is the left hand, lower case the right. */
+/** Finger positions in px. Upper case is the hand at the bottom, lower case the one at the top. */
 const POINTS: Record<string, [number, number]> = {
-  T: [130, 235], M: [500, 460], R: [440, 575], I: [460, 340],
-  t: [1050, 585], m: [680, 360], r: [740, 245], i: [720, 480],
+  T: [235, 1050], M: [460, 680], R: [575, 740], I: [340, 720],
+  t: [585, 130], m: [360, 500], r: [245, 440], i: [480, 460],
 };
 
 async function send(page: Page, type: 'touchstart' | 'touchend', down: string): Promise<void> {

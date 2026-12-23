@@ -10,6 +10,7 @@ import { createDuelInput } from './duelInput';
 import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
+import { keepPortrait } from './portrait';
 import { button, choice, line, options } from './menuParts';
 import { loadControls, loadLiftGap, loadSettings, settingsButtons } from './settings';
 import { save } from './storage';
@@ -38,6 +39,7 @@ export function mountDuel(root: HTMLElement): () => void {
   const menu = root.querySelector<HTMLElement>('.menu')!;
   const notice = root.querySelector<HTMLElement>('.notice')!;
 
+  const upright = keepPortrait(stage);
   const OPPONENTS: readonly Opponent[] = ['person', 'computer'];
   let target = choice('duel.target', D.match.targets, D.match.target);
   let minutes = choice('duel.minutes', D.match.minuteOptions, D.match.minutes);
@@ -52,12 +54,12 @@ export function mountDuel(root: HTMLElement): () => void {
 
   const input = createDuelInput(kind, canvas, scale, () => opponent === 'person');
   const fingers = kind === 'touch' && loadControls() === 'fingers' ? new FingerPairTracker(
-    CONFIG.piece.fingers, CONFIG.piece.fingerCrossMm, scale, () => canvas.clientWidth,
+    CONFIG.piece.fingers, CONFIG.piece.fingerCrossMm, scale, () => canvas.clientHeight,
     [forward(0), forward(1)],
   ) : null;
   const pair = fingers ?? new PairTracker(slidestick, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
-  }, CONFIG.piece.pair, scale, () => canvas.clientWidth);
+  }, CONFIG.piece.pair, scale, () => canvas.clientHeight);
   input.source.onFrame((f) => pair.handleFrame(f));
 
   let phase: Phase = 'menu';
@@ -160,7 +162,7 @@ export function mountDuel(root: HTMLElement): () => void {
     } else if (phase === 'waiting') {
       const missing = SIDES.filter((s) => !isHeld(s)).map((s) => SIDE_NAMES[s]);
       if (missing.length === 0) return;
-      const left = kind === 'sim' ? 'Blue presses L. Orange presses P.' : 'Blue plays on the left, Orange on the right.';
+      const left = kind === 'sim' ? 'Blue presses L. Orange presses P.' : 'Blue plays at the bottom, Orange at the top.';
       showMenu(`waiting ${missing.join()}`, fingers ? 'Place your fingers' : 'Place your Slidesticks', () => [
         line(`Waiting for ${missing.join(' and ')}. ${left}`), ...settingsButtons((s) => {
           fx.reducedMotion = s.reducedMotion;
@@ -193,10 +195,11 @@ export function mountDuel(root: HTMLElement): () => void {
   // ---- loop ----
 
   function resize(): void {
+    upright.fit();
     const { w, h } = size();
     world.resize(w, h);
-    notice.hidden = h >= CONFIG.game.minArenaSideMm && w >= h;
-    notice.textContent = w < h ? 'Turn the screen to landscape.' : 'This screen is small for two players.';
+    notice.hidden = Math.min(w, h) >= CONFIG.game.minArenaSideMm;
+    notice.textContent = 'This screen is small for two players.';
   }
 
   let last = performance.now();
@@ -215,7 +218,8 @@ export function mountDuel(root: HTMLElement): () => void {
       const { state } = pair.trackers[side];
       world.setInput(side, isBot(side) ? bot.pose : isHeld(side) ? state : null);
     }
-    const ready = isHeld(0) && isHeld(1);
+    const ready = isHeld(0) && isHeld(1) && !upright.sideways();
+    if (upright.sideways() && phase === 'playing') go('waiting');
     if (phase === 'waiting' && ready) go('countdown');
     if (phase === 'countdown') {
       if (!ready) go('waiting');
@@ -264,8 +268,8 @@ export function mountDuel(root: HTMLElement): () => void {
   resize();
   if (input.sims) {
     const { w, h } = size();
-    input.sims[0].pose = { x: w * 0.2, y: h / 2, heading: 0 };
-    input.sims[1].pose = { x: w * 0.8, y: h / 2, heading: Math.PI };
+    input.sims[0].pose = { x: w / 2, y: h * 0.8, heading: forward(0) };
+    input.sims[1].pose = { x: w / 2, y: h * 0.2, heading: forward(1) };
     for (const sim of input.sims) sim.setProfile(slidestick, performance.now());
   }
   loop();
@@ -274,6 +278,7 @@ export function mountDuel(root: HTMLElement): () => void {
     cancelAnimationFrame(raf);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('resize', resize);
+    upright.dispose();
     input.dispose();
   };
 }

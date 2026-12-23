@@ -267,11 +267,11 @@ export class FingerTracker implements ControllerTracker {
   }
 }
 
-/** Two hands, one at each end of the screen. */
+/** Two hands, one at each end of an upright screen. The first is at the bottom. */
 export class FingerPairTracker extends SplitTracker<FingerTracker> {
   constructor(
     cfg: FingerConfig, private readonly crossMm: number, private readonly pxPerMm: number,
-    private readonly widthPx: () => number, headings: readonly [number, number],
+    private readonly heightPx: () => number, headings: readonly [number, number],
   ) {
     const make = (startHeading: number) =>
       new FingerTracker(cfg, pxPerMm, { startHeading, keepHeading: false });
@@ -286,7 +286,7 @@ export class FingerPairTracker extends SplitTracker<FingerTracker> {
 
   private sideOf(p: TouchPoint): 0 | 1 {
     for (const side of [0, 1] as const) if (this.trackers[side].owns(p.id)) return side;
-    const home = p.x < this.widthPx() / 2 ? 0 : 1;
+    const home = p.y > this.heightPx() / 2 ? 0 : 1;
     const away = home === 0 ? 1 : 0;
     const reach = (side: 0 | 1) => {
       const { state } = this.trackers[side];

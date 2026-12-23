@@ -5,7 +5,7 @@ import type { Level } from './level1';
 
 const G = CONFIG.game;
 const TAU = Math.PI * 2;
-const EDGES: Edge[] = ['left', 'right', 'top', 'bottom'];
+const EDGES: Edge[] = ['left', 'right', 'top'];
 
 const wrap = (a: number) => a - TAU * Math.round(a / TAU);
 
@@ -49,7 +49,17 @@ export class World {
     private readonly random: () => number = Math.random,
   ) {
     this.clearedAt = level.waves.map(() => null);
-    this.teleport({ x: width / 2, y: height / 2, heading: 0 });
+    this.teleport(this.start);
+  }
+
+  /** Low down and pointing up, facing everything that is coming. */
+  get start(): Pose2 {
+    return { x: this.width * G.start.x, y: this.height * G.start.y, heading: -Math.PI / 2 };
+  }
+
+  /** Enemies only come from above this line. */
+  get entryLine(): number {
+    return this.height * G.entry.depth;
   }
 
   get multiplier(): number {
@@ -75,7 +85,8 @@ export class World {
     for (const e of this.enemies) {
       if (e.kind !== 'turret' && e.kind !== 'drone') continue;
       e.x = e.px = Math.min(e.x, width - e.radius);
-      e.y = e.py = Math.min(e.y, height - e.radius);
+      e.y = e.py = Math.min(e.y, (e.kind === 'turret' ? this.entryLine : height) - e.radius);
+      if (e.target) e.target = { x: Math.min(e.target.x, width - e.radius), y: Math.min(e.target.y, this.entryLine) };
     }
   }
 
@@ -186,10 +197,8 @@ export class World {
   }
 
   private edgePoint(edge: Edge, at: number): { x: number; y: number } {
-    if (edge === 'left') return { x: 0, y: at * this.height };
-    if (edge === 'right') return { x: this.width, y: at * this.height };
     if (edge === 'top') return { x: at * this.width, y: 0 };
-    return { x: at * this.width, y: this.height };
+    return { x: edge === 'left' ? 0 : this.width, y: at * this.entryLine };
   }
 
   /** Pick the allowed point nearest the one asked for, on that edge if possible. */
@@ -216,11 +225,12 @@ export class World {
 
   private enter(e: Entry): void {
     const { radius, speed } = G.enemies[e.kind];
-    const inward = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] }[e.edge];
+    const inward = { left: [1, 0], right: [-1, 0], top: [0, 1] }[e.edge];
     const x = e.x - inward[0]! * radius, y = e.y - inward[1]! * radius;
-    // Aim across the middle of the arena, with some spread.
-    const tx = this.width * (0.3 + 0.4 * this.random());
-    const ty = this.height * (0.3 + 0.4 * this.random());
+    // Aim across the lower middle, where the rocket usually is, with some spread.
+    const within = ([from, to]: readonly number[]) => from! + (to! - from!) * this.random();
+    const tx = this.width * within(G.entry.aimX);
+    const ty = this.height * within(G.entry.aimY);
     const enemy = this.add(e.kind, x, y, Math.atan2(ty - y, tx - x), speed, e.wave);
     if (e.kind === 'turret') {
       enemy.target = { x: e.x + inward[0]! * (radius + 1), y: e.y + inward[1]! * (radius + 1) };
@@ -252,7 +262,7 @@ export class World {
       e.entered ||= e.x >= 0 && e.y >= 0 && e.x <= this.width && e.y <= this.height;
       return false;
     }
-    return e.entered && (e.kind === 'large' || e.kind === 'small');
+    return e.entered && (e.kind === 'large' || e.kind === 'small' || e.kind === 'drone');
   }
 
   // ---- enemies ----
@@ -276,7 +286,9 @@ export class World {
   }
 
   private steerDrone(e: Enemy, dt: number): void {
-    const want = Math.atan2(this.rocket.y - e.y, this.rocket.x - e.x);
+    // One that gets past flies off the bottom. It can't turn back under the player's hand.
+    const missed = e.y > this.entryLine && e.y > this.rocket.y;
+    const want = missed ? Math.PI / 2 : Math.atan2(this.rocket.y - e.y, this.rocket.x - e.x);
     const limit = G.droneTurnRate * dt;
     e.angle += Math.max(-limit, Math.min(limit, wrap(want - e.angle)));
     e.vx = Math.cos(e.angle) * G.enemies.drone.speed;
@@ -320,7 +332,7 @@ export class World {
     const orbitRadius = cfg.orbitFraction * Math.min(this.width, this.height);
     const at = () => ({
       x: this.width / 2 + Math.cos(b.orbit) * orbitRadius,
-      y: this.height / 2 + Math.sin(b.orbit) * orbitRadius,
+      y: this.height * cfg.height + Math.sin(b.orbit) * orbitRadius,
     });
 
     b.ringAngle = wrap(b.ringAngle + b.ringDirection * cfg.ringSpeed[b.phase - 1]! * dt);

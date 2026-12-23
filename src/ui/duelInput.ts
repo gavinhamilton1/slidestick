@@ -15,11 +15,11 @@ export interface DuelInput {
 }
 
 /**
- * On a touchscreen, one source carries both pieces. On a computer, the left
- * player has the mouse and the right player has the arrow keys.
+ * On a touchscreen, one source carries both pieces. On a computer, Blue
+ * has the mouse, at the bottom, and Orange has the arrow keys, at the top.
  */
 export function createDuelInput(
-  kind: InputKind, surface: HTMLElement, pxPerMm: number, rightIsPerson: () => boolean,
+  kind: InputKind, surface: HTMLElement, pxPerMm: number, orangeIsPerson: () => boolean,
 ): DuelInput {
   if (kind === 'touch') {
     const source = new TouchSource(surface);
@@ -32,26 +32,26 @@ export function createDuelInput(
   const abort = new AbortController();
   const { signal } = abort;
   const down = new Set<string>();
-  const right = sims[1];
+  const orange = sims[1];
 
   window.addEventListener('keydown', (e) => {
-    if (!rightIsPerson() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!orangeIsPerson() || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Enter') {
       if (e.target instanceof HTMLButtonElement) return; // let menus have it
-      if (!e.repeat) right.press(e.timeStamp);
+      if (!e.repeat) orange.press(e.timeStamp);
     } else if (e.code === 'KeyP') {
-      if (!e.repeat) right.toggleLift(e.timeStamp);
+      if (!e.repeat) orange.toggleLift(e.timeStamp);
     } else if (/^Arrow|^Comma$|^Period$/.test(e.code)) down.add(e.code);
     else return;
     e.preventDefault();
   }, { signal });
   window.addEventListener('keyup', (e) => {
     down.delete(e.code);
-    if (e.code === 'Enter') right.unpress(e.timeStamp);
+    if (e.code === 'Enter') orange.unpress(e.timeStamp);
   }, { signal });
   window.addEventListener('blur', () => {
     down.clear();
-    right.unpress(performance.now());
+    orange.unpress(performance.now());
   }, { signal });
 
   return {
@@ -63,12 +63,12 @@ export function createDuelInput(
       if (dx !== 0 || dy !== 0) {
         const step = (K.moveSpeed * dt) / Math.hypot(dx, dy);
         const w = surface.clientWidth / pxPerMm, h = surface.clientHeight / pxPerMm;
-        right.moveTo(
-          Math.max(w / 2, Math.min(w, right.pose.x + dx * step)),
-          Math.max(0, Math.min(h, right.pose.y + dy * step)),
+        orange.moveTo(
+          Math.max(0, Math.min(w, orange.pose.x + dx * step)),
+          Math.max(0, Math.min(h / 2, orange.pose.y + dy * step)),
         );
       }
-      if (turn !== 0) right.rotateBy(turn * K.turnDegPerS * dt);
+      if (turn !== 0) orange.rotateBy(turn * K.turnDegPerS * dt);
     },
     dispose() {
       unbind();

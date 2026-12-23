@@ -9,6 +9,7 @@ import { FingerTracker, PieceTracker, slidestick } from '../piece';
 import { drawFingers, FINGER_HELP } from './fingerGuide';
 import { createInput, inputKind, loadScale } from './input';
 import { prepareCanvas } from './labDraw';
+import { keepPortrait } from './portrait';
 import {
   loadBest, loadControls, loadLiftGap, loadSettings, saveBest, settingsButtons,
 } from './settings';
@@ -20,7 +21,7 @@ export function mountPlay(root: HTMLElement): () => void {
   root.innerHTML = `
     <div class="play">
       <canvas class="surface" aria-label="Game"></canvas>
-      <section class="menu" hidden></section>
+      <section class="menu upper" hidden></section>
       <p class="notice" hidden></p>
     </div>`;
   const stage = root.querySelector<HTMLElement>('.play')!;
@@ -28,6 +29,7 @@ export function mountPlay(root: HTMLElement): () => void {
   const menu = root.querySelector<HTMLElement>('.menu')!;
   const notice = root.querySelector<HTMLElement>('.notice')!;
 
+  const upright = keepPortrait(stage);
   const profile = slidestick;
   // With a mouse there is no real size to match, so scale to a tablet's arena.
   const fitted = Math.max(
@@ -36,7 +38,7 @@ export function mountPlay(root: HTMLElement): () => void {
   const input = createInput(kind, canvas, profile, fitted);
   const scale = input.simulator?.pxPerMm ?? loadScale(kind, profile).pxPerMm;
   const fingers = kind === 'touch' && loadControls() === 'fingers'
-    ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: 0, keepHeading: true }) : null;
+    ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: -Math.PI / 2, keepHeading: true }) : null;
   const tracker = fingers ?? new PieceTracker(profile, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, scale);
@@ -99,8 +101,6 @@ export function mountPlay(root: HTMLElement): () => void {
       p.textContent = text;
       return p;
     }), ...buttons);
-    // Keep clear of the piece, which may still be on the glass.
-    menu.classList.toggle('left', tracker.state.x > arena().w / 2);
     menu.hidden = false;
   }
 
@@ -147,12 +147,11 @@ export function mountPlay(root: HTMLElement): () => void {
   // ---- loop ----
 
   function resize(): void {
+    upright.fit();
     const { w, h } = arena();
     world.resize(w, h);
     notice.hidden = Math.min(w, h) >= G.minArenaSideMm;
-    notice.textContent = canvas.clientWidth < canvas.clientHeight
-      ? 'Turn the screen to landscape for more room.'
-      : 'This screen is small for the rocket. A tablet works better.';
+    notice.textContent = 'This screen is small for the rocket. A tablet works better.';
   }
 
   let raf = 0;
@@ -165,10 +164,11 @@ export function mountPlay(root: HTMLElement): () => void {
     tracker.tick(now);
     const { state } = tracker;
     const alive = world.outcome === 'playing';
-    if (alive) flow.update(dt, state.status);
+    if (upright.sideways()) flow.pause();
+    else if (alive) flow.update(dt, state.status);
 
     const pose = { x: state.x, y: state.y, heading: state.heading };
-    if (state.status === 'ABSENT') Object.assign(pose, { x: world.width / 2, y: world.height / 2 });
+    if (state.status === 'ABSENT') Object.assign(pose, world.start);
     if (placedAgain || flow.timeScale === 0) {
       world.teleport(pose);
       lastPose = pose;
@@ -204,7 +204,7 @@ export function mountPlay(root: HTMLElement): () => void {
   restart();
   resize();
   if (input.simulator) {
-    input.simulator.moveTo(arena().w / 2, arena().h / 2);
+    input.simulator.pose = { ...world.start };
     input.simulator.setProfile(profile, performance.now());
   }
   loop();
@@ -213,6 +213,7 @@ export function mountPlay(root: HTMLElement): () => void {
     cancelAnimationFrame(raf);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('resize', resize);
+    upright.dispose();
     input.dispose();
   };
 }

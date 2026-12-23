@@ -1,5 +1,6 @@
 export type EnemyKind = 'large' | 'small' | 'drone' | 'turret' | 'boss';
-export type Edge = 'left' | 'right' | 'top' | 'bottom';
+/** Nothing comes from the bottom, because the player's hand is in the way. */
+export type Edge = 'left' | 'right' | 'top';
 
 /** px and py hold the position one step earlier, for sweeping and drawing. */
 export interface Body {
@@ -38,7 +39,7 @@ export interface BossState {
 export interface Entry {
   kind: EnemyKind;
   edge: Edge;
-  at: number; // 0 to 1 along the edge
+  at: number; // 0 to 1 along the part of the edge that is used
   wave: number;
   delay: number; // seconds until the warning shows
   warning: number; // seconds of warning left

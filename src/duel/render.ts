@@ -38,13 +38,15 @@ export function drawDuel(
   if (fx.shake > 0 && !fx.reducedMotion) {
     ctx.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake);
   }
+  // Under the pucks, so they stay easy to follow.
+  if (!view.menu) drawHud(ctx, world, view);
   for (const side of [0, 1] as const) {
     drawPlayer(ctx, world, side, view);
     drawTurnArrow(ctx, world, side, view, fx.reducedMotion);
   }
   for (const p of world.players) if (p.puck.active) drawPuck(ctx, world, p.puck.owner, view, fx.reducedMotion);
   drawEffects(ctx, fx);
-  if (!view.menu) drawHud(ctx, world, view);
+  if (view.banner && !view.menu) drawBanner(ctx, world, view.banner, view.bannerSide);
   ctx.restore();
 }
 
@@ -54,29 +56,31 @@ function facing(
 ): void {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(side === 0 ? Math.PI / 2 : -Math.PI / 2);
+  if (side === 1) ctx.rotate(Math.PI);
   draw();
   ctx.restore();
 }
 
+/** How much is kept clear on each side of the middle, which is where the scores go. */
+const stripOf = (world: DuelWorld) => world.height * D.player.neutralFraction;
+
 function drawTable(ctx: CanvasRenderingContext2D, world: DuelWorld): void {
   const { width: w, height: h } = world;
-  const gap = w * D.player.neutralFraction;
   for (const side of [0, 1] as const) {
-    const g = ctx.createLinearGradient(side === 0 ? 0 : w, 0, w / 2, 0);
+    const g = ctx.createLinearGradient(0, side === 0 ? h : 0, 0, h / 2);
     g.addColorStop(0, side === 0 ? 'rgba(95, 212, 255, 0.13)' : 'rgba(255, 166, 77, 0.13)');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
-    ctx.fillRect(side === 0 ? 0 : w / 2, 0, w / 2, h);
+    ctx.fillRect(0, side === 0 ? h / 2 : 0, w, h / 2);
     // Rings stop here.
     ctx.strokeStyle = SIDE_COLOURS[side];
     ctx.globalAlpha = 0.25;
     ctx.lineWidth = 0.4;
     ctx.setLineDash([2, 3]);
-    const x = side === 0 ? w / 2 - gap : w / 2 + gap;
+    const y = h / 2 + (side === 0 ? 1 : -1) * stripOf(world);
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
@@ -84,8 +88,8 @@ function drawTable(ctx: CanvasRenderingContext2D, world: DuelWorld): void {
   ctx.strokeStyle = '#2b3d57';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.moveTo(w / 2, 14);
-  ctx.lineTo(w / 2, h - 16);
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
   ctx.stroke();
   ctx.strokeRect(0.4, 0.4, w - 0.8, h - 0.8);
 }
@@ -154,15 +158,6 @@ function drawPlayer(
       glow(ctx, ICE, 1.2);
       ctx.restore();
     }
-    const back = side === 0 ? -1 : 1;
-    const x = Math.max(6, Math.min(world.width - 6, p.x + back * (R + 11)));
-    facing(ctx, side, x, p.y, () => {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = ICE;
-      ctx.font = `700 6px ${FONT}`;
-      ctx.fillText(left > 0 ? `Frozen ${Math.ceil(p.penalty)}` : view.fingers ? 'Put your fingers back' : 'Put your Slidestick back', 0, 0);
-    });
   }
 }
 
@@ -240,92 +235,98 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** Each player gets their own copy along the middle, turned to face them. */
 function drawHud(ctx: CanvasRenderingContext2D, world: DuelWorld, view: DuelView): void {
   const { width: w, height: h } = world;
+  const strip = stripOf(world), y = strip / 2;
+  ctx.textBaseline = 'middle';
+  for (const side of [0, 1] as const) {
+    facing(ctx, side, w / 2, h / 2, () => {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = world.clock <= 10 ? '#ff7a7a' : '#ffffff';
+      ctx.font = `700 ${strip * 0.5}px ${FONT}`;
+      ctx.fillText(formatClock(world.clock), -w * 0.33, y);
+      ctx.fillStyle = SIDE_COLOURS[side];
+      ctx.font = `800 ${strip * 0.8}px ${FONT}`;
+      ctx.fillText(String(world.players[side].score), 0, y);
+      drawTie(ctx, world, side, view, w * 0.27, y);
+    });
+  }
+  drawExposure(ctx, world);
+}
+
+/** Big text for the countdown or a goal, turned to face each player. */
+function drawBanner(
+  ctx: CanvasRenderingContext2D, world: DuelWorld, text: string, winner: Side | null,
+): void {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = world.clock <= 10 ? '#ff7a7a' : '#ffffff';
-  ctx.font = `700 9px ${FONT}`;
-  ctx.fillText(formatClock(world.clock), w / 2, 8);
-
-  // Scores sit either side of the middle, each turned to its own player.
+  ctx.fillStyle = winner === null ? '#ffffff' : SIDE_COLOURS[winner];
+  ctx.font = `800 20px ${FONT}`;
   for (const side of [0, 1] as const) {
-    facing(ctx, side, w / 2 + (side === 0 ? -9 : 9), h / 2, () => {
-      ctx.fillStyle = SIDE_COLOURS[side];
-      ctx.globalAlpha = 0.9;
-      ctx.font = `800 15px ${FONT}`;
-      ctx.fillText(String(world.players[side].score), 0, 0);
-      ctx.globalAlpha = 1;
-    });
-  }
-  drawTieHints(ctx, world);
-  drawExposure(ctx, world);
-
-  if (view.banner) {
-    ctx.fillStyle = view.bannerSide === null ? '#ffffff' : SIDE_COLOURS[view.bannerSide];
-    ctx.font = `800 20px ${FONT}`;
-    // Shown both ways up, because the players sit at opposite ends.
-    for (const side of [0, 1] as const) {
-      facing(ctx, side, w / 2 + (side === 0 ? -28 : 28), h / 2, () => {
-        ctx.fillText(view.banner!, 0, 0);
-      });
-    }
+    facing(ctx, side, world.width / 2, world.height / 2, () => ctx.fillText(text, 0, stripOf(world) + 14));
   }
 }
 
-/** Beside each score, and turned to its player, only while their goal is turned away. */
-function drawTieHints(ctx: CanvasRenderingContext2D, world: DuelWorld): void {
-  if (world.phase === 'over') return;
-  const { width: w, height: h } = world;
-  const size = Math.min(5.5, h * 0.035);
-  for (const side of [0, 1] as const) {
-    if (world.players[side].locked || world.facesOpponent(side)) continue;
-    facing(ctx, side, w / 2 + (side === 0 ? -9 : 9), h * 0.27, () => {
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${size}px ${FONT}`;
-      ctx.fillText('Face forward', 0, -size * 0.55);
-      ctx.font = `600 ${size * 0.72}px ${FONT}`;
-      ctx.fillText('to win a tie', 0, size * 0.65);
-    });
+/** How to get moving again if you are frozen, who would win a tie, or what to do about it while your goal is turned away. */
+function drawTie(
+  ctx: CanvasRenderingContext2D, world: DuelWorld, side: Side, view: DuelView, x: number, y: number,
+): void {
+  const { width: w } = world;
+  const p = world.players[side];
+  if (p.locked) {
+    const [first, second] = p.penalty > 0 ? ['Frozen', String(Math.ceil(p.penalty))]
+      : ['Put your', view.fingers ? 'fingers back' : 'Slidestick back'];
+    const size = Math.min(6.5, w * 0.038);
+    ctx.fillStyle = ICE;
+    ctx.font = `800 ${size}px ${FONT}`;
+    ctx.fillText(first!, x, y - size * 0.6);
+    ctx.fillText(second!, x, y + size * 0.6);
+    return;
   }
+  const turned = world.phase !== 'over' && !world.facesOpponent(side);
+  const leader = world.exposureLeader;
+  const size = Math.min(5.5, w * 0.033) * (turned ? 1 : 0.75);
+  ctx.fillStyle = turned ? '#ffffff' : '#a9b8cf';
+  ctx.font = `${turned ? 800 : 600} ${size}px ${FONT}`;
+  ctx.fillText(turned ? 'Face forward' : 'Longest facing forward', x, y - size * 0.6);
+  if (!turned && leader !== null) ctx.fillStyle = SIDE_COLOURS[leader];
+  ctx.font = `600 ${turned ? size * 0.75 : size}px ${FONT}`;
+  ctx.fillText(turned ? 'to win a tie'
+    : `wins a tie: ${leader === null ? 'level' : leader === side ? 'you' : SIDE_NAMES[leader]}`, x, y + size * 0.7);
 }
 
-/** Tug of war: the bar grows towards whoever would win a tie. */
+/** Tug of war: the bar grows towards the end of whoever would win a tie. */
 function drawExposure(ctx: CanvasRenderingContext2D, world: DuelWorld): void {
   const { width: w, height: h } = world;
   const [a, b] = world.players;
-  const bw = Math.min(90, w * 0.42), bh = 4, y = h - 8;
-  const x0 = (w - bw) / 2;
+  const length = Math.min(90, h * 0.36), thick = 4, x = w - 10, middle = h / 2;
   ctx.fillStyle = '#1a2a3d';
   ctx.beginPath();
-  ctx.roundRect(x0, y, bw, bh, 2);
+  ctx.roundRect(x, middle - length / 2, thick, length, 2);
   ctx.fill();
-  const lead = Math.max(-1, Math.min(1, (b.exposure - a.exposure) / 10)); // full at 10 s ahead
+  const lead = Math.max(-1, Math.min(1, (a.exposure - b.exposure) / 10)); // full at 10 s ahead
   if (lead !== 0) {
-    ctx.fillStyle = SIDE_COLOURS[lead < 0 ? 0 : 1];
-    ctx.fillRect(Math.min(w / 2, w / 2 + (lead * bw) / 2), y, Math.abs(lead * bw) / 2, bh);
+    ctx.fillStyle = SIDE_COLOURS[lead > 0 ? 0 : 1];
+    ctx.fillRect(x, Math.min(middle, middle + (lead * length) / 2), thick, Math.abs(lead * length) / 2);
   }
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(w / 2 - 0.4, y - 1.2, 0.8, bh + 2.4);
+  ctx.fillRect(x - 1.2, middle - 0.4, thick + 2.4, 0.8);
 
-  ctx.font = `700 5px ${FONT}`;
   for (const side of [0, 1] as const) {
     const p = world.players[side];
-    ctx.textAlign = side === 0 ? 'right' : 'left';
-    ctx.fillStyle = SIDE_COLOURS[side];
-    const x = side === 0 ? x0 - 3 : x0 + bw + 3;
-    ctx.fillText(`${p.exposure.toFixed(0)}s`, x, y + bh / 2);
-    if (!p.locked && world.facesOpponent(side)) {
-      ctx.fillStyle = OPEN;
-      ctx.beginPath();
-      ctx.arc(x + (side === 0 ? -15 : 15), y + bh / 2, 1.5, 0, TAU);
-      ctx.fill();
-    }
+    const out = side === 0 ? 1 : -1;
+    facing(ctx, side, x + thick / 2, middle + out * (length / 2 + 5), () => {
+      ctx.textAlign = 'center';
+      ctx.font = `700 5px ${FONT}`;
+      ctx.fillStyle = SIDE_COLOURS[side];
+      ctx.fillText(`${p.exposure.toFixed(0)}s`, 0, 0);
+      if (!p.locked && world.facesOpponent(side)) {
+        ctx.fillStyle = OPEN;
+        ctx.beginPath();
+        ctx.arc(0, 6, 1.5, 0, TAU);
+        ctx.fill();
+      }
+    });
   }
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#a9b8cf';
-  ctx.font = `600 4px ${FONT}`;
-  const leader = world.exposureLeader;
-  ctx.fillText(`Longest facing forward wins a tie: ${leader === null ? 'level' : `${SIDE_NAMES[leader]} ahead`}`, w / 2, y - 4);
 }

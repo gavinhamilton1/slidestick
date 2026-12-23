@@ -103,7 +103,7 @@ const duel = {
     ringRadius: 27, // just outside the piece, so the goal can be seen
     openingRad: 80 * DEG, // the goal, centred on the nose
     edgeMargin: 18, // half the width of the piece
-    neutralFraction: 0.08, // of the table's width, kept clear on each side of the middle
+    neutralFraction: 0.08, // of the table's length, kept clear on each side of the middle
     maxPushSpeed: 400, // the most a piece can add to a puck
   },
   puck: { radius: 4, speed: 150, minSpeed: 100, maxSpeed: 330, lifeS: 5 },
@@ -278,11 +278,18 @@ const link = {
   pingMs: 2000,
 };
 
+/** For the games that are only played upright. */
+const portrait = {
+  aspect: 158 / 227, // the play area on a computer, like an 11 inch tablet
+  squareRatio: 1.2, // wider than this is sideways, and anything less is nearly square
+};
+
 const game = {
   stepHz: 120, // 7
   maxFrameMs: 100, // longer stalls are skipped, not simulated
   minArenaSideMm: 120, // 6.2
-  simulatorArenaMm: { width: 227, height: 158 }, // an 11 inch tablet
+  simulatorArenaMm: { width: 158, height: 227 }, // an 11 inch tablet, held upright
+  start: { x: 0.5, y: 0.78 }, // where the rocket waits, as parts of the arena
   rocket: {
     hitRadius: 16, ringRadius: 27, muzzle: 29, aimLength: 40, // 6.2
     shields: 5, invulnerableS: 1.5, // 6.3
@@ -300,7 +307,11 @@ const game = {
   splitAngle: 35 * DEG,
   droneTurnRate: 2.5, // rad/s
   turret: { fireEveryS: 2.5, arriveSpeed: 20 },
-  entry: { warningS: 0.8, clearanceMm: 50 }, // 6.4
+  entry: {
+    warningS: 0.8, clearanceMm: 50, // 6.4
+    depth: 2 / 3, // how far down the arena enemies can come from, because a hand hides the rest
+    aimX: [0.3, 0.7], aimY: [0.45, 0.85], // where they head for, as parts of the arena
+  },
   waveGapS: 2, // 6.5
   boss: { // 6.6
     openingRad: 70 * DEG,
@@ -314,6 +325,7 @@ const game = {
     maxDrones: 4,
     arriveSpeed: 25,
     orbitFraction: 0.12, // of the shorter side
+    height: 1 / 3, // the middle of its orbit, from the top
   },
   flow: { slowScale: 0.25, slowMaxS: 1.5, countdownS: 1, endDelayS: 1.4 }, // 6.1
   hud: { fadeDistanceMm: 30, fadedAlpha: 0.3 }, // 6.2
@@ -321,6 +333,7 @@ const game = {
 };
 
 export const CONFIG = {
+  portrait,
   game,
   duel,
   ember,

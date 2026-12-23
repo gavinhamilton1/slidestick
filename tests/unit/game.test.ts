@@ -8,7 +8,8 @@ import { World, type GameEventType, type Pose2 } from '../../src/game/world';
 import { seeded } from './helpers';
 
 const G = CONFIG.game;
-const W = 227, H = 158;
+const W = 158, H = 227; // an 11 inch tablet, held upright
+const DOWN = Math.PI / 2;
 const FRAME = 1 / 60;
 
 function game(level: Level = level1, seed = 1) {
@@ -103,7 +104,7 @@ describe('shooting', () => {
     const rammed = game(one('large'));
     rammed.run(1);
     pin(rammed.world.enemies[0]!, 100, H / 2);
-    rammed.pose.x = 180; // straight through it in one frame
+    rammed.pose.x = 150; // straight through it in one frame
     rammed.run(FRAME);
     expect(rammed.world.enemies).toHaveLength(0);
     expect(rammed.world.shields).toBe(4);
@@ -113,9 +114,9 @@ describe('shooting', () => {
   it('can shoot down enemy shots', () => {
     const g = game(one('turret'));
     g.run(1);
-    pin(g.world.enemies[0]!, 200, H / 2).fireTimer = 0;
+    pin(g.world.enemies[0]!, 150, H / 2).fireTimer = 0;
     g.run(0.3);
-    g.press(); g.run(1.2);
+    g.press(); g.run(0.8);
     expect(g.count('shotDestroyed')).toBe(1);
     expect(g.world.shields).toBe(5);
   });
@@ -167,6 +168,50 @@ describe('entries', () => {
   });
 });
 
+describe('the bottom third, where the hand is', () => {
+  it('nothing comes in from it, wherever the rocket is and whatever the screen', () => {
+    for (const [w, h] of [[W, H], [199, 265], [129, 143], [110, 158]] as const) {
+      for (let seed = 0; seed < 15; seed++) {
+        const random = seeded(seed);
+        const world: World = new World(level1, w, h, (type, _x, y) => {
+          if (type === 'warning') expect(y).toBeLessThanOrEqual(h * G.entry.depth + 0.01);
+        }, seeded(seed));
+        const pose = { ...world.start };
+        const known = new Set<Enemy>();
+        for (let i = 0; i < 60 * 150; i++) {
+          if (i % 90 === 0) Object.assign(pose, { x: random() * w, y: random() * h });
+          world.advance(FRAME, pose);
+          world.shields = 5;
+          if (world.time > 125) for (const e of world.enemies) if (!e.boss) e.health = 0;
+          for (const e of world.enemies) {
+            if (!known.has(e) && !e.entered) expect(e.y).toBeLessThanOrEqual(h * G.entry.depth + 0.01);
+            known.add(e);
+            if (e.kind === 'turret') expect(e.y).toBeLessThanOrEqual(h * G.entry.depth + 0.01);
+            if (e.boss) expect(e.y + e.radius).toBeLessThan(h * G.entry.depth);
+          }
+        }
+        expect(world.boss).toBeDefined();
+      }
+    }
+  });
+
+  it('a drone that gets past flies off the bottom instead of turning back', () => {
+    const g = game(one('drone'));
+    g.run(1);
+    Object.assign(g.pose, { x: 40, y: 160 });
+    const d = pin(g.world.enemies[0]!, 70, 175);
+    d.angle = DOWN;
+    let highest = Infinity;
+    for (let i = 0; i < 60 * 5 && g.world.enemies.length > 0; i++) {
+      g.run(FRAME);
+      highest = Math.min(highest, d.y);
+    }
+    expect(highest).toBeGreaterThanOrEqual(175);
+    expect(g.world.outcome).toBe('won'); // it is gone, so the wave is over
+    expect(g.world.score).toBe(0);
+  });
+});
+
 describe('waves', () => {
   it('start on time, or 2 s after the last was cleared, and the boss waits', () => {
     const waves = [
@@ -192,26 +237,31 @@ describe('boss', () => {
   function bossFight() {
     const g = game(one('boss'));
     g.run(1);
-    const boss = pin(g.world.enemies[0]!, 150, H / 2);
+    const boss = pin(g.world.enemies[0]!, W / 2, H * G.boss.height);
     boss.fireTimer = 1e9;
+    Object.assign(g.pose, { x: W / 2, y: 165, heading: -DOWN });
+    g.world.teleport(g.pose);
     return { ...g, boss };
   }
 
   it('is only hurt through the opening', () => {
-    const { boss, press, run, count } = bossFight();
-    boss.boss!.ringAngle = 0; // facing away from the rocket
-    press(); run(0.7);
+    const { boss, pose, press, run, count } = bossFight();
+    const shoot = (gap: number) => {
+      pose.heading = Math.atan2(boss.y - pose.y, boss.x - pose.x);
+      boss.boss!.ringAngle = pose.heading + gap;
+      press(); run(0.7);
+    };
+    shoot(0); // facing away from the rocket
     expect(boss.health).toBe(40);
     expect(count('blocked')).toBe(1);
-    boss.boss!.ringAngle = Math.PI;
-    press(); run(0.7);
+    shoot(Math.PI);
     expect(boss.health).toBe(39);
   });
 
   it('changes phase at 20 health and keeps to 4 drones', () => {
     const { world, boss, press, run, count } = bossFight();
     boss.health = 21;
-    boss.boss!.ringAngle = Math.PI;
+    boss.boss!.ringAngle = DOWN;
     press(); run(0.7);
     expect(boss.boss!.phase).toBe(2);
     expect(count('bossPhase')).toBe(1);
@@ -250,18 +300,21 @@ describe('flow', () => {
 function play(seed: number, immortal: boolean) {
   const g = game(level1, seed);
   const { world, pose } = g;
-  Object.assign(pose, { x: W / 2, y: H / 2 });
+  const home = { x: W * G.start.x, y: H * G.start.y };
+  Object.assign(pose, home);
   world.teleport(pose);
   let next = 0;
   while (world.outcome === 'playing' && world.time < 600) {
     if (immortal) world.shields = 5;
     const boss = world.boss;
-    let goal = { x: W / 2, y: H / 2 };
+    let goal = home;
     let target: { x: number; y: number; vx: number; vy: number } | undefined;
     if (boss) {
       const a = boss.boss!.ringAngle;
       const reach = 50;
-      goal = { x: boss.x + Math.cos(a) * reach, y: boss.y + Math.sin(a) * reach };
+      // The real piece has to stay on the glass, so there is little room above the station.
+      const inside = (v: number, size: number) => Math.max(18, Math.min(size - 18, v));
+      goal = { x: inside(boss.x + Math.cos(a) * reach, W), y: inside(boss.y + Math.sin(a) * reach, H) };
       target = { x: boss.x, y: boss.y, vx: 0, vy: 0 };
     }
     const threats = [...world.enemies.filter((e) => !e.boss), ...world.enemyShots.filter((s) => s.active)]

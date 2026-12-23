@@ -6,14 +6,14 @@ declare global { interface Window { rocketWorld: World } }
 const phase = (page: Page, name: string) =>
   expect(page.locator('.play')).toHaveAttribute('data-phase', name, { timeout: 5000 });
 
-/** Move beside the nearest target, on its left, and fire to the right. */
+/** Move below the nearest target and fire up at it. */
 async function shootNearest(page: Page): Promise<void> {
   const at = await page.evaluate(() => {
     const w = window.rocketWorld;
-    const e = w.enemies.find((o) => o.entered && o.x > 80);
+    const e = w.enemies.find((o) => o.entered && o.y < w.height - 80);
     const box = document.querySelector('.surface')!.getBoundingClientRect();
     const s = box.width / w.width;
-    return e ? { x: (e.x - 50) * s, y: (e.y + e.vy * 0.15) * s } : null;
+    return e ? { x: box.x + (e.x + e.vx * 0.15) * s, y: box.y + (e.y + 50) * s } : null;
   });
   if (!at) return;
   await page.mouse.move(at.x, at.y);
@@ -89,4 +89,35 @@ test('losing and winning both lead to another game', async ({ page }) => {
   await expect(page.getByText('A new best score')).toBeVisible();
   await page.getByRole('button', { name: 'Quit' }).click();
   await expect(page.getByText('Best score 1,234')).toBeVisible();
+});
+
+test('the play area is upright on a computer', async ({ page }) => {
+  for (const [hash, stage] of [['play', '.play'], ['duel', '.duel']] as const) {
+    await page.goto(`/play/?sim=1&debug=1#${hash}`);
+    const box = (await page.locator(stage).boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(158 / 227, 2);
+    expect(box.x + box.width / 2).toBeCloseTo(590, 0);
+    await expect(page.getByText('Turn your screen upright')).toBeHidden();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${hash}-pc.png` });
+  }
+});
+
+test.describe('a tablet held sideways', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('asks to be turned, and waits', async ({ page }) => {
+    for (const hash of ['play', 'duel']) {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await page.goto(`/play/?debug=1#${hash}`);
+      const ask = page.getByText('Turn your screen upright');
+      await expect(ask).toBeVisible();
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${hash}-sideways.png` });
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await expect(ask).toBeHidden();
+      await expect(page.locator('.play')).toHaveCSS('width', '820px');
+      // An unfolded phone with a toolbar is a little wider than it is tall.
+      await page.setViewportSize({ width: 750, height: 700 });
+      await expect(ask).toBeHidden();
+      await expect(page.locator('.play')).toHaveCSS('width', '700px');
+    }
+  });
 });

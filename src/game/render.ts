@@ -52,8 +52,8 @@ function drawStars(
   ctx.fillStyle = '#aebbe0';
   const drift = still ? 0 : view.clock;
   for (const s of stars) {
-    const x = (((s.x * w - (drift * 2 + view.pose.x * 0.05) * s.depth) % w) + w) % w;
-    const y = (((s.y * h - view.pose.y * 0.05 * s.depth) % h) + h) % h;
+    const x = (((s.x * w - view.pose.x * 0.05 * s.depth) % w) + w) % w;
+    const y = (((s.y * h + (drift * 2 - view.pose.y * 0.05) * s.depth) % h) + h) % h;
     ctx.globalAlpha = 0.15 + s.depth * 0.45;
     ctx.fillRect(x, y, 0.5 * s.depth, 0.5 * s.depth);
   }
@@ -78,7 +78,7 @@ function drawWarning(
   const inset = 6;
   const x = Math.max(inset, Math.min(world.width - inset, e.x));
   const y = Math.max(inset, Math.min(world.height - inset, e.y));
-  const inward = { left: 0, right: Math.PI, top: Math.PI / 2, bottom: -Math.PI / 2 }[e.edge];
+  const inward = { left: 0, right: Math.PI, top: Math.PI / 2 }[e.edge];
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(inward);
@@ -336,7 +336,7 @@ function drawHud(ctx: CanvasRenderingContext2D, world: World, view: GameView): v
   const boss = world.boss;
   ctx.textAlign = 'center';
   if (boss) {
-    const bw = Math.min(90, w * 0.4), x = (w - bw) / 2;
+    const bw = Math.min(90, w - 90), x = (w - bw) / 2;
     fade(x, 5, bw, 5);
     ctx.fillStyle = '#1c2745';
     ctx.beginPath();

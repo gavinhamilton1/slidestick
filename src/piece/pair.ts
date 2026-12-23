@@ -75,7 +75,7 @@ export function clusterTouches(points: readonly TouchPoint[], limit: number): To
 }
 
 /**
- * Tracks two identical pieces, one at each end of the screen.
+ * Tracks two identical pieces, one at each end of an upright screen. The first is at the bottom.
  *
  * They look the same to the screen, so touches are sorted before they reach two
  * ordinary trackers. A piece keeps its touches while it is tracked, wherever it
@@ -84,7 +84,7 @@ export function clusterTouches(points: readonly TouchPoint[], limit: number): To
 export class PairTracker extends SplitTracker<PieceTracker> {
   constructor(
     profile: PieceProfile, cfg: TrackerConfig, private readonly pair: PairConfig,
-    private readonly pxPerMm: number, private readonly widthPx: () => number,
+    private readonly pxPerMm: number, private readonly heightPx: () => number,
   ) {
     super([new PieceTracker(profile, cfg, pxPerMm), new PieceTracker(profile, cfg, pxPerMm)]);
   }
@@ -98,8 +98,8 @@ export class PairTracker extends SplitTracker<PieceTracker> {
       else groups[side].push(p);
     }
     for (const cluster of clusterTouches(loose, this.pair.clusterMm * this.pxPerMm)) {
-      const x = cluster.reduce((sum, p) => sum + p.x, 0) / cluster.length;
-      groups[x < this.widthPx() / 2 ? 0 : 1].push(...cluster);
+      const y = cluster.reduce((sum, p) => sum + p.y, 0) / cluster.length;
+      groups[y > this.heightPx() / 2 ? 0 : 1].push(...cluster);
     }
     return groups;
   }

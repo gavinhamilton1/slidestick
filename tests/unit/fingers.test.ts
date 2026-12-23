@@ -175,20 +175,20 @@ describe('finger mode', () => {
   });
 
   it('two hands play at once, even reaching over the middle', () => {
-    const pair = new FingerPairTracker(C, CONFIG.piece.fingerCrossMm, S, () => 227 * S, [0, Math.PI]);
-    const left = new Hand(1), right = new Hand(1000);
-    Object.assign(left, { x: 55, y: 80, turn: 90 * DEG });
-    Object.assign(right, { x: 172, y: 80, turn: -90 * DEG });
+    const pair = new FingerPairTracker(C, CONFIG.piece.fingerCrossMm, S, () => 227 * S, [-Math.PI / 2, Math.PI / 2]);
+    const near = new Hand(1), far = new Hand(1000);
+    Object.assign(near, { x: 80, y: 172, turn: 0 });
+    Object.assign(far, { x: 80, y: 55, turn: 180 * DEG });
     const events: string[][] = [[], []];
     for (const side of [0, 1] as const) pair.trackers[side].onEvent((e) => events[side]!.push(e.type));
-    const { send, run } = rig(pair, [left, right]);
-    left.put(...GRIP); right.put(...GRIP); send(); run(200);
-    expect(pair.trackers.map((p) => p.state.heading)).toEqual([0, Math.PI]);
-    run(300, (f) => { left.x = 55 + 35 * f; });
-    left.put('index'); send(); run(80); // at 124 mm, past the middle at 113.5
-    right.put('index'); send(); run(80);
+    const { send, run } = rig(pair, [near, far]);
+    near.put(...GRIP); far.put(...GRIP); send(); run(200);
+    expect(pair.trackers.map((p) => p.state.heading)).toEqual([-Math.PI / 2, Math.PI / 2]);
+    run(300, (f) => { near.y = 172 - 35 * f; });
+    near.put('index'); send(); run(80); // at 103 mm, past the middle at 113.5
+    far.put('index'); send(); run(80);
     expect(events).toEqual([['acquired', 'triggerDown'], ['acquired', 'triggerDown']]);
-    right.lift(...GRIP, 'index'); send(); run(300);
+    far.lift(...GRIP, 'index'); send(); run(300);
     expect(events[0]).toEqual(['acquired', 'triggerDown']);
     expect(events[1]).toEqual(['acquired', 'triggerDown', 'triggerUp', 'lifted']);
   });

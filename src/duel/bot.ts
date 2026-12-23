@@ -34,8 +34,8 @@ export class DuelBot {
       this.attentive = this.random() >= B.lapse;
     }
 
-    let goalX = (b.x0 + b.x1) / 2;
-    let goalY = world.height / 2 + Math.sin(this.wander * 0.9) * world.height * 0.22;
+    let goalX = world.width / 2 + Math.sin(this.wander * 0.9) * world.width * 0.22;
+    let goalY = (b.y0 + b.y1) / 2;
     let heading = Math.atan2(foe.y - pose.y, foe.x - pose.x) + this.aim;
 
     const threat = this.attentive ? this.threat() : null;
@@ -56,7 +56,7 @@ export class DuelBot {
     this.fireIn -= dt;
     if (threat || this.fireIn > 0 || Math.abs(wrap(heading - pose.heading)) > 0.1) return false;
     this.fireIn = B.fireMinS + this.random() * (B.fireMaxS - B.fireMinS);
-    // Sometimes go for a bounce off the top or bottom for the next one.
+    // Sometimes go for a bounce off a side for the next one.
     const bank = this.random() < 0.4 ? (this.random() < 0.5 ? -1 : 1) * 0.75 : 0;
     this.aim = bank + (this.random() - 0.5) * 2 * B.aimError;
     return true;

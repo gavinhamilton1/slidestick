@@ -32,17 +32,19 @@ Open the address it prints and choose a game.
 | R | Let go, which slows time, then R again to grip |
 | N | Add 1 mm of noise, to imitate a poor touchscreen |
 
-The boss only takes damage through the gap in its ring, so you need to circle it and keep the nose pointed inwards.
+The game is played upright, with the rocket pointing up. Asteroids and aliens only come from the top two thirds of the screen, because your hand hides the rest. If a tablet is on its side the game asks you to turn it, and on a computer you get an upright play area in the middle of the window.
+
+The mining station at the end only takes damage through the gap in its ring, so you need to move around below it and fire when the gap comes round to you.
 
 ### Puck Duel
 
-This is a bit like air hockey, except that your Slidestick is both the goal and the shooter. The opening at the front of your ring is your goal, so you have to open yourself up to take a shot.
+This is a bit like air hockey, except that your Slidestick is both the goal and the shooter. The opening at the front of your ring is your goal, so you have to open yourself up to take a shot. It is played upright as well, with Blue at the bottom and Orange at the top.
 
 - Press the trigger to fire a puck. It bounces off every side, lasts 5 seconds and you can only have one in play at a time.
 - Use the rest of your ring to deflect pucks, and watch your own rebounds because an own goal counts for your opponent.
 - If you lift off or let go, you freeze facing forward for 3 seconds with your goal open, and you stay frozen until your Slidestick is back on the glass.
 - The first to 3 goals wins, or whoever is ahead after 2 minutes. You can change both before you start.
-- If the scores are level at the end, the player who spent longer facing forward, with their goal open to their opponent, wins. An arrow shows you which way to turn when you aren't facing forward, and the bar at the bottom shows who is ahead.
+- If the scores are level at the end, the player who spent longer facing forward, with their goal open to their opponent, wins. An arrow shows you which way to turn when you aren't facing forward, and the bar down the side shows who is ahead.
 
 You can play against another person or the computer. On a keyboard, Blue uses the Rocket Blaster controls above and Orange uses these:
 
@@ -266,7 +268,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/bedrock/` | Bedrock's rules, drawing and computer opponent |
 | `src/showdown/` | Showdown's rules, drawing and computer opponent |
 | `src/clash/` | Portal Clash's rules, drawing and computer opponent |
-| `docs/` | [A brief on Showdown](docs/showdown-brief.md), its rules and its pieces, for anyone (or any AI agent) working on it |
+| `docs/` | [Context for the whole project](docs/slidestick-context.md) and [a brief on Showdown](docs/showdown-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | Menus, setup and the Touch Lab |
 | `figures/` | The board game pieces to print |
 | `old-models/` | Earlier Slidesticks and test prints |
@@ -277,7 +279,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 
 Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
-**Next steps:** test a printed Slidestick on a real screen, then two of them together, followed by offline install, keeping the screen awake and performance checks on a tablet.
+**Next steps:** test a printed Slidestick on a real screen, then two of them together, followed by keeping the screen awake and performance checks on a tablet.
 
 ## Host the website
 
