@@ -1,4 +1,4 @@
-import type { GameEventType } from './world';
+import type { GameEventType, GameSound } from './world';
 
 /** All sound, synthesised. Browsers keep it silent until the first tap or key. */
 class GameAudio {
@@ -29,9 +29,22 @@ class GameAudio {
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
   }
 
-  play(type: GameEventType, size = 1): void {
+  play(type: GameEventType, size = 1, kind?: GameSound): void {
     switch (type) {
-      case 'fire': this.tone('square', 880, 220, 0.09, 0.25); break;
+      case 'fire':
+        // Deeper and fuller with every power up.
+        this.tone('square', 880 - size * 45, 220 - size * 14, 0.09 + size * 0.008, 0.25);
+        if (size >= 2) this.tone('sawtooth', 420, 90, 0.1, 0.03 * size);
+        if (size >= 3) this.hiss(1500, 0.14, 0.12);
+        break;
+      case 'pickup': this.notes(kind === 'shield' ? [523, 784] : [659, 880, 1109, 1319], 0.06, 0.35); break;
+      case 'powerDown': this.notes([440, 294], 0.09, 0.25); break;
+      case 'cloak': this.tone('sine', 900, 200, 0.3, 0.12); break;
+      case 'uncloak': this.tone('sine', 200, 1000, 0.25, 0.16); break;
+      case 'bossOpen': this.tone('triangle', 160, 520, 0.45, 0.4); break;
+      case 'bossClose': this.tone('triangle', 420, 90, 0.35, 0.4); break;
+      case 'beamCharge': this.tone('sawtooth', 110, 880, 1.45, 0.14); break;
+      case 'beam': this.hiss(2600, 0.6, 0.8); this.tone('sawtooth', 220, 70, 0.6, 0.5); break;
       case 'enemyFire': this.tone('sawtooth', 240, 120, 0.12, 0.08); break;
       case 'hit': this.tone('triangle', 320, 160, 0.08, 0.5); break;
       case 'shotDestroyed': this.tone('triangle', 700, 300, 0.08, 0.35); break;

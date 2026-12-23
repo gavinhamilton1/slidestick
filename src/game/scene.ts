@@ -4,18 +4,28 @@ import { Particles } from '../clash/particles';
 import { makeShapes, type Shapes } from '../clash/shapes';
 import { CONFIG } from '../config';
 import type { FingerTracker } from '../piece';
-import { type Actor, glowOf, makeActor, outBack, Station, wide } from './actors';
+import { type Actor, Boss, DEBRIS, glowOf, makeActor, outBack, wide } from './actors';
 import type { Art } from './art';
-import type { Enemy, Entry, Shot } from './entities';
+import type { BossKind, Enemy, EnemyKind, Entry, PickupKind, Shot } from './entities';
 import type { Phase } from './flow';
 import { Hud } from './hud';
-import type { GameEventType, Pose2, World } from './world';
+import { type GameEventType, type GameSound, isBoss, type Pose2, weaponsAt, type World } from './world';
 
 const G = CONFIG.game, R = G.rocket.ringRadius;
 const TAU = Math.PI * 2, UP = Math.PI / 2; // the drawings point up, and an angle of 0 is to the right
 const FINE = 5; // the particles were made for pixels, so give them 5 to the mm
 const ICE = 0x7fe3ff, AMBER = 0xffb347, RED = 0xff5d5d, GREEN = 0xb6ff6b, VIOLET = 0xb9a3ff, PINK = 0xff7ad9, SAND = 0xc9b79c, MINT = 0x7ee0a1, GOLD = 0xffd166;
 const INWARD = { left: 0, right: Math.PI, top: Math.PI / 2 } as const;
+/** The colour of space in each level, for the clouds far off and near. */
+const SKIES = [[0xffffff, 0xffffff], [0x5affc8, 0x66ffb0], [0xff8a7a, 0xff9a5a]] as const;
+const PICKUPS: Record<PickupKind, { colour: number; text: string }> = {
+  blaster: { colour: ICE, text: 'More blasters' }, plasma: { colour: 0xb06aff, text: 'Hotter plasma' }, missile: { colour: 0xff9a2e, text: 'Homing missile' }, shield: { colour: MINT, text: 'Shield mended' },
+};
+/** What small enemies are made of. */
+const BITS: Partial<Record<EnemyKind, { size: number; colour: number; dark: number }>> = {
+  drone: { size: 15, colour: PINK, dark: 0x8a2a80 }, weaver: { size: 16, colour: 0x5fe8c8, dark: 0x0c5550 }, mine: { size: 20, colour: 0xb06aff, dark: 0x3a1470 },
+  phantom: { size: 18, colour: 0xa3bcff, dark: 0x232a78 }, pod: { size: 19, colour: 0xf06ab8, dark: 0x8fd81e },
+};
 const CRUISE = 13, WARP = 620; // mm/s, for the nearest stars
 
 export interface GameView {
@@ -33,7 +43,7 @@ interface Star { sprite: Sprite; x: number; y: number; depth: number; size: numb
 interface Drifter { sprite: Sprite; x: number; y: number; depth: number; spin: number }
 interface Blast { sprite: Sprite; age: number; length: number; size: number }
 interface Ripple { x: number; y: number; from: number; to: number; age: number; length: number; colour: number; width: number }
-interface Wreck { station: Station; age: number; next: number }
+interface Wreck { station: Boss; age: number; next: number }
 
 /** Red round the edges of the screen, for danger. */
 const edges = (): Texture => {
@@ -81,6 +91,9 @@ export class RocketScene {
   private readonly aim: Sprite;
   private readonly aimDots: Sprite[];
   private readonly muzzle: Sprite;
+  private readonly guns: Sprite[]; // one lit up for each barrel
+  private readonly gifts: { box: Container; icon: Sprite; light: Sprite; kind: PickupKind | null }[] = [];
+  private readonly giftBox = new Container();
   private readonly glare: Sprite;
 
   private playing: Blast[] = [];
@@ -88,6 +101,7 @@ export class RocketScene {
   private ripples: Ripple[] = [];
   private wreck: Wreck | null = null;
   private game: World | null = null;
+  private level = 0;
   private last: Pose2 = { x: 0, y: 0, heading: 0 };
   private flight = CRUISE; // how fast the stars go by
   private intro = 0; // seconds since play first started
@@ -182,10 +196,11 @@ export class RocketScene {
     this.pointer = art.sprite('pointer');
     this.muzzle = glowOf(this.shapes, 1, 0xdff8ff, this.rocket);
     this.muzzle.y = -(G.rocket.muzzle + 3);
+    this.guns = Array.from({ length: 5 }, () => glowOf(this.shapes, 5, ICE, this.rocket));
     this.rocket.addChild(this.ring, this.ringBloom, this.ringHurt, this.pointer, this.muzzle);
 
-    this.world.addChild(this.particles.solid, this.warnings, this.enemies, shots, this.rocket, this.blasts, this.particles.bright, this.lines);
-    this.hud = new Hud(s);
+    this.world.addChild(this.particles.solid, this.warnings, this.enemies, shots, this.giftBox, this.rocket, this.blasts, this.particles.bright, this.lines);
+    this.hud = new Hud(s, art);
     this.logo = art.sprite('logo');
     app.stage.addChild(this.hud.box, this.logo);
   }
@@ -216,8 +231,10 @@ export class RocketScene {
   }
 
   /** Clears everything away for another game. */
-  reset(world: World): void {
+  reset(world: World, level = 0): void {
     this.game = world;
+    this.level = level;
+    this.clouds.forEach(({ sprite }, i) => { sprite.tint = SKIES[level % SKIES.length]![i]!; });
     for (const a of this.actors.values()) a.box.destroy({ children: true });
     this.actors.clear();
     this.wreck?.station.box.destroy({ children: true });
@@ -226,7 +243,8 @@ export class RocketScene {
     this.playing = [];
     this.ripples = [];
     this.particles.clear();
-    this.hud.reset();
+    this.hud.reset(world.score);
+    if (level > 0) this.hud.announce(`Level ${level + 1}: ${world.level.name}`, false); // it shows once the countdown is over
     this.last = { ...world.start };
     this.intro = this.shake = this.struck = this.healed = this.danger = this.party = this.flash = this.kick = 0;
     this.started = false;
@@ -298,11 +316,26 @@ export class RocketScene {
         break;
       }
       case 'drone':
-        this.explode(x, y, 15, 0.45);
-        this.burst(9, x, y, 60, { texture: this.shapes.shard, life: 0.8, size: 2.6, end: 0.8, colour: PINK, fade: 0x8a2a80, drag: 1.5, spin: 9 });
-        this.sparks(14, x, y, 110, PINK);
-        this.wave(x, y, 6);
+      case 'weaver':
+      case 'mine':
+      case 'phantom':
+      case 'pod': {
+        const { size, colour, dark } = BITS[kind]!;
+        this.explode(x, y, size, 0.45);
+        this.burst(9, x, y, 60, { texture: this.shapes.shard, life: 0.8, size: size / 6, end: 0.8, colour, fade: dark, drag: 1.5, spin: 9 });
+        this.sparks(14, x, y, 110, colour);
+        this.wave(x, y, size * 0.4);
         this.jolt(0.4);
+        break;
+      }
+      case 'gunship':
+        this.explode(x, y, 36, 0.75);
+        for (let i = 0; i < 3; i++) this.explode(x + wide(-7, 7), y + wide(-7, 7), wide(12, 20), wide(0.5, 0.8));
+        this.burst(18, x, y, 75, { texture: this.shapes.shard, life: 1.1, size: 4, end: 1, colour: 0xb9c8e6, fade: 0x2a3350, drag: 1.3, spin: 8, solid: true });
+        this.sparks(26, x, y, 150, AMBER);
+        this.smoke(9, x, y, 11, 0x3a4050);
+        this.wave(x, y, 17);
+        this.jolt(1.6);
         break;
       case 'turret':
         this.explode(x, y, 28, 0.65);
@@ -314,7 +347,7 @@ export class RocketScene {
         break;
       default:
     }
-    this.ripple(x, y, radius * 0.6, radius * 2.6, 0.4, kind === 'drone' ? PINK : AMBER);
+    this.ripple(x, y, radius * 0.6, radius * 2.6, 0.4, BITS[kind]?.colour ?? AMBER);
   }
 
   private at(x: number, y: number): Actor | undefined {
@@ -322,31 +355,31 @@ export class RocketScene {
     return undefined;
   }
 
-  private get station(): Station | undefined {
-    for (const a of this.actors.values()) if (a instanceof Station) return a;
+  private get boss(): Boss | undefined {
+    for (const a of this.actors.values()) if (a instanceof Boss) return a;
     return undefined;
   }
 
-  handle(type: GameEventType, x: number, y: number, angle: number, size: number): void {
-    const world = this.game!;
+  handle(type: GameEventType, x: number, y: number, angle: number, size: number, kind?: GameSound): void {
+    const world = this.game!, big = kind !== undefined && isBoss(kind as EnemyKind) ? kind as BossKind : null;
     switch (type) {
       case 'fire':
         this.kick = this.flash = 1;
-        this.sparks(5, x, y, 90, ICE, angle, 0.9, 0.22);
+        this.sparks(5 + size, x, y, 90 + size * 8, this.heat, angle, 0.9 + size * 0.1, 0.22);
         break;
       case 'enemyFire':
         this.burst(3, x, y, 14, { texture: this.shapes.glow, life: 0.25, size: 6, colour: RED }, angle, 0.8);
         break;
       case 'hit':
-        this.sparks(9, x, y, 95, size === G.enemies.boss.radius ? GREEN : AMBER, angle, 1.7);
+        this.sparks(9, x, y, 95, big ? DEBRIS[big].light : BITS[kind as EnemyKind]?.colour ?? AMBER, angle, 1.7);
         this.burst(1, x, y, 0, { texture: this.shapes.glow, life: 0.18, size: 14, end: 4 });
-        if (size === G.enemies.large.radius) { this.rubble(3, x, y, 2.6, 45); this.smoke(2, x, y, 5, SAND); }
-        if (size === G.enemies.boss.radius) { this.explode(x, y, 9, 0.35); this.wave(x, y, 5); this.jolt(0.5); }
+        if (kind === 'large') { this.rubble(3, x, y, 2.6, 45); this.smoke(2, x, y, 5, SAND); }
+        if (big) { this.explode(x, y, 9, 0.35); this.wave(x, y, 5); this.jolt(0.5); }
         break;
       case 'blocked':
         // The ring rings, so it's clear that the shot did nothing.
-        this.station?.block();
-        this.sparks(12, x, y, 120, world.boss?.boss?.phase === 2 ? RED : VIOLET, angle, 1.4, 0.35);
+        this.boss?.block();
+        this.sparks(12, x, y, 120, world.boss?.boss?.phase === 2 && big !== 'hive' ? RED : DEBRIS[big ?? 'boss'].ring, angle, 1.4, 0.35);
         this.ripple(x, y, 1, 9, 0.3, 0xffffff, 0.9);
         this.wave(x, y, 4, 70);
         break;
@@ -355,9 +388,9 @@ export class RocketScene {
         this.ripple(x, y, 1, 8, 0.28, RED, 0.9);
         break;
       case 'kill': {
-        const actor = this.at(x, y), kind = actor?.enemy.kind;
-        if (kind) this.hud.pop(x, y, G.enemies[kind].score * world.multiplier, kind === 'boss');
-        if (actor instanceof Station) this.sink(actor);
+        const actor = this.at(x, y);
+        this.hud.pop(x, y, G.enemies[kind as EnemyKind].score * world.multiplier, !!big);
+        if (actor instanceof Boss) this.sink(actor);
         else if (actor) this.breakUp(actor);
         break;
       }
@@ -376,10 +409,10 @@ export class RocketScene {
         }
         break;
       case 'warning':
-        if (size === G.enemies.boss.radius) { this.danger = 1; this.lens.split = 10; }
+        if (big) { this.danger = 1; this.lens.split = 10; }
         break;
       case 'wave': {
-        const name = world.level.waves[size]?.name ?? '', boss = world.level.waves[size]?.spawns.some((q) => q.kind === 'boss') ?? false;
+        const name = world.level.waves[size]?.name ?? '', boss = world.level.waves[size]?.spawns.some((q) => isBoss(q.kind)) ?? false;
         this.hud.announce(name, boss);
         if (boss) this.danger = 1;
         break;
@@ -396,13 +429,14 @@ export class RocketScene {
         this.ripple(x, y, R * 2.2, R, 0.6, MINT, 2);
         break;
       case 'bossPhase': {
-        // The violet ring breaks, and an angry one slams into its place.
+        // Its ring breaks, and an angry one slams into its place, or it's left with nothing.
+        const { ring, pale } = DEBRIS[big ?? 'boss'];
         for (let i = 0; i < 40; i++) {
           const a = (i / 40) * TAU;
-          this.burst(1, x + Math.cos(a) * size, y + Math.sin(a) * size, 90, { texture: this.shapes.shard, life: 1, size: 5, end: 1, colour: 0xf3ecff, fade: 0x7a50ff, drag: 1.5, spin: 9 }, a, 0.7);
+          this.burst(1, x + Math.cos(a) * size, y + Math.sin(a) * size, 90, { texture: this.shapes.shard, life: 1, size: 5, end: 1, colour: pale, fade: ring, drag: 1.5, spin: 9 }, a, 0.7);
         }
-        this.station?.anger();
-        this.ripple(x, y, size, size * 4, 0.8, VIOLET, 3);
+        this.boss?.anger();
+        this.ripple(x, y, size, size * 4, 0.8, ring, 3);
         this.wave(x, y, 26);
         this.lens.split = 20;
         this.lens.colour(RED, 0.22);
@@ -410,6 +444,49 @@ export class RocketScene {
         this.danger = 1;
         break;
       }
+      case 'pickup': {
+        const { colour, text } = PICKUPS[kind as PickupKind];
+        this.healed = 1;
+        this.flash = 0.6;
+        this.hud.pop(x, y - 16, text, false, colour);
+        this.ripple(x, y, 4, R * 2.4, 0.55, colour, 2.4);
+        this.ripple(x, y, 2, R * 1.5, 0.4, 0xffffff, 1.4);
+        this.sparks(24, x, y, 120, colour, 0, TAU, 0.6);
+        this.wave(x, y, 12);
+        this.lens.colour(colour, 0.12);
+        break;
+      }
+      case 'powerDown': {
+        // The bit that came off falls away.
+        const { colour } = PICKUPS[kind as PickupKind];
+        this.burst(8, x, y, 70, { texture: this.shapes.shard, life: 0.9, size: 3.4, end: 1, colour, fade: 0x20263c, drag: 1.4, spin: 9 });
+        break;
+      }
+      case 'cloak':
+        this.burst(12, x, y, 34, { texture: this.shapes.dot, life: 0.5, size: 2.4, colour: 0xeaf0ff, fade: 0x4a5fff, drag: 2.5 });
+        this.ripple(x, y, size * 1.8, 1, 0.35, 0x8da6ff, 1);
+        break;
+      case 'uncloak':
+        this.ripple(x, y, 2, size * 2.6, 0.45, 0xa3bcff, 1.6);
+        this.sparks(10, x, y, 60, 0x8da6ff, 0, TAU, 0.35);
+        this.wave(x, y, 7);
+        break;
+      case 'bossOpen':
+        this.ripple(x, y, 8, size * 3, 0.7, DEBRIS.hive.light, 3);
+        this.sparks(30, x, y, 130, DEBRIS.hive.light, 0, TAU, 0.6);
+        this.wave(x, y, 18);
+        this.jolt(1);
+        break;
+      case 'bossClose':
+        this.ripple(x, y, size * 2.4, size * 0.7, 0.45, DEBRIS.hive.ring, 3);
+        this.jolt(1.2);
+        break;
+      case 'beam':
+        this.lens.split = 14;
+        this.lens.colour(0xff8a5a, 0.16);
+        this.wave(x, y, 16);
+        this.jolt(2);
+        break;
       case 'lost':
         this.explode(x, y, 62, 0.95);
         for (let i = 0; i < 5; i++) this.explode(x + wide(-14, 14), y + wide(-14, 14), wide(16, 30), wide(0.6, 1));
@@ -427,8 +504,11 @@ export class RocketScene {
     }
   }
 
-  /** The station is beaten, so it comes apart before it blows up. */
-  private sink(station: Station): void {
+  /** The colour of the rocket's shots. */
+  private get heat(): number { return [ICE, 0xb98aff, 0xff7ac0][weaponsAt(this.game?.power ?? 0).plasma]!; }
+
+  /** The boss is beaten, so it comes apart before it blows up. */
+  private sink(station: Boss): void {
     station.gone = true;
     this.actors.delete(station.enemy);
     this.wreck = { station, age: 0, next: 0 };
@@ -445,7 +525,7 @@ export class RocketScene {
   private updateWreck(dt: number, clock: number): void {
     const wreck = this.wreck;
     if (!wreck) return;
-    const { station } = wreck, { x, y, radius } = station.enemy;
+    const { station } = wreck, { x, y, radius } = station.enemy, bits = DEBRIS[station.enemy.kind as BossKind];
     wreck.age += dt;
     station.dying = Math.min(1, wreck.age / G.show.wreckS);
     station.enemy.flash = Math.max(0, station.enemy.flash - dt); // the rules have finished with it
@@ -455,7 +535,7 @@ export class RocketScene {
       wreck.next = 0.17 - station.dying * 0.1;
       const a = wide(0, TAU), far = Math.sqrt(Math.random()) * radius, ex = x + Math.cos(a) * far, ey = y + Math.sin(a) * far;
       this.explode(ex, ey, wide(9, 20), 0.5);
-      this.sparks(7, ex, ey, 100, GREEN, a, 1.6);
+      this.sparks(7, ex, ey, 100, bits.light, a, 1.6);
       this.smoke(2, ex, ey, 9, 0x3a3048);
     }
     if (station.dying < 1) return;
@@ -463,16 +543,16 @@ export class RocketScene {
     this.wreck = null;
     this.explode(x, y, 78, 1);
     for (let i = 0; i < 8; i++) this.explode(x + wide(-24, 24), y + wide(-24, 24), wide(18, 38), wide(0.6, 1.1));
-    this.burst(44, x, y, 130, { texture: this.shapes.shard, life: 1.9, size: 6, end: 1.5, colour: 0xf3ffd9, fade: 0x4fb02c, drag: 0.9, spin: 7 });
+    this.burst(44, x, y, 130, { texture: this.shapes.shard, life: 1.9, size: 6, end: 1.5, colour: bits.pale, fade: bits.dark, drag: 0.9, spin: 7 });
     this.burst(30, x, y, 95, { texture: this.shapes.shard, life: 1.7, size: 7, end: 2, colour: 0x8a78b0, fade: 0x2f2547, drag: 0.9, spin: 6, solid: true });
     this.sparks(70, x, y, 260, GOLD, 0, TAU, 1.1);
     this.smoke(20, x, y, 24, 0x3a3048, 28);
-    this.ripple(x, y, 8, 170, 1.2, GREEN, 4);
+    this.ripple(x, y, 8, 170, 1.2, bits.light, 4);
     this.ripple(x, y, 4, 110, 0.9, 0xffffff, 3);
     this.wave(x, y, 60, 130);
     this.wave(x, y, 34, 70);
     this.lens.split = 40;
-    this.lens.colour(0xeaffc8, 0.85);
+    this.lens.colour(bits.flash, 0.85);
     this.jolt(4);
   }
 
@@ -503,10 +583,18 @@ export class RocketScene {
       }
     }
     this.updateWreck(dt, clock);
+    const { heat } = this, busy = world.shots.reduce((k, q) => k + (q.active ? 1 : 0), 0);
     this.place(world.shots, this.shots, alpha, (p, q) => {
       p.rotation = Math.atan2(q.vy, q.vx) + UP;
-      if (dt > 0 && Math.random() < dt * 40) this.spark(q.x, q.y, { texture: this.shapes.dot, vx: wide(-8, 8), vy: wide(-8, 8), life: 0.3, size: 1.6, colour: 0xeaffff, fade: 0x2f8fff });
+      const look = q.homing > 0 ? 'missile' : q.damage >= 2 ? 'shot-3' : q.damage > 1 ? 'shot-2' : 'shot';
+      if (p.label !== look) this.art.dress(p, p.label = look);
+      if (dt === 0) return;
+      if (q.homing > 0) {
+        if (Math.random() < dt * 60) this.spark(q.x - q.vx * 0.03, q.y - q.vy * 0.03, { texture: this.shapes.smoke, vx: -q.vx * 0.12 + wide(-5, 5), vy: -q.vy * 0.12 + wide(-5, 5), life: 0.6, size: 2.4, end: 6, colour: 0xc9c2d8, alpha: 0.4, solid: true });
+        if (Math.random() < dt * 50) this.spark(q.x - q.vx * 0.03, q.y - q.vy * 0.03, { texture: this.shapes.glow, life: 0.22, size: 4.5, end: 1, colour: 0xffd98a, fade: 0xe0431a });
+      } else if (Math.random() < dt * 40 / Math.max(1, busy / 6)) this.spark(q.x, q.y, { texture: this.shapes.dot, vx: wide(-8, 8), vy: wide(-8, 8), life: 0.3, size: 1.6, colour: 0xffffff, fade: heat });
     });
+    this.updateGifts(world, alpha, clock, dt);
     this.place(world.enemyShots, this.enemyShots, alpha, (p, _, i) => {
       p.rotation = clock * 5 + i;
       p.scale.set(this.art.get('enemy-shot').mm * (this.calm_ ? 1 : 1 + 0.09 * Math.sin(clock * 16 + i * 2)));
@@ -536,15 +624,52 @@ export class RocketScene {
     }
   }
 
+  private updateGifts(world: World, alpha: number, clock: number, dt: number): void {
+    world.pickups.forEach((p, i) => {
+      let q = this.gifts[i];
+      if (!q) {
+        const box = new Container(), light = glowOf(this.shapes, 34, ICE, box), icon = this.art.sprite('pickup-blaster');
+        box.addChild(icon);
+        this.giftBox.addChild(box);
+        this.gifts.push(q = { box, icon, light, kind: null });
+      }
+      const kind = world.nextPickup, { colour } = PICKUPS[kind], calm = this.calm_;
+      if (q.kind !== kind) {
+        q.kind = kind;
+        this.art.dress(q.icon, `pickup-${kind}`);
+        q.light.tint = colour;
+      }
+      q.box.visible = true;
+      q.box.position.set(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha);
+      q.box.scale.set(outBack(Math.min(1, p.age / 0.4)) * (calm ? 1 : 1 + 0.07 * Math.sin(clock * 6)));
+      q.icon.rotation = calm ? 0 : 0.16 * Math.sin(clock * 3 + i);
+      q.light.alpha = calm ? 0.5 : 0.5 + 0.25 * Math.sin(clock * 8);
+      if (dt > 0 && Math.random() < dt * 14) {
+        const a = wide(0, TAU);
+        this.spark(p.x + Math.cos(a) * 8, p.y + Math.sin(a) * 8, { texture: this.shapes.dot, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6 - 8, life: 0.6, size: 2, colour: 0xffffff, fade: colour });
+      }
+    });
+    for (let i = world.pickups.length; i < this.gifts.length; i++) this.gifts[i]!.box.visible = false;
+  }
+
   private trail(e: Enemy, dt: number): void {
     const often = (perSecond: number) => Math.random() < dt * perSecond;
     if (e.kind === 'drone' && often(26)) {
       this.spark(e.x - Math.cos(e.angle) * 4, e.y - Math.sin(e.angle) * 4, { texture: this.shapes.glow, vx: -Math.cos(e.angle) * 14, vy: -Math.sin(e.angle) * 14, life: 0.5, size: 4.5, colour: 0xff9df0, fade: 0x5a1fd0, alpha: 0.7 });
     } else if (e.kind === 'large' && often(3)) {
       this.spark(e.x + wide(-7, 7), e.y + wide(-7, 7), { texture: this.shapes.smoke, vx: e.vx * 0.3, vy: e.vy * 0.3, life: 1.2, size: 4, end: 8, colour: SAND, alpha: 0.25, solid: true });
-    } else if (e.kind === 'boss') {
+    } else if (e.kind === 'weaver' && often(16)) {
+      this.spark(e.x - Math.cos(e.angle) * 5, e.y - Math.sin(e.angle) * 5, { texture: this.shapes.glow, life: 0.6, size: 3.6, end: 1, colour: 0x8dffe0, fade: 0x0f7a68, alpha: 0.6 });
+    } else if (e.kind === 'phantom' && e.hidden && often(12)) {
+      // A shimmer, for anybody who's watching for it.
+      this.spark(e.x + wide(-3, 3), e.y + wide(-3, 3), { texture: this.shapes.dot, life: 0.5, size: 1.5, colour: 0xdfe6ff, fade: 0x4a5fff, alpha: 0.7 });
+    } else if (e.boss?.beam && e.boss.beam.age < G.dread.beam.followS + G.dread.beam.holdS && often(60)) {
+      // Light is drawn into the core while it charges.
+      const a = wide(0, TAU), far = wide(26, 42);
+      this.spark(e.x + Math.cos(a) * far, e.y + Math.sin(a) * far, { texture: this.shapes.dot, life: 0.35, size: 2.4, end: 1, colour: 0xffffff, fade: RED, to: { x: e.x * FINE, y: e.y * FINE }, bend: 0.2 });
+    } else if (isBoss(e.kind)) {
       // The worse it's doing, the more it smokes.
-      const hurt = 1 - e.health / G.enemies.boss.health, a = wide(0, TAU), x = e.x + Math.cos(a) * 14, y = e.y + Math.sin(a) * 14;
+      const hurt = 1 - e.health / G.enemies[e.kind].health, a = wide(0, TAU), x = e.x + Math.cos(a) * 14, y = e.y + Math.sin(a) * 14;
       if (often(hurt * 14)) this.spark(x, y, { texture: this.shapes.smoke, vx: wide(-5, 5), vy: wide(-14, -5), life: 1.3, size: 5, end: 15, colour: 0x2c2438, alpha: 0.6, solid: true });
       if (hurt > 0.5 && often(7)) this.sparks(4, x, y, 60, AMBER, a, 1.2, 0.3);
     }
@@ -597,7 +722,7 @@ export class RocketScene {
         this.arrows.push(q = { box, arrow, light });
       }
       n++;
-      const inset = 6, t = this.calm_ ? 0 : (e.warning * 3.5) % 1, boss = e.kind === 'boss';
+      const inset = 6, t = this.calm_ ? 0 : (e.warning * 3.5) % 1, boss = isBoss(e.kind);
       q.box.visible = true;
       q.box.position.set(Math.max(inset, Math.min(world.width - inset, e.x)), Math.max(inset, Math.min(world.height - inset, e.y)));
       q.box.rotation = INWARD[e.edge] + UP;
@@ -646,15 +771,27 @@ export class RocketScene {
     this.pointer.y = -(R + 3.4) + (calm ? 0 : this.kick * 1.4);
     this.pointer.alpha = waiting ? 0.5 : 1;
 
+    const { heat } = this, barrels = G.weapons.barrels[weaponsAt(world.power).blaster]!;
+    this.aim.tint = this.muzzle.tint = heat;
+    this.guns.forEach((q, i) => {
+      const barrel = barrels[i];
+      q.visible = !!barrel && barrels.length > 1 && !waiting;
+      if (!barrel) return;
+      q.tint = heat;
+      q.position.set(barrel[0]!, -Math.sqrt(R * R - barrel[0]! ** 2) - 1);
+      q.width = q.height = 4 + this.flash * 9;
+      q.alpha = 0.6 + this.flash * 0.4;
+    });
     this.aim.visible = held;
     this.aimDots.forEach((q, i) => {
       const t = calm ? (i + 0.5) / 4 : (clock * 0.9 + i / 4) % 1;
       q.visible = held;
+      q.tint = heat;
       q.y = -(G.rocket.muzzle + 6 + t * G.rocket.aimLength);
       q.alpha = Math.sin(t * Math.PI) * 0.8;
     });
-    this.muzzle.width = 26 * this.flash;
-    this.muzzle.height = 38 * this.flash;
+    this.muzzle.width = (26 + world.power * 3) * this.flash;
+    this.muzzle.height = (38 + world.power * 3) * this.flash;
     this.muzzle.visible = this.flash > 0.03 && !calm;
 
     // The flame reaches past the ring, or a Slidestick would hide it.
@@ -721,7 +858,7 @@ export class RocketScene {
   /** The name comes in as the rocket jumps, and flies past when the first wave is near. */
   private updateLogo({ phase, progress }: GameView): void {
     const { logo } = this, on = this.game?.time === 0 || this.intro < 1.6;
-    logo.visible = on && this.started && this.game?.outcome === 'playing' && phase !== 'paused';
+    logo.visible = on && this.level === 0 && this.started && this.game?.outcome === 'playing' && phase !== 'paused';
     if (!logo.visible) return;
     const come = phase === 'countdown' && this.intro === 0 ? Math.min(1, progress / 0.45) : 1, go = Math.max(0, (this.intro - 1.1) / 0.5);
     const fit = Math.min(1.3, (this.w * 0.86) / (this.art.texture('logo').width * this.art.get('logo').mm));

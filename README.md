@@ -41,7 +41,13 @@ Every game has a pause button, and Escape does the same on a keyboard. From ther
 
 The game is played upright, with the rocket pointing up. Asteroids and aliens only come from the top two thirds of the screen, because your hand hides the rest. If a tablet is on its side the game asks you to turn it, and on a computer you get an upright play area in the middle of the window.
 
-The mining station at the end only takes damage through the gap in its ring, so you need to move around below it and fire when the gap comes round to you.
+There are three levels, and each one is harder than the last and ends with a boss. Once you have beaten a level you can start from the next one whenever you like.
+
+1. **Asteroid Belt.** The mining station at the end only takes damage through the gap in its ring, so you need to move around below it and fire when the gap comes round to you.
+2. **Drone Nebula.** The hive keeps its eye shut until you have shot all the pods going round it, and then you have seven seconds before it grows some more.
+3. **Alien Stronghold.** The dreadnought has two gaps in its ring and a beam that follows you, holds still for a moment and then fires, so get out of the way when the line turns white.
+
+Some enemies leave a power up behind when you shoot them. Catch it to add more blasters, hotter plasma or homing missiles, but every hit you take costs you one of them. When you have everything, a power up mends a shield instead.
 
 ### Puck Duel
 

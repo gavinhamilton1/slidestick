@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -80 160 160">
+<defs><radialGradient id="pickup-shield-glow" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="78"><stop offset="0.45" stop-color="#7ee0a1" stop-opacity="0.75"/><stop offset="1" stop-color="#7ee0a1" stop-opacity="0"/></radialGradient><radialGradient id="pickup-shield-fill" gradientUnits="userSpaceOnUse" cx="-12" cy="-16" r="60"><stop offset="0" stop-color="#9ee8b9"/><stop offset="0.55" stop-color="#0d3f2a"/><stop offset="1" stop-color="#08291b"/></radialGradient></defs>
+<circle r="78" fill="url(#pickup-shield-glow)"/><circle r="47" fill="url(#pickup-shield-fill)" stroke="#7ee0a1" stroke-width="7"/><circle r="52" fill="none" stroke="#fff" stroke-width="2.5" opacity=".85"/><path d="M0 -26L22 -17V3C20 16 11 24 0 29C-11 24 -20 16 -22 3V-17Z" fill="#dfffe9" stroke="#1f7a4c" stroke-width="4" stroke-linejoin="round"/><path d="M0 -13V15M-14 1H14" stroke="#1f7a4c" stroke-width="7" stroke-linecap="round"/>
+<path d="M-34 -18A39 39 0 0 1 -14 -36" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+</svg>

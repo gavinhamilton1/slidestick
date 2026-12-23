@@ -57,6 +57,9 @@ export function otherControls(): HTMLButtonElement {
 
 export const loadBest = (): number => load('best', isNonNegative) ?? 0;
 export const saveBest = (score: number): void => save('best', score);
+/** How many levels of Rocket Blaster have been beaten. */
+export const loadBeaten = (): number => load('rocketBeaten', isNonNegative) ?? 0;
+export const saveBeaten = (levels: number): void => save('rocketBeaten', levels);
 /** How far apart the pads must leave to count as a lift, as set in the Touch Lab. */
 export const loadLiftGap = (): number => load('spreadMs', isNonNegative) ?? CONFIG.piece.tracker.liftGapMs;
 export const saveLiftGap = (ms: number): void => save('spreadMs', ms);

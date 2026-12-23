@@ -116,8 +116,12 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 An arcade space shooter where the Slidestick is the rocket. A brief for its graphics is in [rocket-blaster-brief.md](rocket-blaster-brief.md).
 
 - **Always upright.** The rocket starts low down, pointing up. Asteroids and aliens only come in from the top two thirds of the screen, because the player's hand hides the rest. A drone that gets past flies off the bottom and doesn't turn back.
-- Seven waves in about two or three minutes: small asteroids, large ones that split in two, drones that chase you, gun turrets, and then the **mining station**. The station can only be damaged through the gap in its turning ring, and at half health it speeds up and launches drones.
-- One press is one shot. You have five shields, and a hit costs one. Five kills in a row raise the score multiplier, up to 4.
+- **Three levels**, each with six waves and a boss, and each takes a few minutes. The score and the power ups carry over, and the shields fill up again. Once a level has been beaten you can start from the next one.
+  - **Asteroid Belt:** asteroids, drones that chase you and gun turrets, then the **mining station**. It can only be damaged through the gap in its turning ring, and at half health it speeds up and launches drones.
+  - **Drone Nebula:** adds weavers, which swing from side to side, and mines, which let off a ring of shots when they go. The **hive** can only be damaged while its eye is open, which is for seven seconds after its pods have all been shot.
+  - **Alien Stronghold:** adds phantoms, which hide and turn up somewhere else, and gunships. The **dreadnought** has two gaps in its ring and a beam that you have to get out of the way of, and it loses the ring altogether near the end.
+- **Power ups** come from some of the enemies, and from a boss each time it gets angrier. They add blasters, plasma and homing missiles in a fixed order (`weapons.order` in `src/config.ts`), and with everything on board they mend a shield. A hit costs one, but never the ones that a later level starts you with.
+- One press fires everything the rocket has. You have five shields, and a hit costs one. Five kills in a row raise the score multiplier, up to 4.
 - Letting go slows time down for a moment and then pauses. Lifting off pauses straight away.
 
 ### Puck Duel

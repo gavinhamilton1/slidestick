@@ -215,8 +215,49 @@ const game = {
     small: { health: 1, radius: 5, speed: 28, score: 20 },
     drone: { health: 1, radius: 5, speed: 22, score: 30 },
     turret: { health: 4, radius: 7, speed: 0, score: 100 },
-    boss: { health: 40, radius: 22, speed: 10, score: 1000 },
+    boss: { health: 36, radius: 22, speed: 10, score: 1000 },
+    weaver: { health: 3, radius: 6, speed: 30, score: 50 },
+    mine: { health: 4, radius: 6, speed: 18, score: 40 },
+    gunship: { health: 24, radius: 9, speed: 0, score: 150 },
+    phantom: { health: 9, radius: 6, speed: 0, score: 120 },
+    pod: { health: 8, radius: 6, speed: 0, score: 60 },
+    hive: { health: 225, radius: 23, speed: 10, score: 2000 },
+    dread: { health: 510, radius: 24, speed: 10, score: 3000 },
   },
+  /** The health at which each boss changes, which is also when it drops a power up. */
+  phases: { boss: [18], hive: [150, 75], dread: [340, 170] },
+  weaver: { swing: 34, swingRate: 2.6, fireEveryS: 1.7 },
+  mine: { shots: 6, shotSpeed: 0.75 }, // what it lets off when it's shot, and how fast next to other shots
+  gunship: { arriveSpeed: 28, swing: 28, swingRate: 0.7, fireEveryS: 2.2, shots: 3, spread: 16 * DEG },
+  phantom: { speed: 70, seenS: 2.4, fireAfterS: 0.7, shots: 3, spread: 14 * DEG, clearanceMm: 55 },
+  hive: {
+    pods: [4, 5, 6], podOrbit: 36, podTurn: [35 * DEG, 50 * DEG, 60 * DEG], podFireEveryS: 5,
+    openS: 7, // how long it can be hurt for, once its pods have gone
+    fireEveryS: 2.4, shots: [3, 4, 5], spread: 17 * DEG,
+    launchEveryS: 10, perLaunch: 2, maxLaunched: 3,
+  },
+  dread: {
+    openingRad: 62 * DEG, // two of these, on opposite sides
+    ringSpeed: [28 * DEG, 42 * DEG, 0],
+    burstEveryS: [2.8, 3.2, 1], burstShots: [10, 8, 3], spiral: 27 * DEG,
+    // It follows the rocket, holds still so there is time to get out of the way, and then fires.
+    beam: { everyS: [8, 6, 5], followS: 0.6, holdS: 0.9, fireS: 0.6, halfWidth: 3 },
+    launchEveryS: 11, perLaunch: 2, maxLaunched: 3,
+  },
+  /** Each power up takes the rocket one step along `order`, and each hit takes it one back. */
+  weapons: {
+    order: ['blaster', 'plasma', 'missile', 'blaster', 'missile', 'blaster', 'plasma'],
+    // How far to the side of the nose each shot starts, and which way it goes.
+    barrels: [
+      [[0, 0]],
+      [[-3.2, 0], [3.2, 0]],
+      [[0, 0], [-4, -7 * DEG], [4, 7 * DEG]],
+      [[0, 0], [-4, -6 * DEG], [4, 6 * DEG], [-8, -14 * DEG], [8, 14 * DEG]],
+    ],
+    plasma: [{ damage: 1, radius: 2 }, { damage: 1.5, radius: 2.6 }, { damage: 2, radius: 3.2 }],
+    missile: { damage: 2, radius: 2.5, speed: 120, turnRate: 5, lifeS: 3, launchRad: 40 * DEG },
+  },
+  pickup: { fall: 20, pullMm: 70, pullSpeed: 95, spareScore: 250 },
   splitAngle: 35 * DEG,
   droneTurnRate: 2.5, // rad/s
   turret: { fireEveryS: 2.5, arriveSpeed: 20 },
@@ -224,15 +265,15 @@ const game = {
     warningS: 0.8, clearanceMm: 50, // 6.4
     depth: 2 / 3, // how far down the arena enemies can come from, because a hand hides the rest
     aimX: [0.3, 0.7], aimY: [0.45, 0.85], // where they head for, as parts of the arena
+    lostMm: 40, // how far off the screen something has to be before it counts as gone, when it never got here
   },
   waveGapS: 2, // 6.5
   boss: { // 6.6
     openingRad: 70 * DEG,
-    phase2Health: 20,
     ringSpeed: [25 * DEG, 40 * DEG],
     reverseEveryS: 6,
     burstShots: 8,
-    burstEveryS: 3,
+    burstEveryS: 3.6,
     dronesEveryS: 8,
     dronesPerLaunch: 2,
     maxDrones: 4,
@@ -242,7 +283,7 @@ const game = {
   },
   flow: { slowScale: 0.25, slowMaxS: 1.5, countdownS: 1, endDelayS: 1.4, wonDelayS: 3 }, // 6.1. The station takes a while to blow up
   hud: { fadeDistanceMm: 30, fadedAlpha: 0.3 }, // 6.2
-  pools: { shots: 48, enemyShots: 160, particles: 500 },
+  pools: { shots: 96, enemyShots: 160, particles: 500 },
   show: {
     maxParticles: 650, maxPixelRatio: 2,
     slowFrameMs: 24, // slower than this for a while, and the picture gets simpler

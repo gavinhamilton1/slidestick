@@ -77,13 +77,13 @@ add('pointer', [-50, -45, 100, 90], `<defs>${linear('pointer-fill', [0, -25, 0, 
 // ---- rings of energy ----
 
 /** A band of light with threads of lightning in it, all the way round or with a gap at the top. */
-function band(id, inner, outer, gap, c, seed) {
-  const r = random(seed), half = (gap / 2) * DEG, from = -Math.PI / 2 + half, sweep = TAU - half * 2;
+function band(id, inner, outer, gap, c, seed, gaps = 1) {
+  const r = random(seed), half = (gap / 2) * DEG, from = -Math.PI / 2 + half, sweep = TAU / gaps - half * 2, big = sweep > Math.PI ? 1 : 0;
   const mid = (inner + outer) / 2, wide = outer - inner, closed = gap === 0;
   const arc = (rad) => {
     if (closed) return `M${-rad} 0A${rad} ${rad} 0 1 1 ${rad} 0A${rad} ${rad} 0 1 1 ${-rad} 0Z`;
     const [x0, y0] = at(rad, from), [x1, y1] = at(rad, from + sweep);
-    return `M${n(x0)} ${n(y0)}A${rad} ${rad} 0 1 1 ${n(x1)} ${n(y1)}`;
+    return `M${n(x0)} ${n(y0)}A${rad} ${rad} 0 ${big} 1 ${n(x1)} ${n(y1)}`;
   };
   const threads = many(3, (k) => {
     const count = 54, points = Array.from({ length: closed ? count : count + 1 }, (_, i) => {
@@ -103,11 +103,11 @@ function band(id, inner, outer, gap, c, seed) {
     const [x0, y0] = at(inner - 1, a), [x1, y1] = at(outer + 1, a);
     return `<path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`;
   }).join('');
-  return `<defs>${blur(`${id}-glow`, wide * 0.36)}</defs>
-<path d="${arc(mid)}" fill="none" stroke="${c.main}" stroke-width="${n(wide * 1.25)}" opacity=".6" filter="url(#${id}-glow)"/>
+  const piece = `<path d="${arc(mid)}" fill="none" stroke="${c.main}" stroke-width="${n(wide * 1.25)}" opacity=".6" filter="url(#${id}-glow)"/>
 <path d="${arc(mid)}" fill="none" stroke="${c.deep}" stroke-width="${wide}" opacity=".9"/>
 <path d="${arc(mid)}" fill="none" stroke="${c.main}" stroke-width="${n(wide * 0.62)}" opacity=".55"/>${threads}${sparks}
 <path d="${arc(inner + 1.5)}" fill="none" stroke="${c.light}" stroke-width="3.5"/><path d="${arc(outer - 1.5)}" fill="none" stroke="${c.pale}" stroke-width="3.5"/>${ends}`;
+  return `<defs>${blur(`${id}-glow`, wide * 0.36)}</defs>${many(gaps, (i) => (i === 0 ? piece : `<g transform="rotate(${(i * 360) / gaps})">${piece}</g>`))}`;
 }
 const ICE = { deep: '#1a5f86', main: '#4fc6ee', light: '#7fe3ff', pale: '#eaffff' };
 const RED = { deep: '#8a1d2b', main: '#ff5d5d', light: '#ff9a8f', pale: '#ffe9e2' };
@@ -286,6 +286,109 @@ ${[45, 135, 225, 315].map(arm).join('')}${[0, 90, 180, 270].map(block).join('')}
 <circle r="122" fill="url(#station-body-rim)"/><circle r="98" fill="url(#station-body-hole)"/></g>
 <path d="M${at(116, 170 * DEG).map(n).join(' ')}A116 116 0 0 1 ${at(116, 285 * DEG).map(n).join(' ')}" fill="none" stroke="#e8e0ff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
 ${many(12, (i) => { const [x, y] = at(110, (i * 30 + 15) * DEG); return `<circle cx="${n(x)}" cy="${n(y)}" r="4.5" fill="#231938" stroke="#9c8dc2" stroke-width="1.5"/>`; })}`);
+
+// ---- level 2: the nebula, where everything is alive ----
+
+const fin = (flip) => `<g${flip ? ' transform="scale(-1 1)"' : ''}><path d="M10 -14C36 -22 60 -2 66 34C54 24 44 22 36 28C30 18 20 18 10 26Z" fill="url(#weaver-wing${flip ? '2' : ''})"/>
+<path d="M18 -9C38 -12 52 2 59 20M16 6C28 4 38 10 44 18" fill="none" stroke="#c8fff0" stroke-width="2.5" opacity=".75"/><circle cx="50" cy="13" r="4.5" fill="#eaff8a" stroke-width="2.5"/></g>`;
+add('weaver', [-78, -78, 156, 156], `<defs>${linear('weaver-body', [-18, -40, 18, 40], [0, '#c8fff0'], [0.4, '#45d6b4'], [1, '#12695f'])}
+${linear('weaver-wing', [10, -10, 60, 34], [0, '#22a890'], [1, '#0c5550'])}${linear('weaver-wing2', [10, -10, 60, 34], [0, '#5fe8c8'], [1, '#1b8a7a'])}</defs>
+<g stroke="#04231f" stroke-width="4" stroke-linejoin="round">${fin(false)}${fin(true)}
+<path d="M0 26C9 40 4 52 0 68C-4 52 -9 40 0 26Z" fill="#1b8a7a"/>
+<path d="M0 -52C10 -44 18 -22 17 2C16 20 10 32 0 38C-10 32 -16 20 -17 2C-18 -22 -10 -44 0 -52Z" fill="url(#weaver-body)"/>
+<path d="M-12 -56C-10 -46 -7 -42 -3 -40M12 -56C10 -46 7 -42 3 -40" fill="none" stroke-width="5" stroke-linecap="round"/>
+<path d="M-11 -18L-3 -10V0L-12 -6ZM11 -18L3 -10V0L12 -6Z" fill="#eaff8a" stroke-width="2.5"/></g>
+<path d="M-10 6C-9 16 -6 23 -2 28M-9 -28C-7 -36 -5 -40 -3 -43" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`);
+
+add('mine', [-84, -84, 168, 168], `<defs>${radial('mine-ball', [-14, -16, 62], [0, '#d9a6ff'], [0.45, '#7d3fc0'], [1, '#2d1258'])}
+${radial('mine-heart', [0, 0, 20], [0, '#fff'], [0.4, '#ffe08a'], [1, '#ff7a2a'])}${linear('mine-spike', [0, -74, 0, -36], [0, '#ffd9b0'], [0.35, '#e08a4a'], [1, '#5a2a70'])}</defs>
+<g stroke="#1a0930" stroke-width="4" stroke-linejoin="round">${many(8, (i) => `<path d="M-9 -38L0 -${i % 2 ? 66 : 76}L9 -38Z" fill="url(#mine-spike)" transform="rotate(${i * 45})"/>`)}
+<circle r="44" fill="url(#mine-ball)"/>${many(4, (i) => `<path d="M-10 -40Q0 -28 10 -40" fill="none" stroke-width="3" transform="rotate(${i * 90 + 22.5})"/>`)}
+<circle r="23" fill="#241046"/><circle r="16" fill="url(#mine-heart)" stroke-width="3"/></g>
+<path d="M-33 -14A36 36 0 0 1 -12 -34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>`);
+
+add('pod', [-84, -84, 168, 168], `<defs>${radial('pod-skin', [-16, -18, 74], [0, '#ffd9f0'], [0.35, '#f06ab8'], [0.75, '#8c1f78'], [1, '#430a48'])}${radial('pod-eye', [-4, -4, 26], [0, '#fff'], [0.3, '#eaff8a'], [0.7, '#7ed321'], [1, '#2c6a0a'])}</defs>
+<g stroke="#2a0630" stroke-width="4.5" stroke-linejoin="round">${many(5, (i) => `<path d="M-16 -46C-20 -64 -8 -76 0 -78C8 -76 20 -64 16 -46Z" fill="#a82c8c" transform="rotate(${i * 72})"/>`)}
+<circle r="56" fill="url(#pod-skin)"/><ellipse rx="29" ry="27" fill="#2a0630"/><circle r="21" fill="url(#pod-eye)" stroke-width="3"/><ellipse rx="5" ry="15" fill="#12240a" stroke="none"/></g>
+<path d="M-44 -14A46 46 0 0 1 -16 -43" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75"/><circle cx="-8" cy="-10" r="4.5" fill="#fff"/>`);
+
+const flesh = (light) => (light > 0 ? mix('#8f2f86', '#f49ad6', light) : mix('#8f2f86', '#3a0d4a', -light));
+add('hive-body', [-270, -270, 540, 540], `<defs>${radial('hive-hole', [0, 0, 118], [0, '#1a0420'], [0.75, '#34083e'], [1, '#6a1a66'])}${radial('hive-sac', [-8, -10, 30], [0, '#f6ffc0'], [0.5, '#b6e83a'], [1, '#4c8a12'])}</defs>
+<g stroke="#23062c" stroke-width="6" stroke-linejoin="round">${many(9, (i) => { const a = i * 40 + 20; return `<path d="M-34 -168C-42 -206 -22 -232 ${i % 2 ? 14 : -14} -256C${i % 2 ? 26 : 10} -228 44 -206 34 -168Z" fill="${flesh(facing(a - 90) * 0.7 - 0.15)}" transform="rotate(${a})"/>`; })}
+${many(9, (i) => { const a = i * 40; return `<g transform="rotate(${a})"><path d="M-66 -120C-78 -176 -44 -214 0 -218C44 -214 78 -176 66 -120Z" fill="${flesh(facing(a - 90) * 0.75)}"/><path d="M-34 -138C-40 -172 -22 -190 0 -192C22 -190 40 -172 34 -138" fill="none" stroke-width="4" opacity=".6"/><circle cy="-166" r="15" fill="url(#hive-sac)" stroke-width="4"/></g>`; })}
+<circle r="132" fill="#54145a"/><circle r="116" fill="url(#hive-hole)"/></g>
+${many(18, (i) => { const [px, py] = at(124, i * 20 * DEG); return `<circle cx="${n(px)}" cy="${n(py)}" r="6" fill="#ff9adf" opacity=".85"/>`; })}
+<path d="M${at(206, 196 * DEG).map(n).join(' ')}A206 206 0 0 1 ${at(206, 262 * DEG).map(n).join(' ')}" fill="none" stroke="#ffe3f6" stroke-width="6" stroke-linecap="round" opacity=".55"/>`);
+
+add('hive-core', [-140, -140, 280, 280], `<defs>${radial('hive-core-glow', [0, 0, 138], [0, '#eaff8a', 0.8], [0.55, '#b6e83a', 0.35], [1, '#7ed321', 0])}${radial('hive-core-ball', [-18, -20, 96], [0, '#fffff0'], [0.3, '#eaff8a'], [0.7, '#8fd81e'], [1, '#2c6a0a'])}</defs>
+<circle r="138" fill="url(#hive-core-glow)"/><circle r="84" fill="url(#hive-core-ball)" stroke="#1c3a08" stroke-width="7"/>
+<g fill="none" stroke="#2c6a0a" stroke-width="4" opacity=".55">${many(7, (i) => `<path d="M0 -30C8 -46 -8 -60 4 -78" transform="rotate(${n(i * 51.4)})"/>`)}</g>
+<ellipse rx="17" ry="50" fill="#12240a"/><ellipse cx="-4" cy="-14" rx="5" ry="16" fill="#eaff8a" opacity=".5"/><path d="M-62 -26A68 68 0 0 1 -26 -62" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".85"/>`);
+
+// One of the six lids that close over the hive's eye. The game slides them out of the way.
+add('hive-lid', [-90, -150, 180, 170], `<defs>${linear('hive-lid-fill', [-50, -130, 40, 0], [0, '#ffc2ea'], [0.4, '#cf4aa6'], [1, '#5a1264'])}</defs>
+<path d="M0 6L-66 -108A126 126 0 0 1 66 -108Z" fill="url(#hive-lid-fill)" stroke="#23062c" stroke-width="6" stroke-linejoin="round"/>
+<path d="M0 -26L-38 -96M0 -26L38 -96M0 -26V-112" fill="none" stroke="#3a0d4a" stroke-width="4" opacity=".55"/><path d="M-48 -104A116 116 0 0 1 10 -118" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>`);
+
+// ---- level 3: the stronghold, which is all armour ----
+
+const steel = (light) => (light > 0 ? mix('#4a5570', '#b9c8e6', light) : mix('#4a5570', '#1c2236', -light));
+const armour = (flip) => `<g${flip ? ' transform="scale(-1 1)"' : ''}><path d="M26 -40L64 -22L92 30L84 66L62 40L30 48Z" fill="${steel(flip ? 0.35 : -0.25)}"/><path d="M62 -8L82 34L78 48L60 26Z" fill="#d8323f" stroke-width="3.5"/>
+<path d="M46 -58H60V-14H46Z" fill="${steel(flip ? 0.5 : 0)}"/><path d="M44 -72H62V-54H44Z" fill="#ff7a3a"/></g>`;
+add('gunship', [-112, -112, 224, 224], `<defs>${linear('gunship-body', [-34, -70, 34, 70], [0, '#c4d2ee'], [0.45, '#6d7c9e'], [1, '#2a3350'])}${linear('gunship-glass', [0, -40, 0, 6], [0, '#ffd9a0'], [0.5, '#ff5a3a'], [1, '#8a1420'])}</defs>
+<g stroke="#0d1222" stroke-width="5" stroke-linejoin="round">${armour(false)}${armour(true)}
+<path d="M-26 58H-6V78H-26ZM6 58H26V78H6Z" fill="#30394f"/>
+<path d="M0 -84L22 -56L34 -10V44L22 66H-22L-34 44V-10L-22 -56Z" fill="url(#gunship-body)"/>
+<path d="M0 -58L14 -38V-6L0 8L-14 -6V-38Z" fill="url(#gunship-glass)" stroke-width="4"/><path d="M-20 24H20M-18 38H18" stroke-width="4"/></g>
+<path d="M-26 -8V34M-17 -52L-3 -72" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><circle cx="-6" cy="-34" r="4" fill="#fff"/>
+<g fill="#ff5a3a"><circle cx="-20" cy="52" r="3.5"/><circle cx="20" cy="52" r="3.5"/></g>`);
+
+const blade = (flip) => `<g${flip ? ' transform="scale(-1 1)"' : ''}><path d="M8 -20C30 -14 54 10 58 52C44 34 30 30 20 40L8 24Z" fill="url(#phantom-wing${flip ? '2' : ''})"/><path d="M15 -9C32 -2 45 14 52 34" fill="none" stroke="#e6f4ff" stroke-width="2.5" opacity=".8"/></g>`;
+add('phantom', [-78, -84, 156, 168], `<defs>${linear('phantom-body', [-16, -50, 16, 40], [0, '#ffffff'], [0.4, '#a9c8ff'], [1, '#3a48a8'])}${linear('phantom-wing', [8, -16, 56, 50], [0, '#5f78e0'], [1, '#232a78'])}${linear('phantom-wing2', [8, -16, 56, 50], [0, '#a3bcff'], [1, '#4150b8'])}</defs>
+<g stroke="#0a0e30" stroke-width="4" stroke-linejoin="round">${blade(false)}${blade(true)}
+<path d="M0 -70C8 -46 15 -18 14 12L6 46L0 34L-6 46L-14 12C-15 -18 -8 -46 0 -70Z" fill="url(#phantom-body)"/><path d="M0 -34L8 -8L0 12L-8 -8Z" fill="#ff3b6a" stroke-width="3"/></g>
+<path d="M-8 -26C-7 -38 -4 -48 -2 -54" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-2 -20L-4 -8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
+
+const DREAD_GAP = 62; // degrees, the same as dread.openingRad in src/config.ts
+add('dread-ring', [-285, -285, 570, 570], band('dread-ring', 210, 240, DREAD_GAP, { deep: '#8a4a10', main: '#ff9a2e', light: '#ffc26a', pale: '#fff3d9' }, 5, 2));
+add('dread-ring-angry', [-285, -285, 570, 570], band('dread-ring-angry', 210, 240, DREAD_GAP, RED, 8, 2));
+add('dread-body', [-270, -270, 540, 540], `<defs>${linear('dread-rim', [-120, -120, 120, 120], [0, '#d6e2fa'], [0.5, '#667494'], [1, '#232b42'])}${radial('dread-hole', [0, 0, 106], [0, '#1c0408'], [0.8, '#2a0a12'], [1, '#4a1420'])}</defs>
+<g stroke="#0b0f1e" stroke-width="6" stroke-linejoin="round"><path d="${poly(Array.from({ length: 12 }, (_, i) => at(176, (i * 30 + 15) * DEG)))}" fill="#262e46"/>
+${many(6, (i) => { const a = i * 60, l = facing(a - 90) * 0.75; return `<g transform="rotate(${a})"><path d="M-54 -112L-68 -164L-26 -204H26L68 -164L54 -112Z" fill="${steel(l)}"/><path d="M-30 -122L-38 -160L-16 -182H16L38 -160L30 -122Z" fill="${steel(l - 0.35)}" stroke-width="4"/>
+<path d="M0 -176L12 -156L0 -128L-12 -156Z" fill="#ff4a3a" stroke-width="3.5"/></g>`; })}
+${many(6, (i) => { const a = i * 60 + 30, l = facing(a - 90) * 0.75; return `<g transform="rotate(${a})"><path d="M-9 -204H9V-150H-9Z" fill="${steel(l + 0.25)}" stroke-width="4"/><path d="M-13 -214H13V-196H-13Z" fill="#ff9a2e" stroke-width="4"/><path d="M-22 -160H22L18 -118H-18Z" fill="${steel(l + 0.1)}"/></g>`; })}
+<circle r="124" fill="url(#dread-rim)"/><circle r="102" fill="url(#dread-hole)"/></g>
+<path d="M${at(118, 170 * DEG).map(n).join(' ')}A118 118 0 0 1 ${at(118, 285 * DEG).map(n).join(' ')}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+${many(12, (i) => { const [px, py] = at(113, (i * 30 + 15) * DEG); return `<circle cx="${n(px)}" cy="${n(py)}" r="4.5" fill="#141a2c" stroke="#a9b8d8" stroke-width="1.5"/>`; })}`);
+const shard = (r) => Array.from({ length: 8 }, (_, i) => at(i % 2 ? r * 0.72 : r, (i / 8) * TAU - Math.PI / 2));
+add('dread-core', [-140, -140, 280, 280], `<defs>${radial('dread-core-glow', [0, 0, 138], [0, '#ff6a4a', 0.85], [0.55, '#ff3b2a', 0.35], [1, '#ff2a2a', 0])}${radial('dread-core-top', [0, 0, 52], [0, '#ffffff'], [0.4, '#ffe08a'], [1, '#ff6a2a'])}</defs>
+<circle r="138" fill="url(#dread-core-glow)"/><path d="${poly(shard(94))}" fill="#e0342a" stroke="#3a0608" stroke-width="8" stroke-linejoin="round"/>
+<g stroke="#ffd0a8" stroke-width="2.5" stroke-linejoin="round">${shard(94).map((p, i) => { const j = (i + 1) % 8, o = shard(94), q = shard(50); return `<path d="${poly([p, o[j], q[j], q[i]])}" fill="${['#c4241f', '#8f1418', '#7a0f16', '#a51a1a', '#e0402a', '#ff7a4a', '#ff9a6a', '#ff5f3a'][i]}"/>`; }).join('')}<path d="${poly(shard(50))}" fill="url(#dread-core-top)"/></g>
+<path d="M-24 -18L-4 -38" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/>`);
+
+// ---- power ups, and what they fire ----
+
+/** The blue bolt again in hotter colours, bigger each time. */
+[['shot-2', 1.3, '#8a5cff', '#c9a6ff', '#6a2fff', '#f4eaff'], ['shot-3', 1.6, '#ff4fb0', '#ffb0dd', '#ff2f8f', '#fff0fa']].forEach(([id, k, glow, mid, end, pale]) => add(id, [-60, -60, 120, 240], `<defs>${linear(`${id}-tail`, [0, -10, 0, 98], [0, pale], [0.45, mid, 0.9], [1, end, 0])}${blur(`${id}-glow`, 8)}</defs>
+<g transform="scale(${k})"><path d="M0 -16C19 -16 20 4 16 22L0 92 -16 22C-20 4 -19 -16 0 -16Z" fill="${glow}" opacity=".9" filter="url(#${id}-glow)"/><path d="M0 -13C12 -13 15 0 13 14L17 34 9 30 11 56 4 46 0 98 -4 50 -10 62 -8 32 -16 40 -13 14C-15 0 -12 -13 0 -13Z" fill="url(#${id}-tail)"/>
+<path d="M0 -12C9 -12 11 -2 9 9L0 46 -9 9C-11 -2 -9 -12 0 -12Z" fill="${pale}"/><circle cy="-2" r="7" fill="#fff"/></g>`));
+
+const missile = `<g stroke="#1a1410" stroke-width="3" stroke-linejoin="round"><path d="M-8 14L-19 30H-8ZM8 14L19 30H8Z" fill="#d8323f"/><path d="M0 -36C8 -26 10 -16 10 -8V28H-10V-8C-10 -16 -8 -26 0 -36Z" fill="url(#missile-body)"/><path d="M0 -36C6 -28 9 -21 9.6 -14H-9.6C-9 -21 -6 -28 0 -36Z" fill="#ff5a3a"/><path d="M-10 6H10"/></g><path d="M-5 -10V22" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
+const missileFill = linear('missile-body', [-10, 0, 10, 0], [0, '#ffffff'], [0.5, '#c4d0e2'], [1, '#6f7d96']);
+add('missile', [-40, -50, 80, 130], `<defs>${missileFill}${linear('missile-fire', [0, 28, 0, 72], [0, '#fffbe6'], [0.4, '#ffd15c'], [1, '#ff6a1a', 0])}</defs><path d="M-8 28H8L0 74Z" fill="url(#missile-fire)"/>${missile}`);
+
+const bolt = (px, k = 1) => `<g transform="translate(${px} 0) scale(${k})"><path d="M0 -24C9 -24 10 -8 8 2L0 26L-8 2C-10 -8 -9 -24 0 -24Z" fill="#eaffff" stroke="#1a5f86" stroke-width="3"/></g>`;
+const PICKUPS = {
+  blaster: ['#4fc6ee', '#0d3a56', `${bolt(-17, 0.8)}${bolt(0)}${bolt(17, 0.8)}`],
+  plasma: ['#b06aff', '#2d1258', `<circle r="17" fill="#f4eaff" stroke="#6a2fff" stroke-width="4"/><circle r="8" fill="#c9a6ff"/><g fill="none" stroke="#e3ccff" stroke-width="4" stroke-linecap="round"><path d="M-27 -8A28 28 0 0 1 -8 -27M27 8A28 28 0 0 1 8 27"/></g>`],
+  missile: ['#ff9a2e', '#4a2208', `<g transform="scale(.82) rotate(35)">${missile}</g>`],
+  shield: ['#7ee0a1', '#0d3f2a', '<path d="M0 -26L22 -17V3C20 16 11 24 0 29C-11 24 -20 16 -22 3V-17Z" fill="#dfffe9" stroke="#1f7a4c" stroke-width="4" stroke-linejoin="round"/><path d="M0 -13V15M-14 1H14" stroke="#1f7a4c" stroke-width="7" stroke-linecap="round"/>'],
+};
+for (const [name, [main, dark, icon]] of Object.entries(PICKUPS)) {
+  add(`pickup-${name}`, [-80, -80, 160, 160], `<defs>${name === 'missile' ? missileFill : ''}${radial(`pickup-${name}-glow`, [0, 0, 78], [0.45, main, 0.75], [1, main, 0])}${radial(`pickup-${name}-fill`, [-12, -16, 60], [0, mix(main, '#ffffff', 0.25)], [0.55, dark], [1, mix(dark, '#000000', 0.35)])}</defs>
+<circle r="78" fill="url(#pickup-${name}-glow)"/><circle r="47" fill="url(#pickup-${name}-fill)" stroke="${main}" stroke-width="7"/><circle r="52" fill="none" stroke="#fff" stroke-width="2.5" opacity=".85"/>${icon}
+<path d="M-34 -18A39 39 0 0 1 -14 -36" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`);
+}
 
 // ---- space ----
 

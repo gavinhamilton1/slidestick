@@ -6,9 +6,9 @@ This is everything an artist or an image generator needs to draw Rocket Blaster 
 
 ## The game
 
-Rocket Blaster is a space shooter for one player, seen from straight above on a tablet held upright. The player holds a **Slidestick**, which is a 3D printed controller that sits on the glass, and the Slidestick is the rocket: slide it to move, twist it to turn and press the button to fire. A run takes about two or three minutes and it is suitable for children.
+Rocket Blaster is a space shooter for one player, seen from straight above on a tablet held upright. The player holds a **Slidestick**, which is a 3D printed controller that sits on the glass, and the Slidestick is the rocket: slide it to move, twist it to turn and press the button to fire. There are three levels of a few minutes each, and it is suitable for children.
 
-You are flying up through an asteroid belt. Rocks tumble down at you, then alien drones and gun turrets join in, and at the end there is an alien mining station with a shield ring around it. The ring has one gap that keeps turning, and you can only damage the station through the gap. Break it and you win.
+You are flying up through an asteroid belt. Rocks tumble down at you, then alien drones and gun turrets join in, and at the end there is an alien mining station with a shield ring around it. The ring has one gap that keeps turning, and you can only damage the station through the gap. Break it and you go on to the nebula, where everything is alive, and then to the alien stronghold, where everything is armour.
 
 **How it should feel:** fast, bright and exciting, like a good arcade game or a Saturday morning cartoon. It is a friendly sort of danger, with no gore, no people getting hurt and nothing frightening.
 
@@ -17,7 +17,7 @@ You are flying up through an asteroid belt. Rocks tumble down at you, then alien
 - **Always upright.** Design for 158 x 227 mm, which is an 11 inch tablet. An unfolded phone is nearly square (about 129 x 143 mm), so keep anything important away from the edges of a background, because the edges get cropped.
 - **The rocket is usually in the bottom third**, pointing up, with the player's hand and wrist covering most of what is below it. Put nothing important down there.
 - **Everything comes from the top two thirds**, from the top edge or the upper part of the sides, and flies down.
-- **The top 20 mm** has the shields on the left, the station's health bar in the middle and the score on the right, so keep the background quiet there.
+- **The top 20 mm** has the shields and the weapons on the left, the boss's health bar in the middle and the score on the right, so keep the background quiet there.
 - **The stars drift down**, so it feels like flying up. A background should join up with itself top to bottom.
 
 ## The real piece covers the rocket
@@ -45,7 +45,16 @@ The sizes are how big each thing is on the glass. Everything is hit as a **circl
 | Drone | 10 mm | `#ff7ad9` pink | A little alien arrowhead that chases you. 1 hit |
 | Turret | 14 mm | `#ffa54d` orange | An alien gun that parks at the edge and shoots at you. 4 hits. Draw the **base and the barrel separately**, because the barrel turns |
 | Enemy shot | 5 mm | `#ff5d5d` red | A glowing ball, always red so it reads as danger |
-| Mining station | 44 mm | `#b9a3ff` violet | The boss. 40 hits. See below |
+| Mining station | 44 mm | `#b9a3ff` violet | The first boss. 36 hits. See below |
+| Weaver | 12 mm | `#45d6b4` teal | Level 2. A living glider that swings from side to side. 3 hits |
+| Mine | 12 mm | `#7d3fc0` purple | Level 2. A spiky ball with an amber heart, which lets off six shots when it goes. 4 hits |
+| Pod | 12 mm | `#f06ab8` magenta | Level 2. Goes round the hive, with a green eye. 8 hits |
+| Hive | 46 mm | `#cf4aa6` magenta | The second boss. A **body**, a green **eye** and one **lid**, which the game uses six times |
+| Phantom | 12 mm | `#a3bcff` pale blue | Level 3. A thin blade of a ship that fades in and out. 9 hits |
+| Gunship | 18 mm | `#6d7c9e` steel | Level 3. Heavy and armoured, with a gun on each side. 24 hits |
+| Dreadnought | 48 mm | steel, `#ff9a2e` amber ring | The third boss. A **body**, a red **core** and a **ring** with two gaps of 62 degrees, in amber and in red |
+| Power up | 10 mm, with a glow | blue, purple, orange or mint | Blasters, plasma, a missile or a shield, in a round case |
+| Stronger shots | up to 6 mm wide | purple, then pink | The same bolt, bigger and hotter. There is a homing missile as well |
 | Warning arrow | 8 mm | `#ff5d5d` | Flashes at the edge where something is about to come in |
 | Explosion | 20 mm and 60 mm | amber and white | 8 frames each |
 

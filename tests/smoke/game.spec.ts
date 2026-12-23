@@ -94,7 +94,7 @@ test('losing and winning both lead to another game', async ({ page }) => {
     });
   });
   await expect(page.getByRole('heading', { name: 'Rocket destroyed' })).toBeVisible();
-  await page.getByRole('button', { name: 'Play again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await phase(page, 'playing');
 
   await page.evaluate(() => {
@@ -104,7 +104,7 @@ test('losing and winning both lead to another game', async ({ page }) => {
     w.entries = [];
     w.enemies = [];
   });
-  await expect(page.getByRole('heading', { name: 'Station destroyed' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Level 1 complete' })).toBeVisible();
   await expect(page.getByText('A new best score')).toBeVisible();
   await page.getByRole('button', { name: 'Quit' }).click();
   await expect(page.getByText('Best score 1,234')).toBeVisible();
@@ -136,11 +136,72 @@ test('the station gets angry, breaks up and leaves a fresh game behind it', asyn
   await shoot(20);
   await phase(page, 'won');
   // There is time to watch it blow up.
-  await expect(page.getByRole('heading', { name: 'Station destroyed' })).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Station destroyed' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Level 1 complete' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Level 1 complete' })).toBeVisible();
+});
+
+test('three levels follow each other, keep the score and power ups, and can be chosen later', async ({ page }) => {
+  await page.goto('/play/?sim=1&debug=1#play');
+  await phase(page, 'playing');
+  const state = () => page.evaluate(() => { const w = window.rocketWorld; return [w.level.name, w.score, w.power]; });
+  const finish = () => page.evaluate(() => {
+    const w = window.rocketWorld;
+    w.wave = w.level.waves.length - 1;
+    w.entries = [];
+    w.enemies = [];
+  });
+  await page.evaluate(() => { window.rocketWorld.score = 700; window.rocketWorld.power = 4; });
+  await finish();
+  await page.getByRole('button', { name: 'Go to level 2' }).click();
+  await phase(page, 'playing');
+  expect(await state()).toEqual(['Drone Nebula', 700, 4]);
+  await finish();
+  await page.getByRole('button', { name: 'Go to level 3' }).click();
+  await phase(page, 'playing');
+  expect(await state()).toEqual(['Alien Stronghold', 700, 4]);
+  await finish();
+  await expect(page.getByRole('heading', { name: 'All three levels beaten' })).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await phase(page, 'playing');
-  await expect(page.locator('.play')).toHaveAttribute('data-score', '0');
+  expect(await state()).toEqual(['Asteroid Belt', 0, 0]);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Choose a level' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.rocketWorld.time)).toBe(0); // it waits
+  await page.getByRole('button', { name: '2. Drone Nebula' }).click();
+  await phase(page, 'playing');
+  expect(await state()).toEqual(['Drone Nebula', 0, 2]);
+});
+
+test('every enemy, boss and weapon can be drawn', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/play/?sim=1&debug=1#play');
+  await phase(page, 'playing');
+  for (const level of [2, 3]) {
+    await page.evaluate(() => { const w = window.rocketWorld; w.wave = w.level.waves.length - 1; w.entries = []; w.enemies = []; });
+    await page.getByRole('button', { name: `Go to level ${level}` }).click();
+    await phase(page, 'playing');
+    const seen = await page.evaluate(async (early) => {
+      const w = window.rocketWorld, kinds = new Set<string>();
+      w.power = 7;
+      const last = w.level.waves.length - 1;
+      for (const n of [early, last]) {
+        Object.assign(w, { wave: n - 1, time: w.level.waves[n]!.latestStart, entries: [], enemies: [] });
+        for (let i = 0; i < 70; i++) {
+          w.shields = 5;
+          w.pullTrigger();
+          for (const e of w.enemies) kinds.add(e.kind);
+          await new Promise((r) => { setTimeout(r, 50); });
+        }
+      }
+      return [...kinds];
+    }, level); // the third wave of level 2 and the fourth of level 3 start with the new ones
+    for (const kind of level === 2 ? ['weaver', 'mine', 'pod', 'hive'] : ['gunship', 'phantom', 'dread']) expect(seen).toContain(kind);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rocket-level-${level}.png` });
+  }
+  expect(errors).toEqual([]);
 });
 
 test('the play area is upright on a computer', async ({ page }) => {

@@ -1,22 +1,43 @@
 import { CONFIG } from '../config';
 import { sweep } from './collision';
-import { createShots, launch, type Edge, type Enemy, type EnemyKind, type Entry, type Shot } from './entities';
-import type { Level } from './level1';
+import {
+  createShots, launch, type BossKind, type Edge, type Enemy, type EnemyKind, type Entry, type Pickup, type PickupKind, type Shot, type Weapon,
+} from './entities';
+import type { Level } from './levels';
 
 const G = CONFIG.game;
 const TAU = Math.PI * 2;
 const EDGES: Edge[] = ['left', 'right', 'top'];
 
+const ORDER = G.weapons.order as readonly Weapon[];
+const BOSSES: readonly EnemyKind[] = ['boss', 'hive', 'dread'];
+export const isBoss = (kind: EnemyKind): kind is BossKind => BOSSES.includes(kind);
+/** These fly through and out of the other side. The rest stay until they're beaten. */
+const PASSING: readonly EnemyKind[] = ['large', 'small', 'drone', 'weaver', 'mine'];
+
+/** How far along each weapon is after this many power ups. */
+export function weaponsAt(power: number): Record<Weapon, number> {
+  const n = { blaster: 0, plasma: 0, missile: 0 };
+  for (const w of ORDER.slice(0, power)) n[w]++;
+  return n;
+}
+
 const wrap = (a: number) => a - TAU * Math.round(a / TAU);
 
 export type GameEventType =
   | 'fire' | 'hit' | 'kill' | 'blocked' | 'shotDestroyed' | 'damage' | 'warning' | 'enemyFire'
-  | 'wave' | 'shield' | 'bossPhase' | 'won' | 'lost';
+  | 'wave' | 'shield' | 'bossPhase' | 'won' | 'lost'
+  | 'pickup' | 'powerDown' | 'bossOpen' | 'bossClose' | 'cloak' | 'uncloak' | 'beamCharge' | 'beam';
 
 /** Something worth a sound or an effect. `angle` is a direction where one applies. */
 export type GameListener = (
-  type: GameEventType, x: number, y: number, angle: number, size: number,
+  type: GameEventType, x: number, y: number, angle: number, size: number, kind?: EnemyKind | PickupKind,
 ) => void;
+
+export type GameSound = EnemyKind | PickupKind;
+
+/** What the rocket brings with it from the level before. */
+export interface Carry { score: number; power: number }
 
 export interface Pose2 { x: number; y: number; heading: number }
 
@@ -27,19 +48,23 @@ export class World {
   readonly enemyShots: Shot[] = createShots(G.pools.enemyShots);
   enemies: Enemy[] = [];
   entries: Entry[] = [];
+  pickups: Pickup[] = [];
+  /** How many power ups the rocket has. */
+  power: number;
   outcome: 'playing' | 'won' | 'lost' = 'playing';
   time = 0;
   score = 0;
   shields = G.rocket.shields;
   wave = -1; // index of the latest wave to start
   fired = 0;
-  landed = 0;
+  landed = 0; // presses that hit something, however many shots each one fired
 
   private streak = 0;
   private accumulator = 0;
   private cooldown = 0;
   private triggerQueued = false;
   private readonly clearedAt: (number | null)[];
+  private readonly scored = new Set<number>(); // presses that have already counted as landed
 
   constructor(
     readonly level: Level,
@@ -47,7 +72,10 @@ export class World {
     public height: number,
     private readonly emit: GameListener = () => {},
     private readonly random: () => number = Math.random,
+    carry: Carry = { score: 0, power: 0 },
   ) {
+    this.score = carry.score;
+    this.power = Math.max(level.power, carry.power);
     this.clearedAt = level.waves.map(() => null);
     this.teleport(this.start);
   }
@@ -71,8 +99,11 @@ export class World {
   }
 
   get boss(): Enemy | undefined {
-    return this.enemies.find((e) => e.kind === 'boss');
+    return this.enemies.find((e) => isBoss(e.kind));
   }
+
+  /** What the next power up will be. */
+  get nextPickup(): PickupKind { return ORDER[this.power] ?? 'shield'; }
 
   /** How far between the last two steps the screen is, for drawing. */
   get alpha(): number {
@@ -129,11 +160,13 @@ export class World {
       this.updateWaves();
       this.updateEntries(dt);
       this.updateEnemies(dt);
+      this.steerMissiles(dt);
       this.moveShots(this.shots, dt);
       this.moveShots(this.enemyShots, dt);
       this.collideShots();
       if (this.triggerQueued && this.cooldown <= 0) this.fire();
       this.collideRocket();
+      if (this.outcome === 'playing') this.updatePickups(dt);
       this.enemies = this.enemies.filter((e) => e.health > 0 && !this.hasLeft(e));
       if (this.outcome === 'playing') this.noteCleared();
     } else {
@@ -153,7 +186,7 @@ export class World {
     this.wave++;
     this.emit('wave', this.width / 2, this.height / 2, 0, this.wave);
     for (const s of next.spawns) {
-      this.entries.push({ ...s, wave: this.wave, warning: -1, x: 0, y: 0 });
+      this.entries.push({ ...s, drop: s.drop ?? false, wave: this.wave, warning: -1, x: 0, y: 0 });
     }
   }
 
@@ -220,7 +253,7 @@ export class World {
     Object.assign(e, best ?? farthest);
     Object.assign(e, this.edgePoint(e.edge, e.at));
     e.warning = G.entry.warningS;
-    this.emit('warning', e.x, e.y, 0, G.enemies[e.kind].radius);
+    this.emit('warning', e.x, e.y, 0, G.enemies[e.kind].radius, e.kind);
   }
 
   private enter(e: Entry): void {
@@ -232,9 +265,13 @@ export class World {
     const tx = this.width * within(G.entry.aimX);
     const ty = this.height * within(G.entry.aimY);
     const enemy = this.add(e.kind, x, y, Math.atan2(ty - y, tx - x), speed, e.wave);
+    enemy.drop = e.drop;
     if (e.kind === 'turret') {
       enemy.target = { x: e.x + inward[0]! * (radius + 1), y: e.y + inward[1]! * (radius + 1) };
     }
+    if (e.kind === 'gunship') enemy.target = { x: this.width * within([0.25, 0.75]), y: this.height * within([0.14, 0.3]) };
+    if (e.kind === 'phantom') this.hop(enemy);
+    if (e.kind === 'hive') this.growPods(enemy);
   }
 
   private add(
@@ -244,25 +281,39 @@ export class World {
     const enemy: Enemy = {
       kind, x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       radius, health, wave, entered: false, target: null, angle,
-      fireTimer: kind === 'boss' ? G.boss.burstEveryS : G.turret.fireEveryS,
+      fireTimer: this.firstShot(kind),
       spin: (this.random() - 0.5) * 1.6, flash: 0, shape: Math.floor(this.random() * 1000),
-      boss: kind !== 'boss' ? null : {
+      age: 0, drop: false, hidden: false, home: null, slot: 0,
+      boss: !isBoss(kind) ? null : {
         phase: 1, ringAngle: Math.PI, ringDirection: 1, reverseTimer: G.boss.reverseEveryS,
-        droneTimer: G.boss.dronesEveryS, orbit: 0,
+        droneTimer: { boss: G.boss.dronesEveryS, hive: G.hive.launchEveryS, dread: G.dread.launchEveryS }[kind], orbit: 0,
+        open: 0, beamTimer: 3, beam: null, spiral: 0,
       },
     };
     this.enemies.push(enemy);
     return enemy;
   }
 
+  private firstShot(kind: EnemyKind): number {
+    switch (kind) {
+      case 'boss': return G.boss.burstEveryS;
+      case 'hive': return G.hive.fireEveryS;
+      case 'dread': return G.dread.burstEveryS[0]!;
+      case 'weaver': return G.weaver.fireEveryS * (0.4 + 0.6 * this.random()); // so that they don't all fire together
+      case 'gunship': return G.gunship.fireEveryS / 2;
+      case 'pod': return G.hive.podFireEveryS * (0.5 + 0.5 * this.random());
+      default: return G.turret.fireEveryS;
+    }
+  }
+
   private hasLeft(e: Enemy): boolean {
-    const out = e.x < -e.radius || e.y < -e.radius
-      || e.x > this.width + e.radius || e.y > this.height + e.radius;
-    if (!out) {
+    const out = Math.max(-e.x, -e.y, e.x - this.width, e.y - this.height) - e.radius; // mm past the edge
+    if (out <= 0) {
       e.entered ||= e.x >= 0 && e.y >= 0 && e.x <= this.width && e.y <= this.height;
       return false;
     }
-    return e.entered && (e.kind === 'large' || e.kind === 'small' || e.kind === 'drone');
+    // One that was knocked away before it got here is never coming, and the boss would wait for it for ever.
+    return PASSING.includes(e.kind) && (e.entered || out > G.entry.lostMm);
   }
 
   // ---- enemies ----
@@ -274,13 +325,18 @@ export class World {
       const e = this.enemies[i]!;
       e.px = e.x; e.py = e.y;
       e.flash = Math.max(0, e.flash - dt);
+      e.age += dt;
       if (e.kind === 'drone') this.steerDrone(e, dt);
+      if (e.kind === 'weaver') this.steerWeaver(e, dt);
       if (e.kind === 'turret') this.updateTurret(e, dt);
-      else if (e.kind === 'boss') this.updateBoss(e, dt);
+      else if (e.kind === 'gunship') this.updateGunship(e, dt);
+      else if (e.kind === 'phantom') this.updatePhantom(e, dt);
+      else if (e.kind === 'pod') this.updatePod(e, dt);
+      else if (isBoss(e.kind)) this.updateBoss(e, dt);
       else {
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        if (e.kind !== 'drone') e.angle += e.spin * dt;
+        if (e.kind !== 'drone' && e.kind !== 'weaver') e.angle += e.spin * dt;
       }
     }
   }
@@ -321,29 +377,122 @@ export class World {
     this.enemyFire(e, e.angle);
   }
 
-  private enemyFire(e: Enemy, angle: number): void {
+  /** Where a weaver is heading, before its swinging about. `angle` is the way it points. */
+  private steerWeaver(e: Enemy, dt: number): void {
+    e.home ??= { x: e.vx, y: e.vy };
+    const { x: vx, y: vy } = e.home, speed = Math.hypot(vx, vy), swing = Math.cos(e.age * G.weaver.swingRate) * G.weaver.swing;
+    e.vx = vx - (vy / speed) * swing;
+    e.vy = vy + (vx / speed) * swing;
+    e.angle = Math.atan2(e.vy, e.vx);
+    e.fireTimer -= dt;
+    if (e.fireTimer > 0) return;
+    e.fireTimer += G.weaver.fireEveryS;
+    // Not from close by or from behind, where there would be no time to see it.
+    if (e.entered && e.y < this.entryLine && e.y < this.rocket.y - 40) this.enemyFire(e, this.towards(e));
+  }
+
+  private towards(e: { x: number; y: number }): number { return Math.atan2(this.rocket.y - e.y, this.rocket.x - e.x); }
+
+  /** Several shots side by side, with the middle one at `angle`. */
+  private fan(e: Enemy, angle: number, shots: number, spread: number): void {
+    for (let i = 0; i < shots; i++) this.enemyFire(e, angle + (i - (shots - 1) / 2) * spread);
+  }
+
+  private updateGunship(e: Enemy, dt: number): void {
+    const cfg = G.gunship;
+    e.angle = this.towards(e);
+    if (e.target) {
+      if (!this.arrive(e, e.target, cfg.arriveSpeed * dt)) return;
+      e.home = e.target;
+      e.target = null;
+      e.age = 0;
+    }
+    const { x, y } = e.home!, swing = Math.min(cfg.swing, x - e.radius, this.width - e.radius - x);
+    e.x = x + Math.sin(e.age * cfg.swingRate) * Math.max(0, swing);
+    e.y = y + Math.sin(e.age * cfg.swingRate * 2) * 4;
+    e.fireTimer -= dt;
+    if (e.fireTimer > 0) return;
+    e.fireTimer += cfg.fireEveryS;
+    this.fan(e, e.angle, cfg.shots, cfg.spread);
+  }
+
+  /** A phantom hides, and goes somewhere else that isn't too close. */
+  private hop(e: Enemy): void {
+    let best = { x: this.width / 2, y: this.height * 0.15 };
+    for (let i = 0; i < 12; i++) {
+      const p = { x: this.width * (0.12 + 0.76 * this.random()), y: this.height * (0.1 + 0.4 * this.random()) };
+      best = p;
+      if (Math.hypot(p.x - this.rocket.x, p.y - this.rocket.y) > G.phantom.clearanceMm) break;
+    }
+    e.target = best;
+    e.hidden = true;
+    this.emit('cloak', e.x, e.y, 0, e.radius, e.kind);
+  }
+
+  private updatePhantom(e: Enemy, dt: number): void {
+    const cfg = G.phantom;
+    e.angle = this.towards(e);
+    if (e.target) {
+      if (!this.arrive(e, e.target, cfg.speed * dt)) return;
+      // Somebody is in the way, so it can't appear here.
+      if (this.nearRocket(e, cfg.clearanceMm - 15)) { this.hop(e); return; }
+      e.target = null;
+      e.hidden = false;
+      e.age = 0;
+      e.fireTimer = cfg.fireAfterS;
+      this.emit('uncloak', e.x, e.y, 0, e.radius, e.kind);
+    }
+    e.fireTimer -= dt;
+    if (e.fireTimer <= 0) {
+      e.fireTimer = Infinity;
+      this.fan(e, e.angle, cfg.shots, cfg.spread);
+    }
+    if (e.age >= cfg.seenS) this.hop(e);
+  }
+
+  private nearRocket(e: { x: number; y: number }, mm: number): boolean {
+    return Math.hypot(e.x - this.rocket.x, e.y - this.rocket.y) < mm;
+  }
+
+  private enemyFire(e: Enemy, angle: number, slower = 1): void {
     const x = e.x + Math.cos(angle) * e.radius, y = e.y + Math.sin(angle) * e.radius;
-    launch(this.enemyShots, x, y, angle, G.enemyShot.speed);
+    launch(this.enemyShots, x, y, angle, G.enemyShot.speed * this.level.shotSpeed * slower);
     this.emit('enemyFire', x, y, angle, G.enemyShot.radius);
   }
 
   private updateBoss(e: Enemy, dt: number): void {
-    const b = e.boss!, cfg = G.boss;
+    if (!this.cruise(e, dt)) return;
+    if (e.kind === 'hive') this.updateHive(e, dt);
+    else if (e.kind === 'dread') this.updateDread(e, dt);
+    else this.updateStation(e, dt);
+  }
+
+  /** Every boss comes in from the top and then goes slowly round. Returns true once it's there. */
+  private cruise(e: Enemy, dt: number): boolean {
+    const b = e.boss!, cfg = G.boss, turn = { boss: cfg.ringSpeed, hive: G.hive.podTurn, dread: G.dread.ringSpeed }[e.kind as BossKind];
     const orbitRadius = cfg.orbitFraction * Math.min(this.width, this.height);
     const at = () => ({
       x: this.width / 2 + Math.cos(b.orbit) * orbitRadius,
       y: this.height * cfg.height + Math.sin(b.orbit) * orbitRadius,
     });
 
-    b.ringAngle = wrap(b.ringAngle + b.ringDirection * cfg.ringSpeed[b.phase - 1]! * dt);
+    b.ringAngle = wrap(b.ringAngle + b.ringDirection * (turn[b.phase - 1] ?? turn.at(-1)!) * dt);
     if (!e.entered || e.target) {
       e.target = at();
       if (this.arrive(e, e.target, cfg.arriveSpeed * dt)) e.target = null;
-      return;
+      return false;
     }
-    b.orbit += (G.enemies.boss.speed / orbitRadius) * dt;
+    b.orbit += (G.enemies[e.kind].speed / orbitRadius) * dt;
     this.arrive(e, at(), cfg.arriveSpeed * dt);
+    if (b.phase > 1 && (b.reverseTimer -= dt) <= 0) {
+      b.reverseTimer += cfg.reverseEveryS;
+      b.ringDirection = b.ringDirection === 1 ? -1 : 1;
+    }
+    return true;
+  }
 
+  private updateStation(e: Enemy, dt: number): void {
+    const b = e.boss!, cfg = G.boss;
     e.fireTimer -= dt;
     if (e.fireTimer <= 0) {
       e.fireTimer += cfg.burstEveryS;
@@ -351,24 +500,113 @@ export class World {
     }
     if (b.phase === 1) return;
 
-    b.reverseTimer -= dt;
-    if (b.reverseTimer <= 0) {
-      b.reverseTimer += cfg.reverseEveryS;
-      b.ringDirection = b.ringDirection === 1 ? -1 : 1;
-    }
+    this.launchHelpers(e, dt, 'drone', cfg.dronesEveryS, cfg.dronesPerLaunch, cfg.maxDrones);
+  }
+
+  private launchHelpers(e: Enemy, dt: number, kind: 'drone' | 'weaver', everyS: number, each: number, most: number): void {
+    const b = e.boss!;
     b.droneTimer -= dt;
-    if (b.droneTimer <= 0) {
-      b.droneTimer += cfg.dronesEveryS;
-      const alive = this.enemies.filter((d) => d.kind === 'drone').length;
-      const n = Math.min(cfg.dronesPerLaunch, cfg.maxDrones - alive);
-      // Launched from the far side, so they do not appear on top of the rocket.
-      const away = Math.atan2(e.y - this.rocket.y, e.x - this.rocket.x);
-      for (let i = 0; i < n; i++) {
-        const a = away + (i === 0 ? -0.6 : 0.6);
-        this.add('drone', e.x + Math.cos(a) * e.radius, e.y + Math.sin(a) * e.radius, a,
-          G.enemies.drone.speed, e.wave);
-      }
+    if (b.droneTimer > 0) return;
+    b.droneTimer += everyS;
+    const n = Math.min(each, most - this.enemies.filter((d) => d.kind === kind).length);
+    // Launched from the far side, so they do not appear on top of the rocket.
+    const away = Math.atan2(e.y - this.rocket.y, e.x - this.rocket.x);
+    for (let i = 0; i < n; i++) {
+      const a = away + (i === 0 ? -0.6 : 0.6), x = e.x + Math.cos(a) * e.radius, y = e.y + Math.sin(a) * e.radius;
+      // Drones turn round by themselves. Weavers can't, so they start off towards the rocket.
+      this.add(kind, x, y, kind === 'drone' ? a : this.towards({ x, y }), G.enemies[kind].speed, e.wave);
     }
+  }
+
+  // ---- the hive, which is only open once its pods have gone ----
+
+  private growPods(e: Enemy): void {
+    const count = G.hive.pods[e.boss!.phase - 1]!;
+    for (let i = 0; i < count; i++) {
+      const pod = this.add('pod', e.x, e.y, 0, 0, e.wave);
+      pod.home = { x: e.x, y: e.y };
+      pod.slot = (i / count) * TAU;
+      pod.entered = true;
+    }
+  }
+
+  private closeHive(e: Enemy): void {
+    e.boss!.open = 0;
+    this.growPods(e);
+    this.emit('bossClose', e.x, e.y, 0, e.radius, e.kind);
+  }
+
+  private updatePod(e: Enemy, dt: number): void {
+    const { boss } = this;
+    if (!boss) return;
+    // They come out of the hive, and then go round it.
+    const a = boss.boss!.ringAngle + e.slot, far = G.hive.podOrbit * Math.min(1, e.age / 0.7);
+    e.x = boss.x + Math.cos(a) * far;
+    e.y = boss.y + Math.sin(a) * far;
+    e.angle = a;
+    if (boss.boss!.phase === 1 || boss.target) return;
+    e.fireTimer -= dt;
+    if (e.fireTimer > 0) return;
+    e.fireTimer += G.hive.podFireEveryS;
+    this.enemyFire(e, this.towards(e));
+  }
+
+  private updateHive(e: Enemy, dt: number): void {
+    const b = e.boss!, cfg = G.hive;
+    if (b.open > 0) {
+      b.open -= dt;
+      if (b.open <= 0) this.closeHive(e);
+    } else if (!this.enemies.some((p) => p.kind === 'pod' && p.health > 0)) {
+      b.open = cfg.openS;
+      this.emit('bossOpen', e.x, e.y, 0, e.radius, e.kind);
+    }
+    e.fireTimer -= dt;
+    if (e.fireTimer <= 0) {
+      e.fireTimer += cfg.fireEveryS;
+      this.fan(e, this.towards(e), cfg.shots[b.phase - 1]!, cfg.spread);
+    }
+    this.launchHelpers(e, dt, b.phase === 1 ? 'drone' : 'weaver', cfg.launchEveryS, cfg.perLaunch, cfg.maxLaunched);
+  }
+
+  // ---- the dreadnought, with two ways in, a beam, and no ring at all by the end ----
+
+  private updateDread(e: Enemy, dt: number): void {
+    const b = e.boss!, cfg = G.dread, i = b.phase - 1;
+    e.fireTimer -= dt;
+    if (e.fireTimer <= 0) {
+      e.fireTimer += cfg.burstEveryS[i]!;
+      const shots = cfg.burstShots[i]!;
+      b.spiral += cfg.spiral;
+      for (let k = 0; k < shots; k++) this.enemyFire(e, (b.phase === 3 ? b.spiral : b.ringAngle) + (k * TAU) / shots);
+    }
+    this.updateBeam(e, dt);
+    if (b.phase > 1) this.launchHelpers(e, dt, b.phase === 2 ? 'drone' : 'weaver', cfg.launchEveryS, cfg.perLaunch, cfg.maxLaunched);
+  }
+
+  private updateBeam(e: Enemy, dt: number): void {
+    const b = e.boss!, cfg = G.dread.beam;
+    if (!b.beam) {
+      if (cfg.everyS[b.phase - 1] === Infinity) return;
+      b.beamTimer -= dt;
+      if (b.beamTimer > 0) return;
+      b.beamTimer = cfg.everyS[b.phase - 1]!;
+      b.beam = { angle: this.towards(e), age: 0 };
+      this.emit('beamCharge', e.x, e.y, b.beam.angle, e.radius, e.kind);
+      return;
+    }
+    const { beam } = b, fireAt = cfg.followS + cfg.holdS, before = beam.age;
+    beam.age += dt;
+    if (beam.age < cfg.followS) beam.angle = this.towards(e);
+    if (before < fireAt && beam.age >= fireAt) this.emit('beam', e.x, e.y, beam.angle, e.radius, e.kind);
+    if (beam.age >= fireAt + cfg.fireS) b.beam = null;
+  }
+
+  /** Is the rocket in a beam that's being fired? */
+  private inBeam(e: Enemy): boolean {
+    const beam = e.boss?.beam, cfg = G.dread.beam;
+    if (!beam || beam.age < cfg.followS + cfg.holdS) return false;
+    const dx = this.rocket.x - e.x, dy = this.rocket.y - e.y, c = Math.cos(beam.angle), s = Math.sin(beam.angle);
+    return dx * c + dy * s > 0 && Math.abs(dy * c - dx * s) < G.rocket.hitRadius + cfg.halfWidth;
   }
 
   // ---- shots and collisions ----
@@ -383,78 +621,138 @@ export class World {
     }
   }
 
+  /** One press fires everything the rocket has. */
   private fire(): void {
     this.triggerQueued = false;
     this.cooldown = G.shot.minGapS;
     this.fired++;
-    const { x, y, heading } = this.rocket;
-    const c = Math.cos(heading), s = Math.sin(heading);
-    const from = G.rocket.hitRadius, to = G.rocket.muzzle;
-    this.emit('fire', x + c * to, y + s * to, heading, G.shot.radius);
+    const { x, y, heading } = this.rocket, w = weaponsAt(this.power), M = G.weapons.missile;
+    const to = G.rocket.muzzle;
+    this.emit('fire', x + Math.cos(heading) * to, y + Math.sin(heading) * to, heading, this.power);
+    const bolt = G.weapons.plasma[w.plasma]!;
+    for (const [side, turn] of G.weapons.barrels[w.blaster]!) this.shoot(side!, heading + turn!, G.shot.speed, bolt, 0);
+    for (let i = 0; i < w.missile; i++) this.shoot(0, heading + (((this.fired + i) % 2) * 2 - 1) * M.launchRad, M.speed, M, M.lifeS);
+  }
+
+  private shoot(side: number, angle: number, speed: number, { damage, radius }: { damage: number; radius: number }, homing: number): void {
+    const { heading } = this.rocket, c = Math.cos(angle), s = Math.sin(angle);
+    const x = this.rocket.x - Math.sin(heading) * side, y = this.rocket.y + Math.cos(heading) * side;
+    const from = G.rocket.hitRadius, to = G.rocket.muzzle, how = { damage, radius, volley: this.fired };
     // Shots appear past the hull, so first check the space they skip over.
-    if (this.strike(x + c * from, y + s * from, x + c * to, y + s * to, true)) return;
-    launch(this.shots, x + c * to, y + s * to, heading, G.shot.speed);
+    if (this.strike(x + c * from, y + s * from, x + c * to, y + s * to, true, how)) return;
+    const shot = launch(this.shots, x + c * to, y + s * to, angle, speed);
+    if (shot) Object.assign(shot, how, { homing });
+  }
+
+  /** Whether shooting at it does any good at the moment. */
+  private worthShooting(e: Enemy): boolean {
+    return e.health > 0 && !e.hidden && e.entered && !(e.kind === 'hive' && e.boss!.open <= 0);
+  }
+
+  private steerMissiles(dt: number): void {
+    const M = G.weapons.missile;
+    for (const s of this.shots) {
+      if (!s.active || s.homing <= 0) continue;
+      s.homing -= dt;
+      if (s.homing <= 0) { s.active = false; continue; }
+      let best: Enemy | null = null, nearest = Infinity;
+      for (const e of this.enemies) {
+        const d = Math.hypot(e.x - s.x, e.y - s.y);
+        if (d < nearest && this.worthShooting(e)) { nearest = d; best = e; }
+      }
+      if (!best) continue;
+      const now = Math.atan2(s.vy, s.vx), limit = M.turnRate * dt;
+      const a = now + Math.max(-limit, Math.min(limit, wrap(Math.atan2(best.y - s.y, best.x - s.x) - now)));
+      s.vx = Math.cos(a) * M.speed;
+      s.vy = Math.sin(a) * M.speed;
+    }
   }
 
   private collideShots(): void {
     for (const s of this.shots) {
-      if (s.active && this.strike(s.px, s.py, s.x, s.y, false)) s.active = false;
+      if (s.active && this.strike(s.px, s.py, s.x, s.y, false, s)) s.active = false;
     }
   }
 
   /** Apply a shot's path to the first thing it meets. Returns true if it hit. */
-  private strike(x0: number, y0: number, x1: number, y1: number, still: boolean): boolean {
+  private strike(x0: number, y0: number, x1: number, y1: number, still: boolean, shot: Pick<Shot, 'damage' | 'radius' | 'volley'>): boolean {
     let first = Infinity;
     let enemy: Enemy | null = null;
     let incoming: Shot | null = null;
     for (const e of this.enemies) {
-      if (e.health <= 0) continue;
+      if (e.health <= 0 || e.hidden) continue;
       const t = sweep(x0, y0, x1, y1, still ? e.x : e.px, still ? e.y : e.py, e.x, e.y,
-        e.radius + G.shot.radius);
+        e.radius + shot.radius);
       if (t !== null && t < first) { first = t; enemy = e; }
     }
     for (const o of this.enemyShots) {
       if (!o.active) continue;
       const t = sweep(x0, y0, x1, y1, still ? o.x : o.px, still ? o.y : o.py, o.x, o.y,
-        G.enemyShot.radius + G.shot.radius);
+        G.enemyShot.radius + shot.radius);
       if (t !== null && t < first) { first = t; incoming = o; enemy = null; }
     }
     if (first === Infinity) return false;
     const x = x0 + (x1 - x0) * first, y = y0 + (y1 - y0) * first;
     if (incoming && !enemy) {
       incoming.active = false;
-      this.landed++;
+      this.land(shot.volley);
       this.emit('shotDestroyed', x, y, 0, G.enemyShot.radius);
       return true;
     }
-    this.hit(enemy!, x, y);
+    this.hit(enemy!, x, y, shot.damage, shot.volley);
     return true;
   }
 
-  private hit(e: Enemy, x: number, y: number): void {
+  private land(volley: number): void {
+    if (this.scored.has(volley)) return;
+    this.scored.add(volley);
+    this.landed++;
+  }
+
+  /** Does a boss keep out a shot that lands on this side of it? */
+  private shielded(e: Enemy, outward: number): boolean {
+    const b = e.boss, off = (gap: number) => Math.abs(wrap(outward - b!.ringAngle - gap));
+    switch (e.kind) {
+      case 'boss': return off(0) > G.boss.openingRad / 2;
+      case 'hive': return b!.open <= 0;
+      case 'dread': return b!.phase < 3 && Math.min(off(0), off(Math.PI)) > G.dread.openingRad / 2;
+      default: return false;
+    }
+  }
+
+  private hit(e: Enemy, x: number, y: number, damage = 1, volley = this.fired): void {
     const outward = Math.atan2(y - e.y, x - e.x);
-    if (e.boss && Math.abs(wrap(outward - e.boss.ringAngle)) > G.boss.openingRad / 2) {
-      this.emit('blocked', x, y, outward, G.shot.radius);
+    if (this.shielded(e, outward)) {
+      this.emit('blocked', x, y, outward, G.shot.radius, e.kind);
       return;
     }
-    this.landed++;
-    e.health -= G.shot.damage;
+    this.land(volley);
+    e.health -= damage;
     e.flash = 0.1;
     if (e.health <= 0) {
       this.kill(e);
       return;
     }
-    this.emit('hit', x, y, outward, e.radius);
-    if (e.boss && e.boss.phase === 1 && e.health <= G.boss.phase2Health) {
-      e.boss.phase = 2;
-      this.emit('bossPhase', e.x, e.y, 0, e.radius);
-    }
+    this.emit('hit', x, y, outward, e.radius, e.kind);
+    if (!e.boss) return;
+    const next = G.phases[e.kind as BossKind][e.boss.phase - 1];
+    if (next === undefined || e.health > next) return;
+    e.boss.phase++;
+    e.boss.beam = null;
+    if (e.kind === 'hive') this.closeHive(e);
+    this.drop(e.x, e.y + e.radius + 6); // below it, where it can be reached
+    this.emit('bossPhase', e.x, e.y, 0, e.radius, e.kind);
   }
 
   private kill(e: Enemy): void {
     this.score += G.enemies[e.kind].score * this.multiplier;
     this.streak++;
-    this.emit('kill', e.x, e.y, 0, e.radius);
+    this.emit('kill', e.x, e.y, 0, e.radius, e.kind);
+    if (e.drop) this.drop(e.x, e.y);
+    if (e.kind === 'mine') {
+      const from = this.random() * TAU;
+      for (let i = 0; i < G.mine.shots; i++) this.enemyFire(e, from + (i * TAU) / G.mine.shots, G.mine.shotSpeed);
+    }
     if (e.kind === 'large') {
       const heading = Math.atan2(e.vy, e.vx);
       for (const side of [-1, 1]) {
@@ -465,11 +763,43 @@ export class World {
         child.entered = e.entered;
       }
     }
-    if (e.kind === 'boss') {
+    if (isBoss(e.kind)) {
       this.enemies = [];
       this.entries = [];
       for (const s of this.enemyShots) s.active = false;
     }
+  }
+
+  // ---- power ups ----
+
+  private drop(x: number, y: number): void {
+    this.pickups.push({ x, y, px: x, py: y, vx: 0, vy: G.pickup.fall, age: 0 });
+  }
+
+  private updatePickups(dt: number): void {
+    const cfg = G.pickup, r = this.rocket;
+    for (const p of this.pickups) {
+      p.age += dt;
+      p.px = p.x; p.py = p.y;
+      const dx = r.x - p.x, dy = r.y - p.y, d = Math.hypot(dx, dy);
+      // The rocket pulls it in once it's close.
+      const pull = p.age > 0.5 && d < cfg.pullMm ? 1 - d / cfg.pullMm + 0.25 : 0;
+      p.vx = d > 0 ? (dx / d) * cfg.pullSpeed * pull : 0;
+      p.vy = cfg.fall * (pull > 0 ? 0 : 1) + (d > 0 ? (dy / d) * cfg.pullSpeed * pull : 0);
+      p.x = Math.max(6, Math.min(this.width - 6, p.x + p.vx * dt));
+      p.y += p.vy * dt;
+      if (Math.hypot(r.x - p.x, r.y - p.y) < G.rocket.ringRadius) this.collect(p);
+    }
+    this.pickups = this.pickups.filter((p) => p.age !== Infinity && p.y < this.height + 8);
+  }
+
+  private collect(p: Pickup): void {
+    const kind = this.nextPickup;
+    p.age = Infinity;
+    if (kind !== 'shield') this.power++;
+    else if (this.shields < G.rocket.shields) this.shields++;
+    else this.score += G.pickup.spareScore;
+    this.emit('pickup', p.x, p.y, 0, this.power, kind);
   }
 
   private collideRocket(): void {
@@ -485,11 +815,16 @@ export class World {
       return;
     }
     for (const e of this.enemies) {
-      if (e.health <= 0) continue;
+      if (e.health <= 0 || e.hidden) continue;
+      if (this.inBeam(e)) {
+        this.damage(e.x, e.y);
+        return;
+      }
       const t = sweep(r.px, r.py, r.x, r.y, e.px, e.py, e.x, e.y, G.rocket.hitRadius + e.radius);
       if (t === null) continue;
       // Ramming something destroys it, but earns nothing and does not split it.
-      if (e.kind !== 'turret' && e.kind !== 'boss') e.health = 0;
+      if (e.kind === 'gunship') e.health -= 2;
+      else if (e.kind !== 'turret' && e.kind !== 'pod' && !isBoss(e.kind)) e.health = 0;
       this.damage(e.x, e.y);
       return;
     }
@@ -502,6 +837,10 @@ export class World {
     r.invulnerable = G.rocket.invulnerableS;
     this.emit('damage', r.x, r.y, Math.atan2(y - r.y, x - r.x), G.rocket.ringRadius);
     if (this.shields <= 0) this.finish('lost');
+    else if (this.power > this.level.power) {
+      this.power--;
+      this.emit('powerDown', r.x, r.y, 0, this.power, ORDER[this.power]!);
+    }
   }
 
   private finish(outcome: 'won' | 'lost'): void {
