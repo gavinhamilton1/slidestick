@@ -1,13 +1,14 @@
 import { CONFIG } from '../config';
-import { other, type Kind } from '../showdown/world';
-import { CAST } from './cast';
+import { other, teamOf, ROSTER, type Kind, type Side } from '../showdown/world';
+import { ABOUT, type Champion } from './cast';
 import type { Look } from './look';
 import type { Over } from './world';
 
 /** The card that opens the game and shows how to play, made from the game's own pictures. */
 
 const CARDS = CONFIG.showdown.cards;
-const picture = (look: Look) => (name: string, style: string) => `<img src="${look.url(name)}" alt="" draggable="false" style="${style}" />`;
+const picture = (look: Look) => (name: string, style: string, side: Side = 0) => `<img src="${look.url(name, side)}" alt="" draggable="false" style="${style}" />`;
+const flip = 'transform:scaleX(-1)';
 
 /** What the players are holding, which can be one of each. */
 export type Hands = 'mouse' | 'figures' | 'fingers' | 'both';
@@ -18,30 +19,39 @@ const HOLD: Record<Hands, string> = {
   both: 'Hold a piece in one of your boxes until the ring is full. With fingers, tap a card and then hold a finger there.',
 };
 
-const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).key): { title: string; text: string; art: string }[] => [
+const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).key): { title: string; text: string; art: string }[] => {
+  const [ours, theirs] = [look.figures(0).cast, look.figures(1).cast];
+  /** One side's champion, looking at the other side. */
+  const who = ({ art, face }: Champion, side: Side, style: string) => img(art, `${style}${face === (side === 0 ? 1 : -1) ? '' : `;${flip}`}`, side);
+  const { type } = ours.dragon.weapon, ink = `#${look.ink(0).bright.toString(16)}`;
+  // Lasers are drawn as they go, so they have no picture.
+  const shot = type === 'beam' ? `<i style="left:36%;top:44%;width:34%;height:7%;border-radius:9px;background:#fff;box-shadow:0 0 5px 3px ${ink}"></i>` : img(type, `left:${type === 'fire' ? 38 : 44}%;top:26%;width:${type === 'fire' ? 38 : 28}%`);
+  return [
   {
     title: 'Hold to charge',
     text: HOLD[hands],
-    art: `${img(`slab-${key}-2`, 'left:27%;top:8%;height:88%')}<svg viewBox="0 0 100 100" style="left:23%;top:0;height:100%"><circle cx="50" cy="50" r="44" fill="none" stroke="#10123e" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${look.swapped ? '#ffb457' : '#7ff0f5'}" stroke-width="6" stroke-dasharray="200 300" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>${img('hero', 'left:35%;top:4%;height:84%')}`,
+    art: `${img(`slab-${key}-2`, 'left:27%;top:8%;height:88%')}<svg viewBox="0 0 100 100" style="left:23%;top:0;height:100%"><circle cx="50" cy="50" r="44" fill="none" stroke="#10123e" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="6" stroke-dasharray="200 300" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>${who(ours.hero, 0, 'left:35%;top:4%;height:84%')}`,
   },
   {
     title: 'Fire!',
     text: 'The champions take turns to fire. Each shot goes through the Time Crystal and out to one of the other side’s boxes, picked by luck.',
-    art: `${img('dragon', 'left:-2%;bottom:2%;height:80%')}${img('fire', 'left:38%;top:26%;width:38%')}${img('drone', 'right:-2%;bottom:2%;height:84%;transform:scaleX(-1)')}`,
+    art: `${who(ours.dragon, 0, 'left:-2%;bottom:2%;height:80%')}${shot}${who(theirs.dragon, 1, 'right:-2%;bottom:2%;height:84%')}`,
   },
   {
     title: 'Fill your vault',
     text: `A hit takes your attack off their defence and puts energy in your vault.`,
-    art: `${img('hit', 'left:26%;top:-6%;height:74%')}${img(`energy-${key}-3`, 'left:22%;bottom:4%;width:66%')}${img('vault-teal', 'left:2%;bottom:0;height:44%')}`,
+    art: `${img('hit', 'left:26%;top:-6%;height:74%')}${img(`energy-${key}-3`, 'left:22%;bottom:4%;width:66%')}${img(look.vault(0), 'left:2%;bottom:0;height:44%')}`,
   },
   {
     title: 'Win the crystal',
     text: `The first to fill their vault with ${CONFIG.clash.vault} hits takes the Time Crystal. If both fill together, the next hit wins!`,
-    art: `${img('portal', 'left:20%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:36%;top:4%;height:84%')}${img('blocker', 'right:-2%;bottom:0;height:62%')}${img('scout', 'left:0;bottom:0;height:78%')}`,
-  },
-];
+    art: `${img('portal', 'left:20%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:36%;top:4%;height:84%')}${who(theirs.guard, 1, 'right:-2%;bottom:0;height:62%')}${who(ours.scout, 0, 'left:0;bottom:0;height:78%')}`,
+  }];
+};
 
-const KINDS: readonly [Kind, number, number][] = [['dragon', 0, 6], ['hero', 2, 7], ['scout', 3, 4], ['guard', 1, 5]];
+const KINDS: readonly Kind[] = ['dragon', 'hero', 'scout', 'guard'];
+/** Both sides can have the same figures, and then one name is enough. */
+const names = (a: string, b: string, the = '') => (a === b ? the + a : `${the}${a} and ${the}${b}`);
 
 export function introCard(look: Look, hands: Hands): HTMLElement[] {
   const how = document.createElement('ol');
@@ -50,12 +60,16 @@ export function introCard(look: Look, hands: Hands): HTMLElement[] {
     `<li><div class="scene">${art}</div><h2>${i + 1}. ${title}</h2><p>${text}</p></li>`).join('');
   const cast = document.createElement('ul');
   cast.className = 'cast';
-  cast.innerHTML = KINDS.map(([kind, teal, orange]) => `<li>
-    <span>${[teal, orange].map((id) => `<img data-colour="${look.ink(id < 4 ? 0 : 1).key}" src="${look.url(`face-${CAST[id]!.art}`)}" alt="" />`).join('')}</span>
-    <div><h2>${CAST[teal]!.name} and ${CAST[orange]!.name}</h2><p>Attack <b>${CARDS[kind].attack}</b>, defence <b>${CARDS[kind].defence}</b>. ${CAST[teal]!.about}</p></div></li>`).join('');
+  cast.innerHTML = KINDS.map((kind) => {
+    const pair = ([0, 1] as const).map((side) => teamOf(side).find((id) => ROSTER[id]!.kind === kind)!), [a, b] = pair.map((id) => look.champion(id).name);
+    return `<li>
+    <span>${pair.map((id, side) => `<img data-colour="${look.ink(side as Side).key}" src="${look.face(id)}" alt="" />`).join('')}</span>
+    <div><h2>${names(a!, b!)}</h2><p>Attack <b>${CARDS[kind].attack}</b>, defence <b>${CARDS[kind].defence}</b>. ${ABOUT[kind]}</p></div></li>`;
+  }).join('');
   const rest = document.createElement('p');
   rest.className = 'rest-note';
-  rest.textContent = `Every piece rests for a round after it plays, but the Dragon and the Drone need ${CONFIG.clash.rest.dragon}.`;
+  const big = names(look.figures(0).cast.dragon.name, look.figures(1).cast.dragon.name, 'the ');
+  rest.textContent = `Every piece rests for a round after it plays, but ${big} ${big.includes(' and ') ? 'need' : 'needs'} ${CONFIG.clash.rest.dragon}.`;
   return [how, cast, rest];
 }
 

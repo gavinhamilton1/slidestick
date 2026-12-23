@@ -51,7 +51,8 @@ test('the games open without the internet', async ({ page, context }) => {
   const missing = () => page.evaluate(() => fetch('/assets/not-saved.js').then((r) => r.status, () => 'no internet'));
   expect(await missing()).toBe('no internet');
   await page.goto(`${site}/play/clash/?sim=1&debug=1`);
-  await page.getByRole('button', { name: 'Orange Medieval and Teal Robots' }).click(); // needs its own pictures
+  await page.getByRole('group', { name: 'You play' }).getByRole('button', { name: 'Military' }).click(); // needs its own pictures
+  await expect(page.locator('.cast')).toContainText('Jet');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.clash')).toHaveAttribute('data-phase', 'pick');
   await page.goto(`${site}/play/?sim=1`);

@@ -1,3 +1,6 @@
+import { CONFIG } from '../config';
+import type { Shot } from './cast';
+
 /** Portal Clash's sounds, all synthesised. Silent until the first tap or key. */
 export class ClashSound {
   private ctx: AudioContext | null = null;
@@ -5,6 +8,13 @@ export class ClashSound {
   private noise: AudioBuffer | null = null;
   private hums: { osc: OscillatorNode; gain: GainNode; filter: BiquadFilterNode }[] = [];
   private muted_ = false;
+  /** Machines have a harder sound than magic and people. By side. */
+  private hard: readonly [boolean, boolean] = [false, true];
+
+  voices(hard: readonly [boolean, boolean]): void {
+    this.hard = hard;
+    this.hums.forEach((h, side) => { h.osc.type = hard[side] ? 'sawtooth' : 'triangle'; });
+  }
 
   set muted(value: boolean) {
     this.muted_ = value;
@@ -22,10 +32,10 @@ export class ClashSound {
       this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      // One rising hum for each side: a soft one for magic, a harder one for robots.
-      this.hums = (['triangle', 'sawtooth'] as const).map((type) => {
+      // One rising hum for each side.
+      this.hums = this.hard.map((hard) => {
         const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        osc.type = type;
+        osc.type = hard ? 'sawtooth' : 'triangle';
         filter.type = 'lowpass';
         gain.gain.value = 0;
         osc.connect(filter).connect(gain).connect(this.out!);
@@ -46,10 +56,10 @@ export class ClashSound {
     const { ctx } = this;
     if (!ctx) return;
     this.hums.forEach((h, side) => {
-      const v = levels[side]!, base = side === 0 ? 110 : 82;
+      const v = levels[side]!, hard = this.hard[side]!, base = hard ? 82 : 110;
       h.osc.frequency.setTargetAtTime(base * 2 ** (v * 2), ctx.currentTime, 0.03);
       h.filter.frequency.setTargetAtTime(200 + v * 1800, ctx.currentTime, 0.03);
-      h.gain.gain.setTargetAtTime(v > 0 ? (side === 0 ? 0.3 : 0.13) * (0.25 + v * 0.75) : 0, ctx.currentTime, 0.04);
+      h.gain.gain.setTargetAtTime(v > 0 ? (hard ? 0.13 : 0.3) * (0.25 + v * 0.75) : 0, ctx.currentTime, 0.04);
     });
   }
 
@@ -64,17 +74,50 @@ export class ClashSound {
     this.tone('square', 950, 90, 0.45, 0.14);
     this.hiss('highpass', 3000, 1200, 0.4, 0.25);
   }
-  arrow(n: number): void {
+  private arrow(n: number): void {
     this.tone('sine', 700 + n * 120, 1900 + n * 200, 0.3, 0.3);
     this.hiss('bandpass', 1200, 4200, 0.35, 0.35);
   }
-  bolt(n: number): void {
+  private bolt(n: number): void {
     this.tone('square', 620 - n * 40, 150, 0.2, 0.16);
     this.tone('sawtooth', 1240, 240, 0.16, 0.14);
   }
+  /** The nth of a volley. */
+  shot(type: Shot, n: number): void {
+    switch (type) {
+      case 'arrow': return this.arrow(n);
+      case 'bolt': return this.bolt(n);
+      case 'spell':
+        [1, 1.5, 2].forEach((k, i) => this.tone('sine', 330 * k, 990 * k, 0.6, 0.22, i * 0.05));
+        this.hiss('bandpass', 600, 3600, 0.6, 0.3);
+        break;
+      case 'star':
+        [0, 0.05, 0.1].forEach((at, i) => this.tone('triangle', 1050 + n * 150 + i * 260, 1600 + n * 150 + i * 260, 0.2, 0.2, at));
+        break;
+      case 'hammer':
+        [0, 0.17, 0.34, 0.51].forEach((at) => this.tone('sine', 190, 330, 0.14, 0.4, at));
+        this.hiss('bandpass', 350, 900, 0.65, 0.4);
+        break;
+      case 'missile':
+        this.hiss('bandpass', 500, 2600, 0.65, 0.7);
+        this.tone('sawtooth', 110 + n * 20, 290, 0.6, 0.14);
+        break;
+      case 'shell':
+        this.tone('sine', 170, 40, 0.45, 0.9);
+        this.hiss('lowpass', 1500, 150, 0.4, 0.9);
+        break;
+      case 'tracer':
+        this.hiss('bandpass', 2400, 700, 0.12, 0.5);
+        this.tone('square', 420, 140, 0.09, 0.12);
+        break;
+      case 'flare':
+        this.tone('sine', 500 + n * 90, 1500 + n * 120, 0.5, 0.2);
+        this.hiss('highpass', 2500, 5000, 0.5, 0.2);
+    }
+  }
   appear(side: number): void {
-    if (side === 0) this.tone('sine', 420, 940, 0.3, 0.2);
-    else this.tone('square', 180, 420, 0.18, 0.08);
+    if (this.hard[side]) this.tone('square', 180, 420, 0.18, 0.08);
+    else this.tone('sine', 420, 940, 0.3, 0.2);
   }
   scouted(): void { [0, 0.09, 0.18].forEach((at) => this.tone('square', 1250, 1250, 0.05, 0.12, at)); }
   fall(robot: boolean): void {
@@ -90,7 +133,7 @@ export class ClashSound {
     this.tone('sine', big ? 150 : 110, 32, big ? 0.8 : 0.35, big ? 1 : 0.5);
   }
   energy(n: number): void {
-    const hz = 523 * 2 ** ((n * 2) / 12);
+    const hz = 523 * 2 ** (n / CONFIG.clash.vault); // up an octave by the time it's full
     [1, 1.25, 1.5, 2].forEach((k, i) => this.tone('triangle', hz * k, hz * k, 0.35, 0.3, i * 0.06));
   }
   /** The crystal coming forward. */

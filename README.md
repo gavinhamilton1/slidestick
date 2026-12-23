@@ -95,14 +95,15 @@ The printed pieces from Ember work here too, and only two are ever on the screen
 
 ### Portal Clash
 
-The new version of Showdown, for two or for one against the computer. Medieval champions and robots are fighting over one Time Crystal, and it uses the same four pieces on each side.
+The new version of Showdown, for two or for one against the computer. Medieval champions, robots, magic and the military are fighting over one Time Crystal, and each side has the same four jobs.
 
 - Every round you both hold a piece in one of your three boxes until its ring is full, and then the two champions take it in turns to fire. Each shot goes into the Time Crystal and comes out towards one of the three boxes on the other side, picked by luck.
-- A hit takes your attack off their defence and puts energy in your vault. The first to fill their vault with six hits takes the Time Crystal, and if both fill in the same round, the next side to hit on its own wins.
-- Every piece rests for a round after it plays, but the Dragon rests for two and the Drone recharges for two, because they hit the hardest.
-- After you play your Scout or Rover one of the other side's boxes is blocked for the next round. They can't play there and you won't fire there, so your next shot has a 1 in 2 chance instead of 1 in 3. If your Scout was knocked out it never got back, so nothing is blocked.
+- A hit takes your attack off their defence and puts energy in your vault. The first to fill their vault with ten hits takes the Time Crystal, and if both fill in the same round, the next side to hit on its own wins.
+- Every piece rests for a round after it plays, but the Dragon, Drone, Phoenix and Jet need two, because they hit the hardest.
+- After you play your Scout, Rover, Witch or Soldier one of the other side's boxes is blocked for the next round. They can't play there and you won't fire there, so your next shot has a 1 in 2 chance instead of 1 in 3. If your Scout was knocked out it never got back, so nothing is blocked.
 - A game is the best of three battles, or a single battle if you're short of time.
-- You can pick which figures you play against the computer, and which set is teal and which is orange so that they match the ones you printed.
+- Each side can be any of the four sets, or you can both have the same one, and every champion has its own attack. Against the computer you choose its figures as well as your own, and which colour you are.
+- The game knows a printed piece by its job, so a base for a dragon plays as a Jet if you've chosen the military. Two people need their own bases though, 1 to 4 for one and 5 to 8 for the other, because it can't tell two of the same base apart.
 - If you haven't printed the figures, choose **Fingers** in the menu, then tap one of your cards to pick who plays and hold a finger in a box. Each player has their own choice, so one of you can have the figures while the other uses fingers.
 - The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.
 - Two people sit at opposite ends of the tablet, and each of them has their cards, instructions and numbers facing them.
@@ -194,7 +195,7 @@ I'm also designing a set of pieces for [Ember](#ember): a dragon, a hero, a guar
 
 Each piece is a figure on a base, and it is the base that the screen recognises. There are eight in a set, and each has its number and the name of its figure underneath. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
-There are three more sets with the same four jobs and their own names under their bases: robots, sorcerers and witches, and the military. The pads are the same in every set, so the games see a drone, a phoenix or a jet as a dragon, and so on along each row of the table below, and the medieval names are the ones the **Piece identifier** shows. Set `theme` to `robots`, `magic` or `military` in the model to see a set together. The magic and military figures are only models to print so far, and no game draws them yet.
+There are three more sets with the same four jobs and their own names under their bases: robots, sorcerers and witches, and the military. The pads are the same in every set, so the games see a drone, a phoenix or a jet as a dragon, and so on along each row of the table below, and the medieval names are the ones the **Piece identifier** shows. Set `theme` to `robots`, `magic` or `military` in the model to see a set together. [Portal Clash](#portal-clash) draws all four sets, and the other games stick with the medieval ones.
 
 This is the base to print for each figure, and the file names say the same:
 

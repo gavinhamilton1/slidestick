@@ -32,13 +32,9 @@ export abstract class Puppet extends Container {
   protected readonly body = new Container();
   private readonly rest: Float32Array;
   private readonly geometry: PlaneGeometry;
-  private readonly skin: Mesh;
   private readonly light: Mesh;
   protected readonly w: number;
   protected readonly h: number;
-
-  /** Which way the picture looks: 1 is right and -1 is left. */
-  readonly face: 1 | -1 = 1;
 
   constructor(texture: Texture, protected readonly foot: number) {
     super();
@@ -48,14 +44,15 @@ export abstract class Puppet extends Container {
     this.rest = this.geometry.positions.slice();
     this.light = new Mesh({ geometry: this.geometry, texture });
     this.light.blendMode = 'add';
-    this.skin = new Mesh({ geometry: this.geometry, texture });
-    this.body.addChild(this.skin, this.light);
+    this.body.addChild(new Mesh({ geometry: this.geometry, texture }), this.light);
     this.body.position.set(-this.w / 2, -this.h * foot);
     this.addChild(this.body);
   }
 
-  /** Changes to the same picture in other colours. */
-  wear(texture: Texture): void { this.skin.texture = this.light.texture = texture; }
+  override destroy(): void {
+    super.destroy({ children: true });
+    this.geometry.destroy();
+  }
 
   /** Where a point of the picture has got to. Both go from 0 to 1. */
   protected abstract bend(p: [number, number]): void;
@@ -223,7 +220,6 @@ export class Guard extends Puppet {
 
 /** Always on the move, with quivering aerials. Kicks back with every shot. */
 export class Runner extends Puppet {
-  override readonly face = -1;
   protected readonly mouth = [0.07, 0.53] as const;
   protected override readonly chest = [0.55, 0.34] as const;
 
@@ -243,7 +239,6 @@ export class Runner extends Puppet {
 
 /** Looks about, turns its dish and bounces on its wheels. */
 export class Rover extends Puppet {
-  override readonly face = -1;
   protected readonly mouth = [0.24, 0.32] as const;
   protected override readonly chest = [0.5, 0.48] as const;
 
@@ -263,7 +258,6 @@ export class Rover extends Puppet {
 
 /** A heavy machine. Rumbles, rears up on its tracks and slams its plate down. */
 export class Blocker extends Puppet {
-  override readonly face = -1;
   protected readonly mouth = [0.46, 0.25] as const;
   protected override readonly chest = [0.48, 0.42] as const;
 
@@ -279,5 +273,174 @@ export class Blocker extends Puppet {
     p[1] += Math.sin(t * 22) * 0.0018 * (1 + this.power * 3) * body;
     turn(p, 0.7, 0.84, (this.wind * 0.12 - this.lunge * 0.05 + this.hurt * 0.12) * body);
     p[0] += (this.hurt * 0.04 - this.lunge * 0.05) * body;
+  }
+}
+
+/** Beats its wings over the flames. Throws them back, then cries out fire. */
+export class Phoenix extends Puppet {
+  protected readonly mouth = [0.62, 0.355] as const;
+  protected override readonly chest = [0.53, 0.5] as const;
+
+  constructor(texture: Texture) { super(texture, 0.86); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.78, 0.5, y);
+    const left = ease(0.44, 0.22, x) * ease(0.68, 0.6, y), right = ease(0.63, 0.76, x) * ease(0.58, 0.48, y);
+    const tail = ease(0.42, 0.12, x) * ease(0.56, 0.64, y) * ease(0.86, 0.76, y);
+    const neck = ease(0.46, 0.34, y) * ease(0.36, 0.42, x) * ease(0.7, 0.64, x), crest = ease(0.26, 0.14, y) * neck;
+    const flames = ease(0.62, 0.72, y) * ease(0.84, 0.74, y);
+    const beat = Math.sin(t * (2.2 + this.power * 5)) * (0.06 + this.power * 0.06) + this.wind * 0.2 - this.lunge * 0.3;
+    turn(p, 0.44, 0.5, beat * left);
+    turn(p, 0.6, 0.48, -beat * right);
+    p[1] += Math.sin(t * 2 + x * 10) * 0.016 * tail;
+    p[0] += Math.sin(t * 9 + x * 40 + y * 18) * 0.006 * flames;
+    p[1] += Math.sin(t * 7 + x * 30) * (0.008 + this.power * 0.012) * flames;
+    p[0] += Math.sin(t * 4 + y * 20) * 0.012 * crest;
+    turn(p, 0.53, 0.46, (Math.sin(t * 1.4) * 0.04 - this.wind * 0.28 + this.lunge * 0.3 - this.hurt * 0.3) * neck);
+    p[1] -= (Math.sin(t * (2.2 + this.power * 5) + 1) * 0.008 + this.wind * 0.03) * up;
+    p[0] += (this.lunge * 0.05 - this.wind * 0.03 - this.hurt * 0.07) * up;
+  }
+}
+
+/** Stands with his cloak stirring and a flame in his palm. Tips his staff back, then brings it down. */
+export class Sorcerer extends Puppet {
+  protected readonly mouth = [0.768, 0.207] as const;
+  protected override readonly chest = [0.47, 0.5] as const;
+
+  constructor(texture: Texture) { super(texture, 0.88); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.84, 0.35, y);
+    const cloak = ease(0.32, 0.12, x) * ease(0.56, 0.7, y) * ease(0.88, 0.82, y);
+    const staff = ease(0.62, 0.7, x) * ease(0.86, 0.7, y), hat = ease(0.34, 0.12, y) * ease(0.64, 0.56, x);
+    const flame = ease(0.44, 0.4, x) * ease(0.36, 0.4, y) * ease(0.5, 0.46, y);
+    const beard = ease(0.42, 0.56, y) * ease(0.62, 0.58, y) * ease(0.4, 0.44, x) * ease(0.6, 0.55, x);
+    p[0] += Math.sin(t * 1.8 + y * 9) * 0.02 * cloak - this.wind * 0.03 * cloak;
+    p[0] += Math.sin(t * 1.6) * 0.012 * beard;
+    p[1] += (Math.sin(t * 3) * 0.008 - this.power * 0.02) * flame;
+    p[0] += Math.sin(t * 9 + y * 40) * 0.005 * flame;
+    turn(p, 0.76, 0.52, (Math.sin(t * 1.3) * 0.015 - this.wind * 0.18 + this.lunge * 0.3) * staff);
+    p[1] -= this.wind * 0.035 * staff;
+    turn(p, 0.46, 0.32, (Math.sin(t * 1.1) * 0.05 + this.lunge * 0.1) * hat);
+    turn(p, 0.46, 0.84, (Math.sin(t) * 0.012 - this.wind * 0.06 + this.lunge * 0.1 - this.hurt * 0.2) * up);
+  }
+}
+
+/** Stirs the bubbles in her pot. Draws back her wand and flicks it. */
+export class Witch extends Puppet {
+  protected readonly mouth = [0.769, 0.165] as const;
+  protected override readonly chest = [0.46, 0.47] as const;
+
+  constructor(texture: Texture) { super(texture, 0.87); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.84, 0.4, y), pot = ease(0.36, 0.4, x) * ease(0.64, 0.68, y);
+    const arm = ease(0.6, 0.68, x) * ease(0.46, 0.38, y), hat = ease(0.3, 0.1, y) * ease(0.64, 0.58, x);
+    const hand = ease(0.34, 0.4, x) * ease(0.54, 0.5, x) * ease(0.5, 0.54, y) * ease(0.6, 0.57, y);
+    const steam = ease(0.4, 0.44, x) * ease(0.6, 0.56, x) * ease(0.58, 0.61, y) * ease(0.73, 0.69, y);
+    const dress = ease(0.56, 0.74, y) * ease(0.86, 0.8, y) * (1 - pot);
+    p[0] += Math.sin(t * 1.7 + y * 8) * 0.014 * dress;
+    p[0] += Math.sin(t * 2.6) * 0.018 * hand;
+    p[1] += Math.sin(t * 5 + y * 60) * (0.005 + this.power * 0.008) * steam;
+    turn(p, 0.62, 0.42, (Math.sin(t * 2) * 0.05 - this.wind * 0.4 + this.lunge * 0.5) * arm);
+    turn(p, 0.45, 0.31, (Math.sin(t * 1.2) * 0.05 - this.lunge * 0.1) * hat);
+    turn(p, 0.45, 0.82, (Math.sin(t * 1.3) * 0.016 - this.wind * 0.07 + this.lunge * 0.1 - this.hurt * 0.22) * up * (1 - pot * 0.7));
+  }
+}
+
+/** Stands his ground, breathing through his beard. Heaves the hammer up and throws one. */
+export class Dwarf extends Puppet {
+  protected readonly mouth = [0.68, 0.62] as const;
+  protected override readonly chest = [0.5, 0.46] as const;
+
+  constructor(texture: Texture) { super(texture, 0.86); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.8, 0.45, y);
+    const hammer = ease(0.48, 0.54, x) * ease(0.5, 0.6, y), head = ease(0.36, 0.26, y);
+    const beard = ease(0.32, 0.46, y) * ease(0.54, 0.5, y) * ease(0.38, 0.46, x) * ease(0.76, 0.68, x);
+    p[0] += Math.sin(t * 1.9 + y * 10) * 0.01 * beard;
+    p[1] += (this.lunge * 0.03 - this.wind * 0.14) * hammer;
+    p[0] += (this.lunge * 0.06 - this.wind * 0.03) * hammer;
+    turn(p, 0.5, 0.36, (Math.sin(t * 0.9) * 0.03 - this.wind * 0.1 + this.lunge * 0.12) * head);
+    const breath = Math.sin(t * 1.8) * 0.008 + this.wind * 0.03 - this.lunge * 0.03;
+    p[1] -= breath * up;
+    p[0] += (x - 0.5) * breath * 2 * up;
+    turn(p, 0.48, 0.82, (Math.sin(t * 1.1) * 0.01 - this.wind * 0.08 + this.lunge * 0.12 - this.hurt * 0.14) * up * (1 - hammer * 0.6));
+  }
+}
+
+/** Climbs on its smoke with its engines flickering. Drops back, then surges. */
+export class Jet extends Puppet {
+  protected readonly mouth = [0.6, 0.38] as const;
+  protected override readonly chest = [0.52, 0.38] as const;
+
+  constructor(texture: Texture) { super(texture, 0.89); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, plane = ease(0.7, 0.58, y), flame = ease(0.56, 0.61, y) * ease(0.76, 0.7, y) * ease(0.46, 0.4, x);
+    const smoke = ease(0.66, 0.74, y) * ease(0.9, 0.84, y);
+    turn(p, 0.42, 0.62, (Math.sin(t * 1.3) * 0.035 - this.wind * 0.14 + this.lunge * 0.14 - this.hurt * 0.35) * plane);
+    p[0] += (Math.sin(t * 1.7) * 0.008 + Math.sin(t * 31) * 0.0015 * (1 + this.power * 2) - this.wind * 0.03 + this.lunge * 0.06) * plane;
+    p[1] += (Math.sin(t * 2.3) * 0.012 + this.wind * 0.04 - this.lunge * 0.06) * plane;
+    p[1] += Math.sin(t * 27 + x * 30) * (0.008 + this.power * 0.014) * flame;
+    p[0] += Math.sin(t * 1.4 + y * 18) * 0.007 * smoke;
+    p[1] += Math.sin(t * 1.9 + x * 14) * 0.006 * smoke;
+  }
+}
+
+/** Rumbles on its tracks. Raises its gun, then rocks back as it fires. */
+export class Tank extends Puppet {
+  protected readonly mouth = [0.839, 0.315] as const;
+  protected override readonly chest = [0.49, 0.45] as const;
+
+  constructor(texture: Texture) { super(texture, 0.8); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, body = ease(0.78, 0.6, y);
+    const gun = ease(0.55, 0.62, x) * ease(0.54, 0.48, y), aerial = ease(0.34, 0.1, y) * ease(0.62, 0.56, x);
+    p[0] += Math.sin(t * 6 + y * 6) * (0.01 + this.power * 0.01) * aerial - this.lunge * 0.05 * aerial;
+    turn(p, 0.55, 0.48, (Math.sin(t * 0.9) * 0.03 - this.wind * 0.12) * gun);
+    p[0] -= this.lunge * 0.05 * gun;
+    p[1] += Math.sin(t * 24) * 0.0018 * (1 + this.power * 3) * body;
+    turn(p, 0.4, 0.76, (-this.wind * 0.03 - this.lunge * 0.08 - this.hurt * 0.12) * body);
+    p[0] -= (this.lunge * 0.03 + this.hurt * 0.05) * body;
+  }
+}
+
+/** Keeps a lookout with a boot on a rock. Steadies himself, and shakes with every shot. */
+export class Ranger extends Puppet {
+  protected readonly mouth = [0.844, 0.267] as const;
+  protected override readonly chest = [0.48, 0.42] as const;
+
+  constructor(texture: Texture) { super(texture, 0.87); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.66, 0.4, y), head = ease(0.32, 0.24, y) * ease(0.72, 0.64, x);
+    const gun = ease(0.68, 0.74, x) * ease(0.5, 0.42, y);
+    turn(p, 0.46, 0.3, (Math.sin(t * 0.8) * 0.06 + this.lunge * 0.04) * head);
+    turn(p, 0.68, 0.4, (Math.sin(t * 1.5) * 0.02 - this.wind * 0.08 + this.lunge * 0.05 * Math.sin(t * 45)) * gun);
+    const breath = Math.sin(t * 2) * 0.006 + this.wind * 0.02;
+    p[1] -= breath * up;
+    p[0] += (x - 0.48) * breath * 2 * up;
+    turn(p, 0.46, 0.64, (Math.sin(t * 1.1) * 0.014 - this.wind * 0.08 + this.lunge * (0.06 + 0.02 * Math.sin(t * 45)) - this.hurt * 0.2) * up);
+  }
+}
+
+/** Looks from side to side over the sandbags, with a waving aerial. Ducks, then pops up. */
+export class Soldier extends Puppet {
+  protected readonly mouth = [0.65, 0.34] as const;
+  protected override readonly chest = [0.49, 0.46] as const;
+
+  constructor(texture: Texture) { super(texture, 0.87); }
+
+  protected bend(p: [number, number]): void {
+    const [x, y] = p, t = this.time, up = ease(0.7, 0.55, y), aerial = ease(0.4, 0.04, y) * ease(0.42, 0.36, x);
+    const head = ease(0.4, 0.33, y) * ease(0.36, 0.42, x);
+    p[0] += Math.sin(t * 3 + y * 5) * (0.025 + this.power * 0.02) * aerial - this.lunge * 0.04 * aerial;
+    turn(p, 0.48, 0.4, (Math.sin(t * 0.9) * 0.05 - this.wind * 0.08) * head);
+    p[0] += Math.sin(t * 0.9) * 0.012 * up;
+    p[1] += (Math.sin(t * 1.9) * 0.006 + this.wind * 0.07 - this.lunge * 0.04) * up;
+    turn(p, 0.48, 0.68, (Math.sin(t * 0.9 + 0.6) * 0.015 - this.wind * 0.04 + this.lunge * 0.1 - this.hurt * 0.22) * up);
   }
 }

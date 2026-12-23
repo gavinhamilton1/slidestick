@@ -1,6 +1,7 @@
 // Turns the SVGs in assets/showdown into the pictures that Portal Clash loads.
 // Run it after changing the artwork: node scripts/clash-art.mjs
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Add the start of a name to do only those, such as: node scripts/clash-art.mjs energy
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const FROM = 'assets/showdown/', TO = 'src/clash/art/';
@@ -32,9 +33,10 @@ const art = [
   ['logo', 'logo/logo', 900],
   ...['teal', 'orange'].flatMap((s) => [
     ...[1, 2, 3].map((n) => [`slab-${s}-${n}`, `boxes/slab-${s}-${n}`, 420]),
-    ...[0, 1, 2, 3, 4, 5, 6].map((n) => [`energy-${s}-${n}`, `gauges/energy-${s}-${n}`, 535]),
+    // As many as vault-gauges.mjs has drawn.
+    ...Array.from({ length: 30 }, (_, n) => [`energy-${s}-${n}`, `gauges/energy-${s}-${n}`, 535]).filter(([, source]) => existsSync(`${FROM}${source}.svg`)),
   ]),
-];
+].filter(([name]) => name.startsWith(process.argv[2] ?? ''));
 
 mkdirSync(TO, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });

@@ -8,7 +8,7 @@ This is everything you need to work on Showdown: Portal Clash without having see
 
 Showdown: Portal Clash is a fast 4 v 4 battle for two players sharing one tablet, or for one against the computer. It is made for the 3D printed pieces of the Slidestick project, which a touchscreen can feel without any electronics.
 
-Crystals are scattered across the multiverse, and their energy has torn open portals between eras. Medieval champions and Robot champions have been pulled onto the same battlefield, and both want **the Time Crystal**. Every round, both players hold one piece in one of their three boxes to charge its weapon. When both reach 100%, the two champions take turns to fire, and every shot goes through the Time Crystal and out to the other side. A hit wears the other piece down and puts energy in your team's Crystal Vault. The first team to fill its vault with 6 hits takes the Time Crystal and opens its way home.
+Crystals are scattered across the multiverse, and their energy has torn open portals between eras. Medieval, Robot, Magic and Military champions have been pulled onto the same battlefield, two teams meet at a time, and both want **the Time Crystal**. Every round, both players hold one piece in one of their three boxes to charge its weapon. When both reach 100%, the two champions take turns to fire, and every shot goes through the Time Crystal and out to the other side. A hit wears the other piece down and puts energy in your team's Crystal Vault. The first team to fill its vault with 10 hits takes the Time Crystal and opens its way home.
 
 - **Who it is for:** children of 6 to 12, playing with a friend, a parent or the computer.
 - **How it should feel:** quick, tense, friendly and physical. Holding a piece still is something the touchscreen needs, and charging a weapon makes it part of the fun.
@@ -17,18 +17,18 @@ Crystals are scattered across the multiverse, and their energy has torn open por
 
 ## What is built today
 
-Portal Clash has its own page at `/play/clash/`, with all eight champions, the full rules, the computer player, the cards, the intro and the ending. You can choose your figures against the computer, swap the two colours, and play one battle or a best of three. It uses [PixiJS](https://pixijs.com) (MIT), and it is a page of its own because the other games have to stay as one file. The older Showdown at `/play/#showdown` stays as it is until Gavin takes it out, and this is how it differs:
+Portal Clash has its own page at `/play/clash/`, with four sets of four champions, the full rules, the computer player, the cards, the intro and the ending. Each side can have any set in either colour, and you can play one battle or a best of three. It uses [PixiJS](https://pixijs.com) (MIT), and it is a page of its own because the other games have to stay as one file. The older Showdown at `/play/#showdown` stays as it is until Gavin takes it out, and this is how it differs:
 
 | | In the older Showdown | In Portal Clash |
 |---|---|---|
 | Name and story | Showdown, with a crystal on each side | Showdown: Portal Clash, with one Time Crystal that both sides want |
-| Figures on screen | Medieval names for both sides | Medieval against Robots, in either colour. Against the computer you choose which you play |
+| Figures on screen | Medieval names for both sides | Any of the four sets against any other, or against itself. Against the computer you choose both |
 | Where they stand | In the box, as a symbol | On the box, unless there is a printed piece there, which takes the champion's place |
 | After a Scout | The next line is certain to land, even if the Scout was knocked out | One of the other side's boxes is blocked for the next round, but only if the Scout or Rover survived |
-| Repeat plays | Only the Scout has to rest | Every piece rests for a round after it plays, and the Dragon and Drone for two |
+| Repeat plays | Only the Scout has to rest | Every piece rests for a round after it plays, and the Dragon, Drone, Phoenix and Jet for two |
 | The Guard | Stays home until its team is out | Plays like anybody else |
 | Holding a piece | A silent wait of 0.8 seconds | A ring that fills from 0% to 100% in the same 0.8 seconds |
-| Progress | Each piece takes its own 5 steps to the crystal | The team's hits fill a vault with 6 parts |
+| Progress | Each piece takes its own 5 steps to the crystal | The team's hits fill a vault with 10 parts |
 | Lines | All six boxes send one, all at once | Only the two champions fire, one after the other, through the Time Crystal |
 | Winning | A piece that reaches the crystal has to beat the Guard | The first full vault takes the crystal |
 | Length | One game | A best of three battles, or just one |
@@ -39,17 +39,18 @@ Portal Clash has its own page at `/play/clash/`, with all eight champions, the f
 
 | Word | Meaning |
 |---|---|
-| Teal, Orange | The two sides. Teal is Medieval and Orange is Robots unless the players swap the colours in the menu, so that the screen matches the figures they printed. This brief uses the usual colours |
-| Champion, piece | A Dragon or Drone, Hero or Runner, Scout or Rover, Guard or Blocker |
+| Teal, Orange | The two sides. Either can have any set of figures. With two people Teal is always on the left or at the bottom, and against the computer you choose which you are. The game starts with Teal as Medieval and Orange as Robots, and this brief uses those |
+| Set | Medieval, Robots, Magic or Military, each with a champion for all four jobs |
+| Champion, piece | One of the sixteen, listed below |
 | Box | One of the three places on each side where a piece is held |
 | Charge ring | The ring that fills over 0.8 seconds while a piece is held still |
-| Shot, attack | The fire, laser, arrows or bolts fired from the champion's box, through the Time Crystal |
+| Shot, attack | The fire, laser, arrows or whatever else is fired from the champion's box, through the Time Crystal |
 | Battle, match | A battle ends when somebody wins the crystal or a team is out. A match is one battle or the best of three |
 | Hit | An attack that lands on the box holding the other side's piece |
 | Attack, defence | The damage a piece does, and the life it has left |
-| Crystal Vault | The 6 part energy container that each team fills with hits |
+| Crystal Vault | The 10 part energy container that each team fills with hits |
 | Time Crystal | The one prize that both sides are after |
-| Resting, recharging | Sitting out after playing. Medieval champions rest and robots recharge |
+| Resting, recharging | Sitting out after playing. Robots recharge and everybody else rests |
 | Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's boxes is blocked for the next one |
 | Next hit wins | What happens when both vaults fill in the same round |
 
@@ -57,12 +58,12 @@ Say "out" or "knocked out", or "out of power" for robots, and never "killed" or 
 
 ## The champions
 
-| Job in the code | Medieval (Teal) | Robot (Orange) | Attack | Defence | What it is for |
+| Job in the code | Medieval | Robots | Magic | Military | Attack | Defence | What it is for |
 |---|---|---|---|---|---|
-| `dragon` | Dragon | Drone | 4 | 8 | Hits the hardest, but rests for 2 rounds |
-| `hero` | Hero | Runner | 3 | 9 | Good at both |
-| `scout` | Scout | Rover | 2 | 5 | If it survives, it blocks one of the other side's boxes for the next round |
-| `guard` | Guard | Blocker | 1 | 10 | The hardest to knock out |
+| `dragon` | Dragon | Drone | Phoenix | Jet | 4 | 8 | Hits the hardest, but rests for 2 rounds |
+| `hero` | Hero | Runner | Sorcerer | Ranger | 3 | 9 | Good at both |
+| `scout` | Scout | Rover | Witch | Soldier | 2 | 5 | If it survives, it blocks one of the other side's boxes for the next round |
+| `guard` | Guard | Blocker | Dwarf | Tank | 1 | 10 | The hardest to knock out |
 
 Hits needed to knock out a piece with full defence:
 
@@ -73,7 +74,7 @@ Hits needed to knock out a piece with full defence:
 | **Scout** | 4 | 5 | 3 | 5 |
 | **Guard** | 8 | 9 | 5 | 10 |
 
-The table uses the medieval names, and each robot has the same numbers as the piece it stands in for.
+The table uses the medieval names, and so do the rules below. The other sets have the same numbers and follow the same rules, job for job, so the choice of set never makes a side stronger.
 
 ## The rules
 
@@ -82,7 +83,7 @@ The table uses the medieval names, and each robot has the same numbers as the pi
 1. **Pick and charge.** Each player holds one piece they are allowed to play in one of their three boxes, unless it is blocked. The charge ring fills over 0.8 seconds while it stays there.
 2. **Fire.** Once both rings are at 100%, each champion fires at one of the other side's three boxes, picked at random, leaving out any box that is blocked. The screen shows one shot and then the other, and the sides take it in turns to go first. Every shot goes through the Time Crystal, and a thinner version of the same fire, laser, arrows or bolts runs ahead of it to the box it is aimed at. An empty box never fires.
 3. **Hit.** If the attack lands on the box their piece is in, your attack comes off its defence. Both sides always get their shot, whoever went first, so both can hit, both can miss, and a piece that is knocked out still does its damage.
-4. **Fill the vault.** Every hit adds 1 energy to that team's vault, whatever the attack was, and 6 fills it. It belongs to the team, so it is kept when a piece is knocked out.
+4. **Fill the vault.** Every hit adds 1 energy to that team's vault, whatever the attack was, and 10 fills it. It belongs to the team, so it is kept when a piece is knocked out.
 5. **Rest.** The piece that just played sits out the next round. The Dragon sits out the next two, and so does the Drone, which has to recharge.
 
 ### Who can play
@@ -97,20 +98,33 @@ When a side's Scout or Rover gets back, one of the other side's three boxes is b
 
 **The Scout has to survive the round.** If it is knocked out it never gets back to its team, so nothing is blocked. Its own shot in that round still counts, like anybody else's. A Scout that is hit but still in does get back.
 
-The box is picked at random as soon as the round is over, before anybody chooses, and a cross in the Scout's colour goes over it. The cross stays until the shot lands. Holding a piece there doesn't charge it, and the screen says "That box is blocked!". The team's card says "Scouted!" for that round. If both sides played their Scouts, each has a box blocked. With both sides picking at random, about one Scout in twelve is knocked out in the round it plays.
+The box is picked at random as soon as the round is over, before anybody chooses, and a cross in the Scout's colour goes over it. The cross stays until the shot lands. Holding a piece there doesn't charge it, and the screen says "That box is blocked!". The team's card says "Scouted!" for that round. If both sides played their Scouts, each has a box blocked. With both sides picking at random, about one Scout in nine is knocked out in the round it plays.
 
 ### Winning
 
-- **The first side to fill its vault with 6 hits takes the Time Crystal and wins the battle.** There is no fight with the Guard first.
-- If both vaults fill in the same round, the battle carries on and the next side to hit without being hit wins. This happens in about 6% of battles.
-- A side also wins by knocking out all four of the other side's pieces, and if both sides lose their last piece together it is a draw. Six hits come first in practice: in 6,000 simulated battles nobody was ever wiped out, and a typical battle ends with one piece out or none.
+- **The first side to fill its vault with 10 hits takes the Time Crystal and wins the battle.** There is no fight with the Guard first.
+- If both vaults fill in the same round, the battle carries on and the next side to hit without being hit wins. This happens in about 4% of battles.
+- A side also wins by knocking out all four of the other side's pieces, and if both sides lose their last piece together it is a draw. Ten hits nearly always come first: in 20,000 simulated battles with both sides picking at random, about 1 in 1,000 ended with a team wiped out.
+
+### Who is still in at the end
+
+With both sides picking at random, the winners finish with about 3 of their 4 pieces and the losers with between 2 and 3. The first piece usually goes out around round 12, about halfway through.
+
+| Still in at the end | Winners | Losers |
+|---|---|---|
+| Dragon | 89% | 76% |
+| Guard | 90% | 75% |
+| Hero | 85% | 66% |
+| Scout | 57% | 26% |
+
+The Scout has the least defence, so it is the one that goes. With a vault of 6 the winners kept nearly everybody, and with 12 the losers were down to one or two.
 
 ### Is there a way to always win?
 
-Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 5,000 battles each:
+Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 4,000 battles each:
 
-- The best orders start with the Scout and then the Hero or the Dragon, and win about 55%. Anything that uses the Scout regularly wins 48% to 56%, and leaving the Scout until last wins about 40%.
-- The hard computer beats the easy one about 53% of the time, so luck matters more than choices, which suits younger players.
+- The best orders start with the Scout and then the Hero or the Dragon, and win about 53%. Leaving the Scout until last wins about 44%, and everything else is in between.
+- The hard computer beats the easy one about 52% of the time, so luck matters more than choices, which suits younger players.
 - **The Scout used to make the next shot certain to hit, and that was the winning path.** Playing it whenever it was rested won about 69%, whatever was played in between and however long the Dragon rested.
 
 There is a test for this in `clash.test.ts`, so run the simulations again if you change the rests, the vault or the Scout. Giving the Dragon 2 energy for a hit was tried, and made one order win about 80%.
@@ -119,7 +133,7 @@ There is a test for this in `clash.test.ts`, so run the simulations again if you
 
 A **battle** ends when somebody takes the Time Crystal or a whole team is out, and everyone is back for the next one. A **match** is the best of 3 battles, or a single battle for a quick game. A drawn battle counts for nobody.
 
-With both sides picking at random, a typical battle is about **13 rounds** and a typical best of 3 is about **33**. A round takes about 6 seconds to charge and watch, plus however long the players take to choose. At 17 seconds a round that is about 4 minutes for a battle and 9 for a match, but the 17 seconds is a guess until children have played it. That is shorter than the 15 minutes Gavin had in mind, so if it feels short, raise `battles` (3 makes it a best of 5) or `vault` in `src/config.ts`. A bigger vault needs new pictures as well.
+With both sides picking at random, a typical battle is about **23 rounds** and a typical best of 3 is about **58**. A round takes about 6 seconds to charge and watch, plus however long the players take to choose. At 17 seconds a round that is about 6 or 7 minutes for a battle and 16 for a match, which is close to the 15 minutes Gavin had in mind, but the 17 seconds was a guess. **In real play Gavin finds it takes around 3 to 4 minutes**, so go by that and not the estimate. Most matches are between 41 and 78 rounds. To change it, alter `battles` or `vault` in `src/config.ts`. A different vault needs its pictures drawn again, with `node scripts/vault-gauges.mjs` and then `node scripts/clash-art.mjs energy`.
 
 Which box you choose still makes no difference to the odds.
 
@@ -127,23 +141,26 @@ Which box you choose still makes no difference to the odds.
 
 **One battlefield, split down the middle by a crackling rift.**
 
-| | Teal side, Medieval | Orange side, Robots |
+| | Castle side | Factory side |
 |---|---|---|
+| Who comes from there | Medieval and Magic | Robots and Military |
 | The place | A castle courtyard with battlements and torches | A workshop floor with metal panels, pipes and warning lights |
 | The boxes | Glowing stone | Metal docking bays |
-| Attacks | Cyan dragon fire and spirit arrows | Orange laser beams and pulse bolts |
-| Knocked out | Out of the battle | Out of power |
+| The vault | A stone tower | A metal safe |
+| Sounds | Soft and magical | Hard and mechanical |
 
 - Attacks always come from the champion, or from the printed piece that is standing in for it.
 - The Dragon breathes fire, and the Hero, Scout and Guard fire spirit arrows. The Drone and Blocker fire lasers, and the Runner and Rover fire pulse bolts.
-- Everything a side owns is in its colour, so if the colours are swapped, the Dragon breathes orange fire and the Drone's laser is teal. The place each side fights in stays the same.
+- The Phoenix breathes fire, the Sorcerer sends one big spell, the Witch flicks three stars and the Dwarf throws a spinning hammer. The Jet fires two missiles, the Ranger four tracers, the Soldier two flares and the Tank one big shell.
+- A robot that is knocked out loses power and goes dark, and the screen says "Out of power!". Anybody else turns into light, with "Out of the battle!".
+- Everything a side owns is in its colour, so an orange Dragon breathes orange fire and a teal Drone has a teal laser. The battlefield turns round when that puts both sides on their own ground, and if they come from the same place it stays as it is drawn.
 - Winning opens the portal home, so the portal is the picture to finish on.
 
 ## The artwork
 
 ![The concept sheet the artwork comes from](images/showdown-concept.webp)
 
-Everything on the sheet is now its own SVG in [assets/showdown/](../assets/showdown/), and [overview.png](../assets/showdown/overview.png) shows them all.
+Everything on the sheet, which is Medieval and Robots, is now its own SVG in [assets/showdown/](../assets/showdown/), and [overview.png](../assets/showdown/overview.png) shows them all.
 
 | Folder | What is in it |
 |---|---|
@@ -154,14 +171,16 @@ Everything on the sheet is now its own SVG in [assets/showdown/](../assets/showd
 | `effects/` | Dragon fire, spirit arrow, laser beam, pulse bolt, HIT! and the portal. The attacks point right, so turn them to face the target |
 | `board/` | `board.svg` with the boxes on it, and `board-empty.svg` for when the game places its own |
 | `boxes/` | `box-` is round and seen at an angle, `slab-` is square and seen from above to match the board. Numbers 1 to 3 in both colours |
-| `gauges/` | Charge rings, resting, target locks (no longer used), and vault energy from 0 to 6 |
+| `gauges/` | Charge rings, resting, target locks (no longer used), and vault energy from 0 to 10. The vault gauges are drawn by `scripts/vault-gauges.mjs` |
 | `cards/` | A stat card for each champion, a blank one for each side, and a card for each whole team |
+
+**Magic and Military** aren't on the sheet and have no SVGs. They are 3D models made in code, in [scripts/champions/](../scripts/champions/), posed like the printed figures and painted with outlines and brush strokes to match the rest. The script draws each champion, portrait and shot in both colours, straight into `src/clash/art/`. It needs three.js, which the project itself doesn't use, so run `npm install --no-save three` and then `node scripts/champions/render.mjs`. It also prints where the hands, mouth and feet are in each picture, for `puppet.ts`.
 
 **Using them**
 
 - The backgrounds are see-through, and so are the glows. The glows are made for dark backgrounds.
 - **Charge ring:** put the SVG in the page and set `stroke-dasharray` on the `.charge` circles to `65 100` for 65%. Swap to `charge-ring-ready.svg` at 100%.
-- **Stat cards:** the bars are `attack-1` to `attack-4`, `defence-1` to `defence-10` and `energy-1` to `energy-5`. These cards were drawn for a vault of 5, and the game doesn't use them, so add a sixth part before you do. Those ids repeat from card to card, so only put one card straight into a page, or rename them.
+- **Stat cards:** the bars are `attack-1` to `attack-4`, `defence-1` to `defence-10` and `energy-1` to `energy-5`. These cards were drawn for a vault of 5, and the game doesn't use them, so redraw that bar with 10 parts before you do. Those ids repeat from card to card, so only put one card straight into a page, or rename them.
 - The numbers on the cards are drawn in, and match `src/config.ts` today. Change both together, or use the blank cards.
 - **Load only what you need.** Together they are about 12 MB before compression, and the board alone is nearly 1 MB. Turn the big ones into bitmaps once at the size you need, and don't redraw the SVG every frame.
 
@@ -178,16 +197,16 @@ Everything on the sheet is now its own SVG in [assets/showdown/](../assets/showd
 
 The Runner's guns also deserve a thought with 6 year olds playing. Glowing hands or a wrist blaster would do the same job.
 
-**Shape of the board.** The artwork is 1200 x 626, as on the sheet, and the plan was 1200 x 720. It is also only for players on the left and right. The game turns the board on tall screens so that the boxes stay big enough, and mirrors it when you play the Robots. A version drawn for tall screens would look better.
+**Shape of the board.** The artwork is 1200 x 626, as on the sheet, and the plan was 1200 x 720. It is also only for players on the left and right. The game turns the board on tall screens so that the boxes stay big enough, and mirrors it when the side on the left comes from the factory and the other from the castle. A version drawn for tall screens would look better.
 
-**Swapped colours.** There is only one drawing of each champion, attack and vault. When the colours are swapped the game dyes them as it loads, by turning teal into orange and orange into teal, so new artwork should stick to its own side's colour and keep clear of the other one.
+**Both colours.** Magic and Military are drawn in teal and in orange, as `-teal` and `-orange`. There is only one drawing of each Medieval and Robot champion, attack and vault, so for the other colour the game dyes it, by turning teal into orange or orange into teal. New artwork should come in both, which looks better. The game only fetches the champions that have been chosen.
 
 ### Colours
 
 | Colour | Hex | Used for |
 |---|---|---|
-| Teal | `#35b6c9` | The Medieval side, unless the colours are swapped |
-| Orange | `#f08a24` | The Robot side, unless the colours are swapped |
+| Teal | `#35b6c9` | The Teal side |
+| Orange | `#f08a24` | The Orange side |
 | Lime | `#d2f632` | Titles and buttons |
 | Pink | `#f5306f` | Hits and speed streaks |
 | Gold | `#ffd166` | Numbers, the crystal and the ready glow |
@@ -228,9 +247,9 @@ Each piece is a **figure** twisted onto a **base**, with a coloured **ring** bet
 
 The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The files to print are in [figures/medieval/](../figures/medieval/), [figures/robots/](../figures/robots/), [figures/magic/](../figures/magic/) and [figures/military/](../figures/military/), and the pillar and ring in [figures/](../figures/) are the same for every set.
 
-**The magic and military sets can be printed but aren't in the game yet.** They have the same four jobs and the same pads, so a Phoenix or Jet base plays as a Dragon or a Drone, but there is no artwork, story or choice in the menu for them.
+**All four sets are in the game, and the pads are the same in each.** The screen can't tell a Phoenix base from a Dragon base, so players choose their set in the menu. After that a piece is known by its job, and it belongs to whoever's box it is in, so a base from either colour works.
 
-**For this game, print Medieval bases 1 to 4 with teal rings and Robot bases 5 to 8 with orange rings.** If you print the rings the other way round, swap the colours in the menu to match. The other bases are there for anyone who wants both sides from the same set. They still work, because the screen only sees the pads, but the pictures won't match.
+**Print bases 1 to 4 with teal rings for one side and bases 5 to 8 with orange rings for the other, from any set.** Two people can't both use the same base number, because the screen can't tell two of the same base apart when both are down.
 
 ### Which base is which
 
@@ -259,17 +278,17 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 
 ## The screen
 
-- **Two layouts.** The boxes go down the left and right, or along the bottom and top with the players facing each other. Against the computer you choose which figures you play, and you always sit on the left or at the bottom. With two people that is the Medieval side. The game uses whichever makes the boxes bigger, except that two people on a touchscreen always sit at the bottom and the top.
+- **Two layouts.** The boxes go down the left and right, or along the bottom and top with the players facing each other. Against the computer you always sit on the left or at the bottom, and with two people that is Teal. The game uses whichever makes the boxes bigger, except that two people on a touchscreen always sit at the bottom and the top.
 - **On the box:** the champion stands on its box. If there is a printed piece in the box instead, no champion is drawn for that side, and the shots leave from and land on the piece itself.
 - **At the box:** the charge ring goes round the piece. Its attack and defence are under the champion, or beside a printed piece, and so is the hit sign. A hand and a figure cover most of the box, so keep both outside the 38 mm.
 - **When a side fires:** a thinner version of its attack runs through the crystal to the box it is aimed at, which gets a border in the attacker's colour. The real attack follows it, and the crystal flares as it goes through.
 - **Instructions:** large gold lettering with a navy outline, like the HIT! sign, as big as fits between the boxes. Keep them short, such as "Choose a card!". Once a round is over they say "Remove your pieces!", or "Lift your finger!" to somebody playing with fingers, until everything is off the glass.
 - **Readable from both ends:** two people have the tablet between them, so each has their own cards, box numbers and instructions facing them. Anything both of them need, such as the attack and defence numbers, "Miss", the damage, "Next hit wins!" and the result, is shown twice with one copy turned round. Against the computer, or with a mouse, everything faces the same way.
 - **The celebration:** the board goes dark and the Time Crystal comes forward with beams of light behind it, then it floats over to the winners. All four of their figures gather round it and jump about with fireworks going off, including any that were knocked out, and "Teal wins!" goes across the other half. It takes about 7 seconds, faces the winner, and then the result comes up. With reduced motion turned on nobody jumps and there are no fireworks.
-- **For each team:** the vault with its 6 parts, which glows when it is one hit from full, and a small card with all four pieces. In a best of three, the crystals beside its name show the battles it has won.
+- **For each team:** the vault with its 10 parts, which glows when it is one hit from full, and a small card with all four pieces. In a best of three, the crystals beside its name show the battles it has won.
 - **On pieces that can't play:** the resting badge.
 
-**The menu** has the opponent, how good the computer is, which figures you play, whether each player has printed figures or uses fingers, the colours, the length, sound and reduced motion. It remembers what you chose.
+**The menu** has the opponent, how good the computer is, a set of figures for each side, whether each player has printed figures or uses fingers, your colour against the computer, the length, sound and reduced motion. It remembers what you chose.
 
 | Playing with | How you pick |
 |---|---|
@@ -288,15 +307,15 @@ The computer has already chosen when the round starts, and shows a question mark
 | [world.ts](../src/clash/world.ts) | The rules. Knows nothing about the screen |
 | [charge.ts](../src/clash/charge.ts) | The two charge rings |
 | [bot.ts](../src/clash/bot.ts) | The computer player |
-| [look.ts](../src/clash/look.ts) | Which end each side sits at, and which colour it wears |
-| [pictures.ts](../src/clash/pictures.ts) | Loads the pictures, and dyes them when the colours are swapped |
-| [cast.ts](../src/clash/cast.ts) | The name, picture, size and weapon of each champion |
+| [look.ts](../src/clash/look.ts) | Which set each side has, and which colour it wears |
+| [pictures.ts](../src/clash/pictures.ts) | Loads the pictures, and dyes the ones that only come in one colour |
+| [cast.ts](../src/clash/cast.ts) | The four sets, with the name, picture, size and weapon of each champion |
 | [puppet.ts](../src/clash/puppet.ts) | How each champion moves, by bending its picture |
 | [scene.ts](../src/clash/scene.ts) | The battlefield, the attacks and the order things happen in |
 | [lens.ts](../src/clash/lens.ts), [particles.ts](../src/clash/particles.ts) | Shockwaves and ripples, and sparks and smoke |
 | [cards.ts](../src/clash/cards.ts), [intro.ts](../src/clash/intro.ts), [main.ts](../src/clash/main.ts) | The cards, the menu, and the page that runs it all |
 
-After you change any of the artwork, run `node scripts/clash-art.mjs` to make the game's pictures again. The tests are [clash.test.ts](../tests/unit/clash.test.ts) and [clash.spec.ts](../tests/smoke/clash.spec.ts).
+After you change any of the artwork, run `node scripts/clash-art.mjs` to make the game's pictures again, or `node scripts/champions/render.mjs` for Magic and Military. The tests are [clash.test.ts](../tests/unit/clash.test.ts) and [clash.spec.ts](../tests/smoke/clash.spec.ts).
 
 You can play a whole battle without a screen:
 
@@ -306,12 +325,12 @@ import { ClashWorld } from './src/clash/world';
 
 const world = ClashWorld.seeded(1); // the same seed gives the same shots
 while (!world.state.over) {
-  world.play([choose(world, 0, 'hard'), choose(world, 1, 'easy')]); // [Medieval, Robots]
+  world.play([choose(world, 0, 'hard'), choose(world, 1, 'easy')]); // [Teal, Orange]
 }
 console.log(world.state.over); // { winner: 0, 1 or null, why: 'crystal' or 'out' }
 ```
 
-`play` also takes the two boxes being fired at as a second argument, so a test can decide who hits. `world.choices(side)` gives the pieces a side can play, and `world.whyNot(id)` says why one can't. In the rules, side 0 is always Medieval and side 1 is always Robots. Where they sit and what colour they are is up to `look.ts`.
+`play` also takes the two boxes being fired at as a second argument, so a test can decide who hits. `world.choices(side)` gives the pieces a side can play, and `world.whyNot(id)` says why one can't. The rules only know side 0, on the left or at the bottom, and side 1. Which figures they have and what colour they are is up to `look.ts`.
 
 To run it, use `npm run dev` and open `/play/clash/`. You can add `?sim=1` for a mouse, `?sim=0` for touch, `?seed=7` for the same shots each time, `?fast` to skip most of the waiting, and `?debug` for the frame rate and a `clash` object in the console. Check your work with `npx tsc --noEmit -p .`, `npm test` and `npm run test:smoke`.
 
@@ -341,16 +360,16 @@ It is at `/play/#showdown`, and takes the same options before the `#`.
 - If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
 - Ask Gavin before you commit, push or publish. A push to `main` goes live on slidestick.fun by itself.
 - The code is MIT and the models are CC BY 4.0, so only add things that can be shared that way.
-- Keep `dragon`, `hero`, `scout` and `guard` as the names in the code for both sides. The robot names, pictures and sounds belong with the screen.
+- Keep `dragon`, `hero`, `scout` and `guard` as the names in the code for every set. The names, pictures and sounds of each set belong with the screen.
 - Try two real pieces, which is eight touches, on a real tablet in the Touch Lab before settling how much a piece can move or drop out while it charges.
 
 ## What is settled and what isn't
 
-**Gavin decided:** the name and the story, one Time Crystal, Medieval against Robots with a choice of who is Teal and who is Orange, every piece resting after it plays, the charge ring, a team vault with 6 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+**Gavin decided:** the name and the story, one Time Crystal, four sets of figures with Magic and Military added after the first two, every piece resting after it plays, the charge ring, a team vault with 10 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
 
 **Still open:**
 
-- Whether a best of 3 is long enough. It should be about 9 minutes now, and the aim was about 15.
-- Whether attack and defence matter enough, now that battles end before many pieces are knocked out.
+- Whether a best of 3 is the right length. Real play takes around 3 to 4 minutes, and the first aim was about 15.
+- Whether attack and defence matter enough. With a vault of 10 most battles lose a piece or two on the losing side, but hardly any are decided by a knockout.
 - When the older Showdown comes out of the menu.
 - Whether two printed pieces read reliably when both are held for the whole charge.

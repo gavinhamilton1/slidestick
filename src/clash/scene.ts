@@ -1,8 +1,8 @@
 import { Application, Container, Graphics, MeshRope, Point, Rectangle, Sprite, Text } from 'pixi.js';
 import { CONFIG } from '../config';
 import { ShowdownLayout } from '../showdown/render';
-import { other, seeded, sideOf, type Pick, type Side } from '../showdown/world';
-import { CAST, outText } from './cast';
+import { other, ROSTER, seeded, sideOf, type Pick, type Side } from '../showdown/world';
+import { SHOTS, type Shot } from './cast';
 import { Lens } from './lens';
 import type { Look } from './look';
 import { Particles } from './particles';
@@ -67,9 +67,9 @@ export class ClashScene {
   private readonly shots = new Container();
   private readonly beams = new Graphics();
   private readonly signs = new Container();
-  private readonly puppets: Puppet[]; // all eight, by piece
+  private puppets: Puppet[] = []; // all eight, by piece
   private readonly secrets: Text[];
-  private readonly on: [number | null, number | null] = [null, null]; // the pieces on the screen
+  private on: [number | null, number | null] = [null, null]; // the pieces on the screen
   private readonly seen: [number, number] = [0, 0]; // how far each has appeared
   private party: Party | null = null;
   private readonly home = new Container(); // where the champions are kept, except when they celebrate
@@ -146,9 +146,6 @@ export class ClashScene {
     }) as [Graphics, Graphics];
     this.aims.blendMode = 'add';
     this.world.addChild(this.aims, this.ghosts, this.particles.solid);
-    this.puppets = CAST.map(({ make, art }) => make(pictures.get(art), this.shapes));
-    for (const c of this.puppets) c.visible = false;
-    this.home.addChild(...this.puppets);
     this.world.addChild(this.home);
     this.rings.blendMode = 'normal';
     this.beams.blendMode = 'add';
@@ -179,12 +176,14 @@ export class ClashScene {
       const box = new Container();
       this.view.addChild(box);
       const light = glow(box);
-      const meter = sprite(`energy-${look.ink(s).key}-0`, box), icon = sprite(`vault-${s === 0 ? 'teal' : 'orange'}`, box);
+      const meter = sprite(`energy-${look.ink(s).key}-0`, box), icon = new Sprite();
+      icon.anchor.set(0.5);
+      box.addChild(icon);
       return { box, meter, icon, glow: light };
     });
   }
 
-  /** Puts on the colours, and sits everyone where they belong. */
+  /** Brings on the figures that have been chosen, in their colours. Their pictures have to be loaded first. */
   dress(): void {
     const { look } = this;
     for (const side of SIDES) {
@@ -193,10 +192,16 @@ export class ClashScene {
       this.slabs[side]!.forEach((slab, i) => { slab.texture = this.pictures.get(`slab-${key}-${i + 1}`); });
       this.secrets[side]!.style.fill = pale;
       for (const { words } of this.stats[side]!) { words.style.fill = pale; words.text = ''; } // so that the bar is drawn again
-      v.icon.texture = look.texture(`vault-${side === 0 ? 'teal' : 'orange'}`);
+      v.icon.texture = look.texture(look.vault(side), side);
       this.meter(side, 0);
     }
-    this.puppets.forEach((c, id) => c.wear(look.texture(CAST[id]!.art)));
+    this.on = [null, null];
+    for (const c of this.puppets) c.destroy();
+    this.puppets = ROSTER.map(({ side }, id) => {
+      const { make, art } = look.champion(id);
+      return Object.assign(make(look.texture(art, side), this.shapes), { visible: false });
+    });
+    this.home.addChild(...this.puppets);
     this.resize(this.layout.width, this.layout.height);
   }
 
@@ -222,11 +227,11 @@ export class ClashScene {
     this.world.pivot.set(cx, cy);
     this.world.position.set(cx, cy);
     // The board fills the screen, turned so that whoever is on the left is at the bottom when they face
-    // each other, and flipped if that's the robots.
+    // each other, and flipped if that suits their figures better.
     const g = this.ground, tw = g.texture.width, th = g.texture.height;
     const [long, short] = l.facing ? [h, w] : [w, h];
     g.scale.set(Math.max(long / tw, short / th) * 1.04); // a little over, so a shake never shows the edge
-    if (this.look.home === 1) g.scale.x *= -1;
+    if (this.look.figures(0).from === 'factory' && this.look.figures(1).from === 'castle') g.scale.x *= -1;
     g.rotation = l.facing ? -Math.PI / 2 : 0;
     g.position.set(cx, cy);
     const s = l.size, heart = Math.min(s * 1.25, (l.facing ? h : w) * (l.facing ? 0.19 : 0.24), (l.facing ? l.field().h : l.field().w) * 0.78);
@@ -241,10 +246,10 @@ export class ClashScene {
       this.slabs[side]!.forEach((slab, i) => {
         const m = this.boxMiddle(side, i);
         slab.position.set(m.x, m.y);
-        slab.rotation = this.table && this.look.seat(side) === 1 ? Math.PI : 0; // its number faces its player
+        slab.rotation = this.table && side === 1 ? Math.PI : 0; // its number faces its player
         slab.scale.set((s * 1.24) / slab.texture.width); // the picture has a glow round it
       });
-      const v = this.vaults[side]!, near = this.look.seat(side) === 0, long = Math.min((l.facing ? h : w) * 0.36, l.band * 4.6), high = l.band * 0.86;
+      const v = this.vaults[side]!, near = side === 0, long = Math.min((l.facing ? h : w) * 0.36, l.band * 4.6), high = l.band * 0.86;
       v.meter.scale.set(Math.min(long / v.meter.texture.width, high / v.meter.texture.height));
       v.icon.scale.set((l.band * 1.15) / v.icon.texture.height);
       v.icon.x = -v.meter.width / 2 - v.icon.width * 0.42;
@@ -263,17 +268,17 @@ export class ClashScene {
   }
 
   boxMiddle(side: Side, i: number): Spot {
-    const b = this.layout.box(this.look.seat(side), i);
+    const b = this.layout.box(side, i);
     return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   }
 
   boxAt(x: number, y: number): { side: Side; box: number } | null {
     const at = this.layout.anyBoxAt(x, y);
-    return at && { side: this.look.sideAt(at.side), box: at.box };
+    return at && { side: at.side, box: at.box };
   }
 
   /** The way to the other side: 1 is right or up. */
-  private way(side: Side): 1 | -1 { return this.look.seat(side) === 0 ? 1 : -1; }
+  private way(side: Side): 1 | -1 { return side === 0 ? 1 : -1; }
 
   /** Where the champion's feet go, near the bottom of its box. */
   private stand(side: Side, box: number): Spot {
@@ -404,7 +409,7 @@ export class ClashScene {
 
   /** A thinner version of the champion's own attack, running along the way it will go. */
   private preview({ side, to }: Hit): Firing['preview'] {
-    const w = CAST[this.round!.picks[side].id]!.weapon, path = this.path(side, to), { bright, tint, deep, pale } = this.look.ink(side);
+    const w = this.look.champion(this.round!.picks[side].id).weapon, path = this.path(side, to), { bright, tint, deep, pale } = this.look.ink(side);
     const line = (end: number, from = 0) => Array.from({ length: 41 }, (_, i) => path(lerp(from, end, i / 40)));
     const stroke = (points: Spot[], width: number, color: number, alpha: number) => {
       this.aims.moveTo(points[0]!.x, points[0]!.y);
@@ -413,7 +418,7 @@ export class ClashScene {
     };
     if (w.type === 'fire') {
       // A narrow tongue of the same fire.
-      const n = 30, points = Array.from({ length: n }, () => new Point()), rope = new MeshRope({ texture: this.look.texture('fire'), points });
+      const n = 30, points = Array.from({ length: n }, () => new Point()), rope = new MeshRope({ texture: this.look.texture('fire', side), points });
       this.ghosts.addChild(rope);
       return (drawn, fade) => {
         const s = this.layout.size, k = (s * 0.42) / rope.texture.height;
@@ -439,17 +444,17 @@ export class ClashScene {
         for (let v = (this.time * 1.5) % 0.16; v < drawn; v += 0.16) stroke(line(Math.min(drawn, v + 0.05), v), 0.075, pale, 0.9 * fade);
       };
     }
-    // Small arrows or bolts, one behind another.
-    const texture = this.look.texture(w.type), ghosts = Array.from({ length: 7 }, () => new Sprite(texture));
-    for (const g of ghosts) { g.anchor.set(0.86, 0.5); this.ghosts.addChild(g); }
+    // Small arrows, bolts or whatever it fires, one behind another.
+    const texture = this.look.texture(w.type, side), { grip, spin } = SHOTS[w.type], size = Math.min(0.85, w.size), ghosts = Array.from({ length: 7 }, () => new Sprite(texture));
+    for (const g of ghosts) { g.anchor.set(grip, 0.5); this.ghosts.addChild(g); }
     return (drawn, fade) => {
       stroke(line(drawn), 0.22, tint, 0.16 * fade);
       ghosts.forEach((g, i) => {
         const v = (i / ghosts.length + this.time * 0.75) % 1, a = path(v), b = path(Math.min(1, v + 0.02)), c = path(Math.max(0, v - 0.02));
         g.visible = v < drawn;
         g.position.set(a.x, a.y);
-        g.rotation = Math.atan2(b.y - c.y, b.x - c.x);
-        g.scale.set((this.layout.size * 0.85) / texture.width);
+        g.rotation = Math.atan2(b.y - c.y, b.x - c.x) + v * spin * Math.PI * 2;
+        g.scale.set((this.layout.size * size) / texture.width);
         g.alpha = fade * Math.min(1, v * 8);
       });
     };
@@ -493,13 +498,13 @@ export class ClashScene {
     shadow.visible = c !== null;
     this.plate(side, view);
     if (!c) return;
-    const id = this.on[side]!, tall = this.tall * CAST[id]!.size, move = 1 - Math.exp(-14 * dt);
+    const id = this.on[side]!, tall = this.tall * this.look.champion(id).size, move = 1 - Math.exp(-14 * dt);
     at.x = lerp(at.x, to.x, move);
     at.y = lerp(at.y, to.y, move);
     const k = tall / c.high, pop = this.on[side] === want ? outBack(seen) : seen;
     c.position.set(at.x, at.y);
     c.rotation = 0;
-    c.scale.set(k * (0.55 + 0.45 * pop) * c.face * this.way(side), k * (0.4 + 0.6 * pop));
+    c.scale.set(k * (0.55 + 0.45 * pop) * this.look.champion(id).face * this.way(side), k * (0.4 + 0.6 * pop));
     c.alpha = Math.min(1, seen * 1.6);
     c.power = this.playing ? c.power * Math.exp(-4 * dt) : this.charged[side];
     c.update(dt);
@@ -533,7 +538,7 @@ export class ClashScene {
     box.rotation = seat * Math.PI;
     // The two are the same way round the box for each reader, or one behind the other beside a printed piece.
     if (!on) box.position.set(m.x, m.y + s * (seat === 0 ? 0.44 : -0.44));
-    else if (this.table) box.position.set(m.x, this.beside(side, this.look.seat(side) === seat ? 0.17 : 0.4).y);
+    else if (this.table) box.position.set(m.x, this.beside(side, side === seat ? 0.17 : 0.4).y);
     else if (this.layout.facing) box.position.set(m.x, this.beside(side, 0.17).y);
     // Out of the way of its shot, which can only go down from the top box.
     else box.position.set(this.beside(side, 0.2).x + this.way(side) * 150 * scale, m.y + s * (this.row[side] === 0 ? -0.3 : 0.45));
@@ -581,7 +586,7 @@ export class ClashScene {
     this.boltAge = 0;
     const g = this.bolts.clear(), length = facing ? w : h, hole = size * 0.7;
     for (const seat of SIDES) for (let n = 0; n < 1 + Math.round(wild * 2); n++) {
-      const ink = this.look.ink(this.look.sideAt(seat));
+      const ink = this.look.ink((seat));
       const points: Spot[] = [];
       for (let i = 0; i <= 26; i++) {
         const a = (i / 26) * length, from = (a - length / 2) / hole;
@@ -620,7 +625,7 @@ export class ClashScene {
     await this.wait(C.meetS);
     // One and then the other, so that everyone can see who is firing at what. Both always get
     // their shot, and they take it in turns to go first.
-    const first: Side = this.look.sideAt((this.turns++ % 2) as Side), banks: Promise<void>[] = [];
+    const first: Side = ((this.turns++ % 2) as Side), banks: Promise<void>[] = [];
     for (const side of [first, other(first)]) {
       await this.turn(side, round);
       if (round.gained[side]) banks.push(this.bank(side, round.filled[side]));
@@ -681,7 +686,7 @@ export class ClashScene {
   }
 
   private attack(at: Hit): Promise<void> {
-    const w = CAST[this.round!.picks[at.side].id]!.weapon;
+    const w = this.look.champion(this.round!.picks[at.side].id).weapon;
     if (w.type === 'fire') return this.breathe(at);
     if (w.type === 'beam') return this.wait(C.fireS - C.beamS - 0.1).then(() => this.laser(at, w.width));
     return this.volley(at, w.type, w.count, w.size);
@@ -740,7 +745,7 @@ export class ClashScene {
     this.sound.roar();
     const s = this.layout.size, path = this.path(side, to), cross = this.through(side, to), n = 14;
     const points = Array.from({ length: n }, () => new Point());
-    const rope = new MeshRope({ texture: this.look.texture('fire'), points });
+    const rope = new MeshRope({ texture: this.look.texture('fire', side), points });
     const light = new Sprite(this.shapes.glow);
     light.anchor.set(0.5);
     light.blendMode = 'add';
@@ -777,20 +782,19 @@ export class ClashScene {
     light.destroy();
   }
 
-  /** Arrows and bolts, one after another. The last lands as everything else does. */
-  private async volley({ side, to }: Hit, type: 'arrow' | 'bolt', count: number, size: number): Promise<void> {
-    const s = this.layout.size, gap = 0.12, flight = C.fireS - gap * (count - 1), path = this.path(side, to), cross = this.through(side, to), texture = this.look.texture(type);
+  /** Arrows, bolts and everything else that flies, one after another. The last lands as everything else does. */
+  private async volley({ side, to }: Hit, type: Shot, count: number, size: number): Promise<void> {
+    const s = this.layout.size, gap = 0.12, flight = C.fireS - gap * (count - 1), path = this.path(side, to), cross = this.through(side, to), texture = this.look.texture(type, side), { grip, spin, ease } = SHOTS[type], hold = (s * size) / texture.width;
     const one = async (i: number) => {
       if (i > 0) await this.wait(i * gap);
-      this.sound[type](i);
+      this.sound.shot(type, i);
       this.particles.burst(8, s * 3, { texture: this.shapes.spark, ...this.muzzle(side), life: 0.3, size: s * 0.2, colour: this.look.ink(side).pale, fade: this.look.ink(side).tint, streak: true, drag: 3 });
       const shot = new Sprite(texture), light = new Sprite(this.shapes.glow), out = (i - (count - 1) / 2) * s * 0.3;
-      shot.anchor.set(0.86, 0.5);
-      shot.scale.set((s * size) / texture.width);
+      shot.anchor.set(grip, 0.5);
       light.anchor.set(0.5);
       light.blendMode = 'add';
       light.tint = this.look.ink(side).tint;
-      light.width = light.height = s * 1.3 * size;
+      light.width = light.height = s * (spin ? 2 : 1.3) * size;
       this.shots.addChild(light, shot);
       // Each takes its own way, and they all end up in the same place.
       const spot = (t: number) => {
@@ -799,16 +803,17 @@ export class ClashScene {
         return { x: a.x - Math.sin(turn) * off, y: a.y + Math.cos(turn) * off };
       };
       await this.run(flight, (t) => {
-        const e = type === 'arrow' ? t ** 1.6 : t ** 1.15, at = spot(e), next = spot(Math.min(1, e + 0.02)), last = spot(Math.max(0, e - 0.02));
+        const e = t ** ease, at = spot(e), next = spot(Math.min(1, e + 0.02)), last = spot(Math.max(0, e - 0.02));
         cross(e);
         shot.position.set(at.x, at.y);
-        shot.rotation = Math.atan2(next.y - last.y, next.x - last.x);
+        const way = Math.atan2(next.y - last.y, next.x - last.x);
+        shot.rotation = way + spin * t * Math.PI * 2;
         shot.alpha = Math.min(1, t * 8);
-        shot.scale.set(((s * size) / texture.width) * (0.25 + 0.75 * Math.min(1, t * 3))); // grows out of the weapon
+        shot.scale.set(hold * (0.25 + 0.75 * Math.min(1, t * 3))); // grows out of the weapon
         light.position.set(at.x, at.y);
         for (let n = 0; n < 2; n++) {
           const back = Math.random() * s * size * 0.7;
-          this.particles.add({ texture: this.shapes.dot, x: at.x - Math.cos(shot.rotation) * back + wide(-5, 5), y: at.y - Math.sin(shot.rotation) * back + wide(-5, 5), vx: wide(-40, 40), vy: wide(-40, 40), life: wide(0.25, 0.5), size: s * size * 0.15, colour: this.look.ink(side).bright, fade: this.look.ink(side).deep, alpha: 0.8 });
+          this.particles.add({ texture: this.shapes.dot, x: at.x - Math.cos(way) * back + wide(-5, 5), y: at.y - Math.sin(way) * back + wide(-5, 5), vx: wide(-40, 40), vy: wide(-40, 40), life: wide(0.25, 0.5), size: s * size * 0.15, colour: this.look.ink(side).bright, fade: this.look.ink(side).deep, alpha: 0.8 });
         }
       });
       shot.destroy();
@@ -870,7 +875,7 @@ export class ClashScene {
     P.burst(hit ? 46 : 16, s * (hit ? 6.5 : 3.5), { texture: tex.spark, ...to, life: 0.7, size: s * 0.34, end: s * 0.1, colour: this.look.ink(side).pale, fade: this.look.ink(side).deep, streak: true, drag: 3.2, gravity: 300 });
     P.burst(hit ? 34 : 14, s * (hit ? 2.6 : 1.5), { texture: tex.dot, ...to, life: 0.9, size: s * 0.3, end: s * 0.1, colour: this.look.ink(side).bright, fade: this.look.ink(side).deep, drag: 3 });
     P.burst(hit ? 12 : 9, s * 2, { texture: tex.smoke, ...to, life: 1.3, size: s * 0.6, end: s * 1.1, colour: 0x8b93a8, alpha: 0.5, drag: 2.5, solid: true });
-    P.burst(hit ? 14 : 8, s * 4, { texture: tex.rock, x: to.x, y: to.y, life: 1, size: s * 0.15, end: s * 0.08, colour: them === 0 ? 0x9fb1b6 : 0x8f8a8c, gravity: 1100, spin: 9, solid: true }, facing, 2.4);
+    P.burst(hit ? 14 : 8, s * 4, { texture: tex.rock, x: to.x, y: to.y, life: 1, size: s * 0.15, end: s * 0.08, colour: this.look.figures(them).from === 'castle' ? 0x9fb1b6 : 0x8f8a8c, gravity: 1100, spin: 9, solid: true }, facing, 2.4);
     if (!hit) {
       this.words('Miss', to, s * 0.2, 0xcdd6f0);
       return;
@@ -907,11 +912,11 @@ export class ClashScene {
     this.words(text, { x: width / 2, y: height / 2 - (this.table ? 0 : size * 0.2) }, Math.min(size * 0.42, width / (text.length * 0.62)), colour, C.newsS);
   }
 
-  /** Knocked out: the medieval ones turn to light, and the robots lose power and go dark. */
+  /** Knocked out: robots lose power and go dark, and everybody else turns to light. */
   private fall(side: Side, id: number): void {
-    const c = this.puppets[id]!, s = this.layout.size, m = this.target(side), on = this.printed[side], robot = side === 1;
+    const c = this.puppets[id]!, s = this.layout.size, m = this.target(side), on = this.printed[side], robot = this.look.figures(side).robot;
     this.sound.fall(robot);
-    this.words(outText(id), on ? this.beside(side, 0.62) : { x: m.x, y: m.y - s * 0.25 }, s * 0.17, this.look.ink(side).bright, 1.5);
+    this.words(robot ? 'Out of power!' : 'Out of the battle!', on ? this.beside(side, 0.62) : { x: m.x, y: m.y - s * 0.25 }, s * 0.17, this.look.ink(side).bright, 1.5);
     void this.run(0.75, (t) => {
       c.wind = 0;
       c.hurt = robot ? t * 0.8 : 0;
@@ -940,8 +945,8 @@ export class ClashScene {
   /** Energy streams out of whoever was hit and into the vault. */
   private async bank(side: Side, energy: number): Promise<void> {
     const v = this.vaults[side]!, from = this.target(other(side)), s = this.layout.size;
-    // The cell it is about to fill.
-    const cell = v.box.toGlobal({ x: v.meter.width * (((energy - 1) * 146 + 156) / 1046 - 0.5), y: 0 });
+    // The part it is about to fill. The numbers are from scripts/vault-gauges.mjs.
+    const cell = v.box.toGlobal({ x: v.meter.width * ((83 + (energy - 0.5) * (876 / C.vault)) / 1046 - 0.5), y: 0 });
     const shard = new Sprite(this.shapes.shard);
     shard.anchor.set(0.5);
     shard.tint = this.look.ink(side).bright;
@@ -1030,7 +1035,7 @@ export class ClashScene {
 
   /** Where the winners gather, how wide that is, and how big each of them can be. */
   private gather(side: Side): Spot & { room: number; tall: number } {
-    const { width: w, height: h, size, facing } = this.layout, near = this.look.seat(side) === 0;
+    const { width: w, height: h, size, facing } = this.layout, near = side === 0;
     const room = facing ? w - this.layout.band * 2.2 : w * 0.58, // between the vaults
       across = facing ? h * 0.6 : h;
     const tall = Math.min(room / 4.3, across / 2.1, size * 1.5);
@@ -1045,7 +1050,7 @@ export class ClashScene {
   }
 
   /** Whether a side reads from the far end. */
-  private turned(side: Side): boolean { return this.table && this.look.seat(side) === 1; }
+  private turned(side: Side): boolean { return this.table && side === 1; }
 
   private celebrate(dt: number): void {
     if (!this.party) return;
@@ -1078,9 +1083,9 @@ export class ClashScene {
       const p = c as Puppet, inner = i > 1, left = i % 2 === 0, since = age - i * 0.14, pop = Math.max(0, Math.min(1, since / 0.35));
       p.visible = age > 0 && pop > 0;
       if (!p.visible) return;
-      const size = CAST[this.puppets.indexOf(p)]!.size, k = (tall / p.high) * size * (this.calm_ ? pop : outBack(pop)), turn = this.time * 5.5 + i * 1.7;
+      const { size, face } = this.look.champion(this.puppets.indexOf(p)), k = (tall / p.high) * size * (this.calm_ ? pop : outBack(pop)), turn = this.time * 5.5 + i * 1.7;
       const hop = this.calm_ ? 0 : Math.abs(Math.sin(turn));
-      p.scale.set(k * p.face * (left ? 1 : -1), k * (0.94 + hop * 0.08));
+      p.scale.set(k * face * (left ? 1 : -1), k * (0.94 + hop * 0.08));
       p.position.set((left ? -1 : 1) * tall * (inner ? 0.62 : 1.52), tall * (inner ? 0.92 : 0.6) - hop * tall * 0.2);
       p.rotation = this.calm_ ? 0 : Math.sin(turn) * 0.07;
       p.wind = this.calm_ ? 0 : 0.3 + 0.3 * Math.sin(turn * 0.5);

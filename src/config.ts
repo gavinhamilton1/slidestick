@@ -223,7 +223,7 @@ const showdown = {
 // ---- portal clash ----
 const clash = {
   // The numbers on the cards and the boxes are Showdown's.
-  vault: 6, // hits to fill it, which wins the Time Crystal. The pictures have 6 parts
+  vault: 10, // hits to fill it, which wins the Time Crystal. Redraw its pictures if you change it: scripts/vault-gauges.mjs
   rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
   chargeS: 0.8, // holding a piece still for this long charges it

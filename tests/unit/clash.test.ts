@@ -177,15 +177,30 @@ describe('Portal Clash rules', () => {
   });
 
   it('always finishes, and the harder computer wins more', () => {
-    const random = seeded(9), wins = [0, 0];
-    for (let i = 0; i < 300; i++) {
+    const random = seeded(9), wins = [0, 0], games = 6000; // it is mostly luck, so it takes a lot of games to see
+    for (let i = 0; i < games; i++) {
       const w = world(i + 1), hard: Side = i % 2 ? 1 : 0;
       for (let n = 0; !w.state.over; n++) {
-        expect(n).toBeLessThan(400);
+        if (n > 400) throw new Error('It never finished');
         w.play([choose(w, 0, hard === 0 ? 'hard' : 'easy', random), choose(w, 1, hard === 1 ? 'hard' : 'easy', random)]);
       }
       if (w.state.over.winner !== null) wins[w.state.over.winner === hard ? 0 : 1]!++;
     }
-    expect(wins[0]!).toBeGreaterThan(wins[1]! * 1.15);
+    expect(wins[0]! / games).toBeGreaterThan(0.505);
+  });
+
+  it('is nearly always won with the crystal, with most of the winners still in', () => {
+    const random = seeded(4), games = 3000;
+    let out = 0, winners = 0, losers = 0;
+    for (let i = 0; i < games; i++) {
+      const w = world(i + 1);
+      while (!w.state.over) w.play([choose(w, 0, 'easy', random), choose(w, 1, 'easy', random)]);
+      const { winner, why } = w.state.over;
+      if (why === 'out') out++;
+      w.state.pieces.forEach((p, id) => { if (w.alive(id)) { if (p.side === winner) winners++; else losers++; } });
+    }
+    expect(out / games).toBeLessThan(0.01);
+    expect(winners / games).toBeGreaterThan(3); // of 4
+    expect(losers / games).toBeGreaterThan(2);
   });
 });

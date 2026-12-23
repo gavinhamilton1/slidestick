@@ -3,6 +3,7 @@ import type { Charge } from '../../src/clash/charge';
 import type { Look } from '../../src/clash/look';
 import type { ClashScene } from '../../src/clash/scene';
 import type { ClashWorld } from '../../src/clash/world';
+import { CONFIG } from '../../src/config';
 
 declare global {
   interface Window { clash: { scene: ClashScene; look: Look; charge: Charge; world: () => ClashWorld; phase: () => string; again: () => void } }
@@ -50,7 +51,7 @@ function glass(page: Page) {
 /** Plays every round from inside the page, choosing a card and holding a box as a person would. */
 async function playBattle(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const me = window.clash.look.home;
+    const me = 0;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const surface = document.querySelector<HTMLElement>('.surface')!;
     surface.setPointerCapture = () => {};
@@ -132,33 +133,93 @@ test('against the computer, all the way to the end and into another game', async
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick');
 });
 
-test('you can play the robots, in either colour, and you still sit on the left', async ({ page }) => {
+const pickSet = (page: Page, who: string, set: string) => page.getByRole('group', { name: who, exact: true }).getByRole('button', { name: set }).click();
+const NAMES = {
+  Medieval: ['Dragon', 'Guard', 'Hero', 'Scout'], Robots: ['Drone', 'Blocker', 'Runner', 'Rover'],
+  Magic: ['Phoenix', 'Dwarf', 'Sorcerer', 'Witch'], Military: ['Jet', 'Tank', 'Ranger', 'Soldier'],
+};
+
+test('you can play any figures, in either colour, and you still sit on the left', async ({ page }) => {
   await page.goto('/play/clash/?sim=1&debug=1&seed=5');
   await page.getByRole('button', { name: 'Computer' }).click();
-  await page.getByRole('button', { name: 'Robots', exact: true }).click();
-  await page.getByRole('button', { name: 'Orange Medieval and Teal Robots' }).click();
-  await expect(page.locator('.team[data-side="1"] header strong')).toHaveText('Teal');
+  await pickSet(page, 'You play', 'Magic');
+  await pickSet(page, 'The computer plays', 'Military');
+  await page.getByRole('group', { name: 'Your colour' }).getByRole('button', { name: 'Orange' }).click();
+  await expect(page.locator('.cast')).toContainText('Phoenix and Jet');
+  await expect(page.locator('.rest-note')).toContainText('the Phoenix and the Jet need 2');
+  await shot(page, 'menu-sets');
   // It is remembered.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Robots', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'You play' }).getByRole('button', { name: 'Magic' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.locator('.team[data-side="1"]')).toHaveAttribute('data-seat', '0');
-  expect((await middle(page, 1, 0)).x).toBeLessThan((await middle(page, 0, 0)).x);
-  // The medieval cards are the computer's.
-  await card(page, 0, 'Dragon').click();
-  await expect(card(page, 0, 'Dragon')).toHaveAttribute('aria-pressed', 'false');
-  await card(page, 1, 'Drone').click();
-  await press(page, 1, 0);
+  await expect(page.locator('.team[data-side="0"] header strong')).toHaveText('Orange');
+  await expect(page.locator('.team[data-side="1"] header')).toContainText('Military');
+  expect((await middle(page, 0, 0)).x).toBeLessThan((await middle(page, 1, 0)).x);
+  // The military cards are the computer's.
+  await card(page, 1, 'Jet').click();
+  await expect(card(page, 1, 'Jet')).toHaveAttribute('aria-pressed', 'false');
+  await card(page, 0, 'Phoenix').click();
+  await press(page, 0, 0);
   await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
   await page.mouse.up();
-  expect((await state(page)).rest[6]).toBe(2);
-  await shot(page, 'robots');
+  expect((await state(page)).rest[0]).toBe(2);
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
-  // With two people there is a set each, so there is nothing to choose.
+  // With two people they each choose a set, and Teal is always on the left.
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Person' }).click();
-  await expect(page.getByRole('button', { name: 'Robots', exact: true })).toBeDisabled();
-  await expect(page.locator('.team[data-side="0"]')).toHaveAttribute('data-seat', '0');
+  await expect(page.getByRole('group', { name: 'Your colour' }).getByRole('button', { name: 'Orange' })).toBeDisabled();
+  await pickSet(page, 'Teal plays', 'Robots');
+  await pickSet(page, 'Orange plays', 'Robots');
+  await expect(page.locator('.cast h2').first()).toHaveText('Drone');
+  await expect(page.locator('.rest-note')).toContainText('the Drone needs 2');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.team[data-side="0"] header strong')).toHaveText('Teal');
+  await expect(page.locator('.team[data-side="0"]')).toContainText('Rover');
+  await expect(page.locator('.team[data-side="1"]')).toContainText('Rover');
+});
+
+// Every champion fires at every other set's, in both colours. The jobs are in the order of the bases.
+for (const [left, right] of [['Magic', 'Military'], ['Military', 'Magic'], ['Medieval', 'Medieval'], ['Robots', 'Medieval']] as const) {
+  test(`${left} against ${right}: everybody fires`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto(`/play/clash/?sim=1&debug=1&seed=5${process.env.SHOTS ? '' : '&fast=1'}`);
+    await page.getByRole('button', { name: 'Person' }).click();
+    await pickSet(page, 'Teal plays', left);
+    await pickSet(page, 'Orange plays', right);
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(says(page)).toHaveText('Teal: choose a card!');
+    for (let job = 0; job < 4; job++) {
+      await page.evaluate(() => { const w = window.clash.world(); w.state.blocked = [null, null]; w.aim = () => [1, 1]; });
+      for (const side of [0, 1] as const) {
+        await card(page, side, NAMES[side === 0 ? left : right][job]!).click();
+        await press(page, side, 1);
+        await expect.poll(() => page.evaluate((s) => window.clash.phase() === 'clash' || window.clash.charge.level[s] === 1, side)).toBe(true);
+        await page.mouse.up();
+      }
+      await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
+      if (process.env.SHOTS) for (const [i, ms] of [600, 900, 1200].entries()) {
+        await page.waitForTimeout(ms - (i ? 200 : 0));
+        await shot(page, `sets-${left}-${right}-${job}-${i}`);
+      }
+      await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
+    }
+  });
+}
+
+test('every name fits on its card, on any screen', async ({ page }) => {
+  await page.goto('/play/clash/?sim=1&debug=1');
+  await page.getByRole('button', { name: 'Person' }).click();
+  for (const [left, right] of [['Magic', 'Military'], ['Medieval', 'Robots']] as const) {
+    await pickSet(page, 'Teal plays', left);
+    await pickSet(page, 'Orange plays', right);
+    await expect(page.locator('.team[data-side="1"] header')).toContainText(right);
+    for (const [width, height] of [[1180, 820], [820, 1180], [780, 690], [1000, 600], [920, 700]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(100);
+      const cut = await page.locator('.about strong').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+      expect(cut, `${width} by ${height}`).toEqual([]);
+    }
+  }
 });
 
 test('the games menu opens it, and it goes back there', async ({ page }) => {
@@ -193,18 +254,18 @@ test.describe('on a touchscreen with printed pieces', () => {
     await expect(says(page)).toHaveText('Hold a piece in a box!');
     await expect(saysFar(page)).toHaveText('Hold a piece in a box!');
     const top = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
-    expect(await top('.team[data-seat="1"]')).toBeLessThan(await top('.surface'));
-    expect(await top('.team[data-seat="0"]')).toBeGreaterThan(await top('.surface'));
+    expect(await top('.team[data-side="1"]')).toBeLessThan(await top('.surface'));
+    expect(await top('.team[data-side="0"]')).toBeGreaterThan(await top('.surface'));
     expect(await top('.says-far')).toBeLessThan(await top('.says'));
-    for (const sel of ['.team[data-seat="1"]', '.says-far']) {
+    for (const sel of ['.team[data-side="1"]', '.says-far']) {
       expect(await page.locator(sel).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)).toBeCloseTo(-1);
     }
-    // A piece in the other side's box doesn't count.
-    const wrong = pads(6, await middle(page, 0, 0));
-    await send('touchstart', wrong);
-    await expect(says(page)).toHaveText('The Drone goes in one of Orange’s boxes.');
-    await expect(saysFar(page)).toHaveText('The Drone goes in one of Orange’s boxes.');
-    await lift(wrong);
+    // Any base with the right job will do. The orange Drone's is base 7, and here it is Teal's Dragon.
+    const other = pads(6, await middle(page, 0, 0));
+    await send('touchstart', other);
+    await expect.poll(() => page.evaluate(() => window.clash.charge.who[0]?.id)).toBe(0);
+    await lift(other);
+    await expect.poll(() => page.evaluate(() => window.clash.charge.level[0])).toBe(0);
 
     // The Hero is base 3 and the Rover is base 5.
     const both = [...pads(2, await middle(page, 0, 0)), ...pads(4, await middle(page, 1, 2))];
@@ -253,12 +314,12 @@ test.describe('on a touchscreen with printed pieces', () => {
 
     // One more hit for Orange, and the robots gather round the crystal before the result comes up at both ends.
     await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
-    await page.evaluate(() => {
+    await page.evaluate((vault) => {
       const w = window.clash.world();
-      w.state.energy = [0, 5];
+      w.state.energy = [0, vault - 1];
       w.state.blocked = [null, null];
       w.aim = () => [0, 1];
-    });
+    }, CONFIG.clash.vault);
     await card(page, 0, 'Guard').tap();
     await card(page, 1, 'Blocker').tap();
     await holdUntil(fingers, 'clash');
@@ -316,11 +377,6 @@ test.describe('on a touchscreen without printed pieces', () => {
     await page.getByRole('button', { name: 'Person' }).click();
     await using(page, 'Orange plays with', 'Fingers').click();
     await expect(using(page, 'Teal plays with', 'Figures')).toHaveAttribute('aria-pressed', 'true');
-    // The seats keep what they play with when the colours change over.
-    await page.getByRole('button', { name: 'Orange Medieval and Teal Robots' }).click();
-    await expect(using(page, 'Teal plays with', 'Fingers')).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Teal Medieval and Orange Robots' }).click();
-    await expect(using(page, 'Orange plays with', 'Fingers')).toHaveAttribute('aria-pressed', 'true');
     await shot(page, 'mixed-menu');
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(says(page)).toHaveText('Hold a piece in a box!');
