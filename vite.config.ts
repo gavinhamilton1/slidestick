@@ -70,7 +70,8 @@ function gamesPage(): Plugin {
         publicDir: false,
         plugins: [singleFile()],
         build: {
-          emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 2000,
+          emptyOutDir: false, modulePreload: { polyfill: false }, chunkSizeWarningLimit: 3000,
+          assetsInlineLimit: () => true, // the posters and lettering have to be in there too
           rolldownOptions: { input: GAMES, output: { codeSplitting: false } },
         },
       });

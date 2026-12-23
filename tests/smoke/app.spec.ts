@@ -29,8 +29,9 @@ test('it can be installed, and opens the games full screen', async ({ page, requ
   expect(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito')).toEqual([]);
 });
 
-test('the games menu offers to install it, once', async ({ page }) => {
+test('the settings offer to install it, once', async ({ page }) => {
   await page.goto('/play/?sim=1');
+  await page.getByRole('button', { name: 'Settings' }).click();
   const install = page.getByRole('button', { name: 'Install full screen app' });
   await page.evaluate(() => {
     const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), { prompt: async () => { document.title = 'asked'; } });
@@ -56,16 +57,18 @@ test('the games open without the internet', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.clash')).toHaveAttribute('data-phase', 'pick');
   await page.goto(`${site}/play/?sim=1`);
-  await expect(page.getByRole('button', { name: 'Play Rocket Blaster' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Play Rocket Blaster' })).toBeVisible();
   await page.goto(`${site}/`);
   await expect(page.getByRole('link', { name: 'Play now' })).toBeVisible();
 });
 
 test.describe('on an iPad', () => {
   test.use({ hasTouch: true, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15' });
-  test('the games menu says how to add it to the home screen', async ({ page }) => {
+  test('the settings say how to add it to the home screen', async ({ page }) => {
     await page.goto('/play/');
+    await page.getByRole('button', { name: 'Settings' }).click();
     await expect(page.locator('[data-install]')).toContainText('Add to Home Screen');
+    await expect(page.locator('[data-install]')).toBeVisible();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/app-ipad.png` });
   });
 });

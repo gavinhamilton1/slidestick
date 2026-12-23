@@ -18,7 +18,7 @@ test('the built page runs from disk, without a server', async ({ page }) => {
   await page.goto(`${pathToFileURL('dist/play/index.html').href}?sim=1`);
   // Portal Clash can't run from disk, so it isn't offered.
   await expect(page.getByRole('link', { name: 'Play Portal Clash' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Play Puck Duel' }).click();
+  await page.getByRole('link', { name: 'Play Puck Duel' }).click();
   await page.getByRole('group', { name: 'Minutes' }).getByRole('button', { name: '5' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.duel')).toHaveAttribute('data-phase', 'playing', { timeout: 6000 });

@@ -14,10 +14,10 @@
 /* With a player at each end, each has their own half of the middle. */
 .clash[data-people] .says { bottom: auto; top: calc(50% + 6px); transform: translateX(-50%); }
 .clash .says-far { bottom: calc(50% + 6px); transform: translateX(-50%) rotate(180deg); }
-.clash :is(.says, .says-far):empty, .clash:is([data-phase='clash'], [data-phase='menu']) :is(.says, .says-far) { opacity: 0; }
-.clash .open { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: 10px; background: rgba(22, 32, 58, 0.85); }
-.clash[data-facing] .open { right: auto; left: max(10px, env(safe-area-inset-left)); } /* the vault is on the right */
-.clash[data-phase='menu'] .open { visibility: hidden; }
+.clash :is(.says, .says-far):empty, .clash:is([data-phase='clash'], [data-phase='menu'], [data-paused]) :is(.says, .says-far) { opacity: 0; }
+.clash .pause { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: 10px; }
+.clash[data-facing] .pause { right: auto; left: max(10px, env(safe-area-inset-left)); } /* the vault is on the right */
+.clash:is([data-phase='menu'], [data-paused]) .pause { visibility: hidden; }
 
 /* The cards */
 .clash .teams { display: flex; gap: 1px; padding-bottom: env(safe-area-inset-bottom); background: #26314f; }

@@ -37,7 +37,7 @@ A tablet looks for the electrical effect of a fingertip. The plastic conducts, s
 - **The screen only sees dots.** It can't tell a pad from a finger, so pieces are recognised by the distances between their pads.
 - **There is a limit to how many touches a screen can follow.** A standard iPad is reported to see 11, most Android tablets about 10 and an iPhone only 5. A Slidestick uses 4, or 5 with the button pressed, and a board game piece uses 4. **So no game may ever need more than two printed pieces on the screen at once.**
 - **A hand hides what is under and behind it**, so nothing important should appear there.
-- **Real sizes matter.** The games work in millimetres, and the scale is a guess until the player runs Setup.
+- **Real sizes matter.** The games work in millimetres, and the scale is a guess until a Slidestick has been held still on the screen for a second, which Rocket Blaster and Puck Duel use to measure it (`src/ui/measure.ts`).
 
 ### The Slidestick's pads
 
@@ -109,6 +109,8 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 | Puck Duel | 2, or 1 | `/play/#duel` | Two Slidesticks, fingers, mouse and keyboard |
 | Portal Clash | 2, or 1 | `/play/clash/` | Printed figures, fingers, mouse |
 
+**Every game has a pause button**, or Escape on a keyboard, with Resume, Start again or Change match, the sound and motion settings, and Quit. The other hand is often holding a piece, and browsers don't make a click out of a tap while something else is touching the screen, so use `button` or `onTap` from `src/ui/menuParts.ts` for anything that can be pressed during a game.
+
 ### Rocket Blaster
 
 An arcade space shooter where the Slidestick is the rocket. A brief for its graphics is in [rocket-blaster-brief.md](rocket-blaster-brief.md).
@@ -147,10 +149,11 @@ The game for the figures, and the most finished of the three. Everything about i
 - A game is one battle or the best of three. Gavin finds that it takes 3 to 4 minutes in real play.
 - It has been simulated thousands of times to look for a way to always win, and there isn't one that we have found. **Run those simulations again if you change the numbers.**
 
-### Setup and the Touch Lab
+### The games page and the test tools
 
-- **Setup** measures the Slidestick on the screen to work out the real scale, and shows which pads are touching.
-- **Touch Lab** (`/play/#lab`) shows every pad live, tests lifting against letting go, counts touches and records them to a file.
+- **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidestick, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
+- **The posters** are put together from each game's artwork by `scripts/posters.mjs`.
+- **Touch Lab** (`/play/#lab`, which nothing links to) shows every pad live, tests lifting against letting go, counts touches and records them to a file.
 - **Piece identifier** (`/play/#pieces`) says which piece is on the glass.
 - **Link screens** (`/play/#link`) joins up to four tablets into one play area through a small relay.
 
@@ -165,7 +168,8 @@ There isn't one style for the whole project yet, so each game has its own:
 
 | | Style | Main colours |
 |---|---|---|
-| Website and menus | Dark and plain, with a friendly logo and mascot | Near black `#070b16`, text `#dfe6f7`, blue buttons `#2f6fed` |
+| Website and games page | Bold and playful, from the logo, with slanted speed lines and Barlow lettering | Navy `#10123d`, lime `#d3f531`, pink `#f5306f`, orange `#fb9a3c` |
+| Menus inside games | Dark and plain | Near black `#070b16`, text `#dfe6f7`, blue buttons `#2f6fed` |
 | Rocket Blaster | Neon outlines on black | Ice blue `#7fe3ff`, violet `#b9a3ff`, green `#b6ff6b`, red `#ff5d5d` |
 | Puck Duel | A neon sports arena at night, with light tubes, dark metal and lots of sparks | Blue `#5fd4ff`, orange `#ffa64d`, green `#b6ff6b` |
 | Portal Clash | Colourful cartoon with thick outlines and big effects | Teal `#35b6c9`, orange `#f08a24`, lime `#d2f632`, gold `#ffd166`, navy `#10123e` |
@@ -184,7 +188,7 @@ TypeScript in strict mode, built with Vite. All three games are drawn with PixiJ
 | `src/config.ts` | Every number you might want to tune |
 | `src/piece/` | The tracker. It is separate from the games and has no dependencies, so it can be copied into another project |
 | `src/game/`, `src/duel/`, `src/clash/` | One folder for each game. `world.ts` has the rules, `scene.ts` the drawing and `bot.ts` the computer player |
-| `src/ui/` | Menus, settings, Setup, the Touch Lab, and the page around each game. `portrait.ts` keeps a game upright |
+| `src/ui/` | The games page, menus, settings, the Touch Lab, and the page around each game. `portrait.ts` keeps a game upright |
 | `src/link/`, `relay/` | Linked screens, and the relay they talk through |
 | `index.html`, `safety/`, `site/` | The website |
 | `play/` | The pages the games run in |

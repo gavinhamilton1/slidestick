@@ -13,7 +13,7 @@ test.beforeEach(({ page }) => {
 test('two people on one keyboard: score, freeze, win, and play again', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/play/?sim=1&debug=1');
-  await page.getByRole('button', { name: 'Play Puck Duel' }).click();
+  await page.getByRole('link', { name: 'Play Puck Duel' }).click();
   // The spec's defaults.
   const group = (name: string) => page.getByRole('group', { name });
   await expect(group('First to').getByRole('button', { name: '3' })).toHaveAttribute('aria-pressed', 'true');
@@ -86,6 +86,30 @@ test('alone against the computer, letting go for long enough pauses the match', 
   await phase(page, 'playing');
 });
 
+test('the match can be paused, changed and left', async ({ page }) => {
+  await page.goto('/play/?sim=1&debug=1#duel');
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeHidden();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await phase(page, 'playing');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await phase(page, 'paused');
+  const clock = await page.evaluate(() => window.duelWorld.clock);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.duelWorld.clock)).toBe(clock);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await phase(page, 'countdown');
+  await phase(page, 'playing');
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await page.getByRole('button', { name: 'Change match' }).click();
+  await phase(page, 'menu');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await phase(page, 'countdown');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Quit' }).click();
+  await expect(page.getByRole('link', { name: 'Play Puck Duel' })).toBeVisible();
+});
+
 test('the arena is drawn under the security rules that the website is served with', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
@@ -135,5 +159,17 @@ test.describe('touch', () => {
     await send('touchend', [...blue, 'B4']);
     await expect.poll(() => page.evaluate(() => window.duelWorld.players.map((p) => p.locked)))
       .toEqual([false, true]);
+
+    // Somebody else can pause it and carry on while the pieces are still held, which never makes a click.
+    await send('touchstart', [...blue, ...orange]);
+    const tap = (name: string) => page.getByRole('button', { name }).evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const t = new Touch({ identifier: 40, target: b, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 });
+      for (const type of ['touchstart', 'touchend']) b.dispatchEvent(new TouchEvent(type, { cancelable: true, bubbles: true, changedTouches: [t] }));
+    });
+    await tap('Pause');
+    await phase(page, 'paused');
+    await tap('Resume');
+    await phase(page, 'playing');
   });
 });

@@ -24,22 +24,13 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (e) => { throw e; });
 });
 
-test('first run: setup, then play, destroy a target, lift and place', async ({ page }) => {
+test('straight from the poster: play, destroy a target, lift and place', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/play/?sim=1&debug=1');
-  await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
-  await expect(page.getByRole('heading', { name: 'Try the controls' })).toBeVisible();
-  await page.mouse.move(200, 200);
-  await page.mouse.move(500, 400, { steps: 10 });
-  await page.keyboard.down('e');
-  await page.waitForTimeout(700);
-  await page.keyboard.up('e');
-  await page.keyboard.press('Space');
-  await page.keyboard.press('l');
-  await expect(page.locator('.skills .done')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-
+  await page.getByRole('link', { name: 'Play Rocket Blaster' }).click();
   await phase(page, 'countdown');
+  await expect(page.getByText('Move with the mouse.')).toBeVisible();
+  await page.mouse.move(500, 400);
   await phase(page, 'playing');
   await page.keyboard.press('Space');
   await expect.poll(() => page.evaluate(() => window.rocketWorld.fired)).toBe(1);
@@ -61,6 +52,34 @@ test('first run: setup, then play, destroy a target, lift and place', async ({ p
   expect(await page.evaluate(() => window.rocketWorld.time)).toBe(frozen);
   await page.keyboard.press('l');
   await phase(page, 'playing');
+});
+
+test('the pause button stops the game until you carry on, start again or quit', async ({ page }) => {
+  await page.goto('/play/?sim=1&debug=1#play');
+  await phase(page, 'playing');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  const time = () => page.evaluate(() => window.rocketWorld.time);
+  // The rocket is still being held, and that doesn't start it again.
+  const stopped = await time();
+  await page.mouse.move(600, 500);
+  await page.waitForTimeout(1500);
+  expect(await time()).toBe(stopped);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await phase(page, 'playing');
+  await expect.poll(time).toBeGreaterThan(stopped);
+  await page.keyboard.press('Escape');
+  await phase(page, 'paused');
+  await page.keyboard.press('Escape');
+  await phase(page, 'playing');
+  await page.evaluate(() => { window.rocketWorld.score = 500; });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await phase(page, 'playing');
+  expect(await page.evaluate(() => window.rocketWorld.score)).toBeLessThan(500);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Quit' }).click();
+  await expect(page.getByRole('link', { name: 'Play Rocket Blaster' })).toBeVisible();
 });
 
 test('losing and winning both lead to another game', async ({ page }) => {

@@ -9,11 +9,14 @@ import { level1 } from '../game/level1';
 import { RocketScene } from '../game/scene';
 import { World } from '../game/world';
 import { FingerTracker, PieceTracker, slidestick } from '../piece';
+import { CARE } from './care';
 import { FINGER_HELP } from './fingerGuide';
-import { createInput, inputKind, loadScale } from './input';
+import { createInput, inputKind, loadScale, saveScale } from './input';
+import { Measurer } from './measure';
+import { button, pauseButton } from './menuParts';
 import { keepPortrait } from './portrait';
 import {
-  loadBest, loadControls, loadLiftGap, loadSettings, saveBest, settingsButtons,
+  loadBest, loadControls, loadLiftGap, loadSettings, otherControls, saveBest, settingsButtons,
 } from './settings';
 
 const G = CONFIG.game;
@@ -25,11 +28,13 @@ export function mountPlay(root: HTMLElement): () => void {
       <canvas class="surface" aria-label="Game"></canvas>
       <section class="menu upper" hidden></section>
       <p class="notice" hidden></p>
+      <p class="notice keys" hidden>Move with the mouse. Turn with Q and E or the wheel. Fire with Space or a click.</p>
     </div>`;
   const stage = root.querySelector<HTMLElement>('.play')!;
   const canvas = root.querySelector('canvas')!;
   const menu = root.querySelector<HTMLElement>('.menu')!;
   const notice = root.querySelector<HTMLElement>('.notice')!;
+  const keys = root.querySelector<HTMLElement>('.keys')!;
 
   const upright = keepPortrait(stage);
   const profile = slidestick;
@@ -38,12 +43,14 @@ export function mountPlay(root: HTMLElement): () => void {
     canvas.clientWidth / G.simulatorArenaMm.width, canvas.clientHeight / G.simulatorArenaMm.height,
   );
   const input = createInput(kind, canvas, profile, fitted);
-  const scale = input.simulator?.pxPerMm ?? loadScale(kind, profile).pxPerMm;
+  let scale = input.simulator?.pxPerMm ?? loadScale(kind, profile).pxPerMm;
   const fingers = kind === 'touch' && loadControls() === 'fingers'
     ? new FingerTracker(CONFIG.piece.fingers, scale, { startHeading: -Math.PI / 2, keepHeading: true }) : null;
-  const tracker = fingers ?? new PieceTracker(profile, {
+  const piece = fingers ? null : new PieceTracker(profile, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, scale);
+  const tracker = fingers ?? piece!;
+  const measurer = kind === 'touch' && piece ? new Measurer(profile) : null;
   const arena = () => ({ w: canvas.clientWidth / scale, h: canvas.clientHeight / scale });
 
   let world!: World;
@@ -53,6 +60,7 @@ export function mountPlay(root: HTMLElement): () => void {
   let endAge = 0;
   let ended = false;
   let shown = '';
+  let stopped = false; // with the pause button, so holding the piece doesn't start it again
   let placedAgain = false;
   let speed = 0;
   let last = performance.now();
@@ -68,12 +76,13 @@ export function mountPlay(root: HTMLElement): () => void {
     scene?.reset(world);
     endAge = 0;
     ended = false;
+    stopped = false;
     placedAgain = true;
     // Handy for tests and for looking at the game from the console.
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { rocketWorld: world });
   }
 
-  input.source.onFrame((f) => tracker.handleFrame(f));
+  input.source.onFrame((f) => { measurer?.handleFrame(f); tracker.handleFrame(f); });
   tracker.onEvent((e) => {
     // The piece may come down anywhere. Do not sweep it across the arena.
     if (e.type === 'acquired') placedAgain = true;
@@ -81,15 +90,6 @@ export function mountPlay(root: HTMLElement): () => void {
   });
 
   // ---- menus ----
-
-  function button(text: string, run: () => void, primary = false): HTMLButtonElement {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = text;
-    if (primary) b.className = 'primary';
-    b.addEventListener('click', run);
-    return b;
-  }
 
   function showMenu(id: string, title: string, lines: string[], buttons: HTMLElement[]): void {
     if (shown === id) return;
@@ -103,6 +103,16 @@ export function mountPlay(root: HTMLElement): () => void {
     }), ...buttons);
     menu.hidden = false;
   }
+
+  function setStopped(on: boolean): void {
+    if (world.outcome !== 'playing') return;
+    stopped = on;
+    if (on) flow.pause();
+    (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes back to the rocket
+  }
+  const pause = pauseButton(() => setStopped(true));
+  pause.style.right = `${CONFIG.pause.edgePx}px`;
+  stage.append(pause);
 
   function hideMenu(): void {
     if (shown === '') return;
@@ -135,12 +145,16 @@ export function mountPlay(root: HTMLElement): () => void {
         `Time ${mins}:${String(secs).padStart(2, '0')}`,
         `Accuracy ${Math.round(world.accuracy * 100)}%`,
       ], [again, quit()]);
+    } else if (stopped) {
+      showMenu('stopped', 'Paused', [], [
+        button('Resume', () => setStopped(false), true), button('Start again', restart), ...settings(), quit(),
+      ]);
     } else if (scene && (flow.phase === 'placing' || flow.phase === 'paused')) {
       if (shown === 'paused') return;
       const help = kind === 'sim' ? 'Press L to put it back and carry on.'
         : fingers ? `${FINGER_HELP} Lift your hand to pause, or to get a better angle.`
           : 'Put it anywhere on the screen to carry on.';
-      showMenu('paused', fingers ? 'Place your fingers' : 'Place your Slidestick', [help], [...settings(), quit()]);
+      showMenu('paused', fingers ? 'Place your fingers' : 'Place your Slidestick', [help, ...(measurer ? [CARE] : [])], [...(kind === 'touch' ? [otherControls()] : []), ...settings(), quit()]);
     } else hideMenu();
   }
 
@@ -154,6 +168,7 @@ export function mountPlay(root: HTMLElement): () => void {
       app.renderer.resize(canvas.clientWidth, canvas.clientHeight);
       scene.resize(w, h);
     }
+    pause.style.top = `${Math.max(CONFIG.pause.edgePx, 9 * scale - CONFIG.pause.sizePx / 2)}px`; // level with the score
     notice.hidden = Math.min(w, h) >= G.minArenaSideMm;
     notice.textContent = 'This screen is small for the rocket. A tablet works better.';
   }
@@ -169,6 +184,18 @@ export function mountPlay(root: HTMLElement): () => void {
     resize();
   }
 
+  /** The screen turned out to be another size, so everything is drawn again to match. */
+  function rescale(size: number, now: number): void {
+    saveScale(kind, profile, size);
+    scale = size;
+    piece!.setPxPerMm(size);
+    if (world.time === 0) restart();
+    resize();
+    void build();
+    // A piece held perfectly still sends nothing new, so show it again here.
+    tracker.handleFrame({ t: now, kind: 'move', touches: [...measurer!.down], changed: [] });
+  }
+
   let raf = 0;
   const loop = () => {
     raf = requestAnimationFrame(loop);
@@ -178,10 +205,12 @@ export function mountPlay(root: HTMLElement): () => void {
     last = now;
     input.source.update(now);
     tracker.tick(now);
+    const size = measurer?.update(now, scale, () => tracker.state.status === 'TRACKING');
+    if (size) rescale(size, now);
     const { state } = tracker;
     const alive = world.outcome === 'playing';
     if (upright.sideways()) flow.pause();
-    else if (alive && scene) flow.update(dt, state.status); // nothing starts before it can be seen
+    else if (alive && scene && !stopped) flow.update(dt, state.status); // nothing starts before it can be seen
 
     const pose = { x: state.x, y: state.y, heading: state.heading };
     if (state.status === 'ABSENT') Object.assign(pose, world.start);
@@ -198,6 +227,8 @@ export function mountPlay(root: HTMLElement): () => void {
     world.advance(gameDt, pose);
     if (!alive) endAge += dt;
     updateMenu();
+    pause.hidden = !menu.hidden || !alive;
+    keys.hidden = kind !== 'sim' || flow.phase !== 'countdown';
 
     scene?.update(gameDt, dt, world, { pose, speed, clock: now / 1000, phase: flow.phase, progress: flow.progress, fingers });
     // Read by the smoke test.
@@ -209,6 +240,8 @@ export function mountPlay(root: HTMLElement): () => void {
 
   const onHide = () => { if (document.hidden) flow.pause(); };
   document.addEventListener('visibilitychange', onHide);
+  const onKey = (e: KeyboardEvent) => { if (e.code === 'Escape' && !e.repeat) setStopped(!stopped); };
+  window.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
 
   restart();
@@ -220,6 +253,7 @@ export function mountPlay(root: HTMLElement): () => void {
   loop();
 
   let gone = false;
+  let ready = false;
   async function draw(): Promise<void> {
     await app.init({
       canvas, preference: 'webgl', // the lens is only written for WebGL
@@ -229,12 +263,15 @@ export function mountPlay(root: HTMLElement): () => void {
     app.ticker.stop();
     // Pixi listens to touches by default, which would get in the way of telling the pieces apart.
     app.renderer.events.setTargetElement(null as unknown as HTMLElement);
-    const art = gone ? null : await Art.load(scale * app.renderer.resolution);
-    if (gone || !art) {
-      art?.destroy();
-      app.destroy();
-      return;
-    }
+    ready = true;
+    if (gone) app.destroy();
+    else await build();
+  }
+  async function build(): Promise<void> {
+    if (!ready) return; // it will be built at the right size once there is something to draw on
+    const size = scale, art = await Art.load(size * app.renderer.resolution);
+    if (gone || size !== scale) { art.destroy(); return; }
+    scene?.destroy();
     scene = new RocketScene(app, art, scale);
     scene.calm = loadSettings().reducedMotion;
     scene.reset(world);
@@ -250,12 +287,11 @@ export function mountPlay(root: HTMLElement): () => void {
   return () => {
     gone = true;
     cancelAnimationFrame(raf);
-    if (scene) {
-      scene.destroy();
-      scene = null;
-      app.destroy();
-    }
+    scene?.destroy();
+    scene = null;
+    if (ready) app.destroy();
     document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
     upright.dispose();
     input.dispose();

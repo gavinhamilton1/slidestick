@@ -220,7 +220,8 @@ test('you can play any figures, in either colour, and you still sit on the left'
   expect((await state(page)).rest[0]).toBe(2);
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
   // With two people they each choose a set, and Teal is always on the left.
-  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Change match' }).click();
   await page.getByRole('button', { name: 'Person' }).click();
   await expect(page.getByRole('group', { name: 'Your colour' }).getByRole('button', { name: 'Orange' })).toBeDisabled();
   await pickSet(page, 'Teal plays', 'Robots');
@@ -231,6 +232,26 @@ test('you can play any figures, in either colour, and you still sit on the left'
   await expect(page.locator('.team[data-side="0"] header strong')).toHaveText('Teal');
   await expect(page.locator('.team[data-side="0"]')).toContainText('Rover');
   await expect(page.locator('.team[data-side="1"]')).toContainText('Rover');
+});
+
+test('it can be paused in the middle of a shot, and left', async ({ page }) => {
+  await page.goto('/play/clash/?sim=1&debug=1&seed=5');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await card(page, 0, 'Dragon').click();
+  await press(page, 0, 0);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  // Longer than a whole round takes.
+  await page.waitForTimeout(7000);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeHidden();
+  await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Quit' }).click();
+  await expect(page).toHaveURL(/\/play\/$/);
 });
 
 // Every champion fires at every other set's, in both colours. The jobs are in the order of the bases.
@@ -282,7 +303,7 @@ test('the games menu opens it, and it goes back there', async ({ page }) => {
   await page.getByRole('link', { name: 'Play Portal Clash' }).click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
   await page.getByRole('link', { name: 'All games' }).click();
-  await expect(page.getByRole('button', { name: 'Play Rocket Blaster' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Play Rocket Blaster' })).toBeVisible();
 });
 
 test('works under the security rules that the website is served with', async ({ page }) => {

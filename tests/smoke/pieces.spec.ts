@@ -28,7 +28,7 @@ test('three pieces are told apart, and a released one stays where it was', async
   await page.keyboard.press('l');
   await expect(row(3)).toContainText('Held');
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByRole('heading', { name: 'Touch Lab' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Play Rocket Blaster' })).toBeVisible();
 });
 
 test('the eight board game bases are named, and stay where they are left', async ({ page }) => {

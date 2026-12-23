@@ -26,6 +26,8 @@ npm run dev
 
 Open the address it prints and choose a game.
 
+Every game has a pause button, and Escape does the same on a keyboard. From there you can carry on, start again or change the match, turn the sound off, or quit to the menu.
+
 ### Rocket Blaster
 
 | Input | Action |
@@ -83,15 +85,15 @@ It has a page of its own at [tapbits.fun/play/clash](https://tapbits.fun/play/cl
 
 You can install the site so that the games open full screen from their own icon, and it saves everything on the device so they work without the internet too. Linked screens are the exception, because they talk to each other through the relay.
 
-- **Android:** open [tapbits.fun/play](https://tapbits.fun/play/) in Chrome and tap **Install full screen app** at the bottom of the menu. If the button isn't there, use **Add to Home screen** in Chrome's own menu.
-- **iPad:** open the same page in Safari, tap **Share** and then **Add to Home Screen**. The browser goes away but iPadOS keeps the clock and battery at the top, and a website can't turn those off. The app keeps its own settings, so you will need to go through **Setup** again if you had already done it in Safari.
+- **Android:** open [tapbits.fun/play](https://tapbits.fun/play/) in Chrome and tap the gear and then **Install full screen app**. If the button isn't there, use **Add to Home screen** in Chrome's own menu.
+- **iPad:** open the same page in Safari, tap **Share** and then **Add to Home Screen**. The browser goes away but iPadOS keeps the clock and battery at the top, and a website can't turn those off. The app keeps its own settings, so you will need to choose them again if you had already done it in Safari.
 - **Laptop or PC:** Chrome and Edge show an install icon in the address bar, and the app opens in a window of its own.
 
 When I push a new version you get it the next time you open the app with a connection.
 
 ### No Slidestick? Use your fingers
 
-On a tablet, choose **Fingers** on the title screen and hold your hand on the glass as if you were gripping a Slidestick:
+On a tablet, tap the gear on the games page, choose **Fingers** and hold your hand on the glass as if you were gripping a Slidestick:
 
 - Your thumb, middle and ring fingers steer, so slide your hand to move and twist it to turn. The game turns further than your wrist does, so you don't have to contort yourself.
 - Tap with your index finger to fire.
@@ -145,13 +147,13 @@ I would recommend a tablet. iPhones only track five touches and the Slidestick c
 
 1. Open [the games](https://tapbits.fun/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
-3. On the title screen choose **Slidestick**, tap **Setup** and follow the steps. It shows you which pads are touching.
+3. Tap a game and put your Slidestick on the glass. The first time, hold it still for about a second, because the game uses it to work out the real size of your screen and then remembers it. If you are using your fingers, tap **Use my fingers**.
 
-The Touch Lab shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
+The Touch Lab is for working on the pieces, so it isn't on the games page and you open it at [tapbits.fun/play/#lab](https://tapbits.fun/play/#lab). It shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
 The **Touch counter** shows how many touches the screen can see right now and the most it has seen at once. Add fingers one at a time until the number stops going up and you have the limit for your tablet, and it tells you if the screen cancels touches when you go over. A standard iPad is reported to see 11 and each piece uses four or five, so I am designing the games around no more than two pieces on the screen. It is also worth standing a few pieces on the glass and letting go, because the number should go back to 0.
 
-The **Piece identifier**, on the title screen and in the Touch Lab, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+The **Piece identifier**, behind the gear on the games page, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
 
 **Link screens**, also in the Touch Lab, is a first try at games that spread over more than one tablet. Choose **Get a code** on one, then point the camera of the other at the square or type the code. Put them side by side and swipe from the middle of each one towards the other, aiming both swipes at the same spot between them, and they work out where they are. You can then roll a ball from one to the other, and it tells you how far your finger landed from where it was expected. Calibrate each tablet first, as otherwise their sizes are a guess. It works with up to four screens, and I have only tried it with browser windows on a computer so far.
 
@@ -231,7 +233,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `relay/` | The relay that passes messages between linked screens |
 | `src/clash/` | Portal Clash's rules, drawing and computer opponent |
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
-| `src/ui/` | Menus, setup and the Touch Lab |
+| `src/ui/` | The games page, menus and the Touch Lab |
 | `figures/` | The board game pieces to print |
 | `old-models/` | Earlier Slidesticks and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |

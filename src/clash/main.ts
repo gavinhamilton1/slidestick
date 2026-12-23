@@ -7,7 +7,7 @@ import { slidestick } from '../piece';
 import type { Level } from './bot';
 import { other, ROSTER, seeded, SIDE_NAMES, teamOf, type Pick, type Side } from './pieces';
 import { inputKind, loadScale } from '../ui/input';
-import { button, choice, line, options } from '../ui/menuParts';
+import { button, choice, line, options, pauseButton } from '../ui/menuParts';
 import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
 import { HoldInput } from './input';
@@ -74,6 +74,7 @@ async function start(root: HTMLElement): Promise<void> {
     known.state.pieces[id]!.defence = shown!.after[them];
   };
   let phase: Phase = 'menu';
+  let paused = false;
   let opponent = choice('clash.opponent', ['person', 'computer'] as const, 'computer');
   let level = choice<Level>('clash.level', ['easy', 'normal', 'hard'], 'easy');
   let length = choice('clash.length', ['one', 'three'] as const, 'three');
@@ -118,6 +119,8 @@ async function start(root: HTMLElement): Promise<void> {
 
   function go(next: Phase): void {
     phase = next;
+    paused = false;
+    stage.removeAttribute('data-paused');
     stage.dataset.phase = next;
     menu.hidden = next !== 'menu';
   }
@@ -288,9 +291,26 @@ async function start(root: HTMLElement): Promise<void> {
     menu.scrollTop = 0;
     go('menu');
   }
-  const open = button('Menu', quit);
-  open.classList.add('open');
-  field.append(open);
+
+  /** Everything stops, even in the middle of a shot, and carries on from there. */
+  function setPaused(on: boolean): void {
+    if (phase === 'menu') return;
+    paused = on;
+    stage.toggleAttribute('data-paused', on);
+    menu.hidden = !on;
+    mouse = null;
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (!on) return;
+    sound.charge([0, 0]);
+    const h = document.createElement('h1'), settings = document.createElement('div');
+    h.textContent = 'Paused';
+    settings.className = 'row';
+    settings.append(...settingsButtons(applySettings));
+    menu.classList.add('small');
+    menu.replaceChildren(h, button('Resume', () => setPaused(false), true), button('Change match', quit), settings, button('Quit', () => { location.href = '../'; }));
+  }
+  field.append(pauseButton(() => setPaused(true)));
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) setPaused(!paused); });
 
   // ---- choosing and holding ----
 
@@ -533,6 +553,7 @@ async function start(root: HTMLElement): Promise<void> {
     const now = performance.now(), ms = now - last;
     last = now;
     if (document.hidden) return;
+    if (paused) { app.render(); return; } // in case the screen has changed size
     simplify(now, ms);
     frame((Math.min(CONFIG.game.maxFrameMs, ms) / 1000) * speed, now);
     if (rate) rate.textContent = `${(1000 / usual).toFixed(0)} frames/s  ${scene.particles.count} particles  detail ${3 - simpler}/3  ${app.renderer.resolution.toFixed(1)}x`;

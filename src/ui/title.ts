@@ -1,85 +1,89 @@
-import { slidestick } from '../piece';
-import { canTouch, hasMouse, inputKind, loadScale } from './input';
-import { isSetupDone, loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
+import './catalogue.css';
+import logo from '../../site/img/logo.webp';
+import clash from '../../site/img/poster-portal-clash.webp';
+import duel from '../../site/img/poster-puck-duel.webp';
+import rocket from '../../site/img/poster-rocket-blaster.webp';
 import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
+import { canTouch, hasMouse } from './input';
 import { showInstall } from './pwa';
-import { openSetup } from './setup';
+import { loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
 
+const TEETH = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="-2.6" y="-11" width="5.2" height="6" rx="1.2" transform="rotate(${a})"/>`).join('');
+const GEAR = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor">${TEETH}</g><circle r="5.6" fill="none" stroke="currentColor" stroke-width="4.4"/></svg>`;
+
+const card = (name: string, poster: string, href: string, players: string, extra = '') => `
+  <li><a href="${href}" aria-label="Play ${name}">
+    <img src="${poster}" width="720" height="960" alt="" />
+    <span><b>${players}</b>${extra}</span>
+  </a></li>`;
+
+/** The games to choose from, with everything else behind the gear. */
 export function mountTitle(root: HTMLElement): () => void {
-  const best = loadBest();
-  const kind = inputKind();
+  const best = loadBest(), touch = canTouch();
   root.innerHTML = `
-    <main class="title">
-      <h1><a href="../">Tapbits</a></h1>
-      <div class="games">
-        <section>
-          <h2>Rocket Blaster</h2>
-          <p>One player. ${best > 0 ? `Best score ${best.toLocaleString('en')}` : 'Clear the asteroid belt and destroy the station.'}</p>
-          <button class="primary" data-go="play" aria-label="Play Rocket Blaster">Play</button>
-        </section>
-        <section>
-          <h2>Puck Duel</h2>
-          <p>Two players. Your Slidestick is the goal and the shooter.</p>
-          <button class="primary" data-go="duel" aria-label="Play Puck Duel">Play</button>
-        </section>
-        ${location.protocol === 'file:' ? '' /* it is a page of its own, which needs a web address */ : `<section>
-          <h2>Portal Clash</h2>
-          <p>One or two players. Charge your champions, fill your vault and take the Time Crystal home.</p>
-          <a class="button primary" href="./clash/" aria-label="Play Portal Clash">Play</a>
-        </section>`}
-      </div>
-      <nav class="controls" hidden>
-        <button data-controls="slidestick">Slidestick</button>
-        <button data-controls="fingers">Fingers</button>
-        ${hasMouse() ? '<button data-controls="mouse">Mouse</button>' : ''}
-      </nav>
-      <p data-help></p>
-      <nav>
-        <button data-go="setup">Setup</button>
-        <button data-go="lab">Touch Lab</button>
-        <button data-go="pieces">Piece identifier</button>
-      </nav>
-      <nav data-settings></nav>
-      <div data-install></div>
+    <main class="catalogue">
+      <header>
+        <h1><a href="../"><img src="${logo}" width="720" height="371" alt="Tapbits" /></a></h1>
+        <button type="button" class="gear" aria-label="Settings" title="Settings">${GEAR}</button>
+      </header>
+      <ul class="posters">
+        ${card('Rocket Blaster', rocket, '#play', '1 player', best > 0 ? `Best score ${best.toLocaleString('en')}` : '')}
+        ${card('Puck Duel', duel, '#duel', '1 or 2 players')}
+        ${location.protocol === 'file:' ? '' /* it is a page of its own, which needs a web address */ : card('Portal Clash', clash, './clash/', '1 or 2 players')}
+      </ul>
+      <dialog class="settings" aria-labelledby="settings-title">
+        <header>
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" class="close" aria-label="Close">✕</button>
+        </header>
+        <fieldset ${touch ? '' : 'hidden'}>
+          <legend>Play with</legend>
+          <div class="row">
+            <button type="button" data-controls="slidestick">Slidestick</button>
+            <button type="button" data-controls="fingers">Fingers</button>
+            ${hasMouse() ? '<button type="button" data-controls="mouse">Mouse</button>' : ''}
+          </div>
+        </fieldset>
+        <p data-help></p>
+        <div class="row" data-settings></div>
+        <a class="button" href="#pieces">Piece identifier</a>
+        <div data-install></div>
+      </dialog>
     </main>`;
-  root.querySelector('[data-settings]')!.append(...settingsButtons());
-  showInstall(root.querySelector<HTMLElement>('[data-install]')!);
+  const dialog = root.querySelector('dialog')!;
+  root.querySelector('.gear')!.addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+  // Anywhere outside the box counts as the dialog itself.
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.querySelector('[data-settings]')!.append(...settingsButtons());
+  showInstall(dialog.querySelector<HTMLElement>('[data-install]')!);
 
-  // Without a touchscreen there is only the mouse, so there is nothing to choose.
-  root.querySelector<HTMLElement>('.controls')!.hidden = !canTouch();
-  const help = root.querySelector<HTMLElement>('[data-help]')!;
-  const now = kind === 'sim' ? 'mouse' : loadControls();
-  for (const b of root.querySelectorAll<HTMLElement>('[data-controls]')) {
-    b.setAttribute('aria-pressed', String(b.dataset.controls === now));
+  const help = dialog.querySelector<HTMLElement>('[data-help]')!;
+  const choices = dialog.querySelectorAll<HTMLElement>('[data-controls]');
+  function showControls(): void {
+    // Without a touchscreen there is only the mouse, so there is nothing to choose.
+    const now = touch ? loadControls() : 'mouse';
+    for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.controls === now));
+    const gestures = /iPad|Macintosh/.test(navigator.userAgent)
+      ? ' Turn off Four & Five Finger Gestures in your iPad settings too, or it can take your touches for one.' : '';
+    if (now === 'mouse') {
+      help.textContent = `Play with your mouse and keyboard.${touch ? '' : ' To use a Slidestick or your fingers, open this page on a tablet.'}`;
+    } else if (now === 'fingers') {
+      help.textContent = FINGER_HELP + gestures;
+    } else {
+      const more = document.createElement('a');
+      more.href = SAFETY_PAGE;
+      more.textContent = 'Safety notes';
+      help.replaceChildren(`${CARE}${gestures} `, more);
+    }
+  }
+  for (const b of choices) {
     b.addEventListener('click', () => {
       saveControls(b.dataset.controls as Controls);
-      mountTitle(root);
+      showControls();
     });
   }
-  if (now === 'mouse') {
-    help.textContent = 'Play with your mouse and keyboard.'
-      + (canTouch() ? '' : ' To use a Slidestick or your fingers, open this page on a tablet.');
-  } else if (now === 'fingers') {
-    const apple = /iPad|Macintosh/.test(navigator.userAgent);
-    help.textContent = FINGER_HELP
-      + (apple ? ' Turn off Four & Five Finger Gestures in your iPad settings first.' : '');
-  } else {
-    const more = document.createElement('a');
-    more.href = SAFETY_PAGE;
-    more.textContent = 'Safety notes';
-    help.replaceChildren(`${CARE} `, more);
-  }
-
-  for (const b of root.querySelectorAll<HTMLElement>('[data-go]')) {
-    b.addEventListener('click', () => {
-      const go = b.dataset.go!;
-      // With a Slidestick the screen has to be measured before the first game.
-      const ready = kind === 'sim' ? isSetupDone(kind) || go !== 'play'
-        : now === 'fingers' || loadScale(kind, slidestick).calibrated;
-      if (go === 'setup' || (go !== 'lab' && go !== 'pieces' && !ready)) openSetup(go === 'setup' ? '#play' : `#${go}`);
-      else location.hash = `#${go}`;
-    });
-  }
+  showControls();
   return () => {};
 }

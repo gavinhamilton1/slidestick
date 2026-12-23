@@ -10,18 +10,20 @@ import { DuelWorld, forward, type DuelEventType, type Result, type Side } from '
 import { audio } from '../game/audio';
 import type { GameEventType } from '../game/world';
 import { FingerPairTracker, PairTracker, slidestick } from '../piece';
+import { CARE } from './care';
 import { createDuelInput } from './duelInput';
 import { FINGER_HELP } from './fingerGuide';
-import { inputKind, loadScale } from './input';
+import { inputKind, loadScale, saveScale } from './input';
+import { Measurer } from './measure';
 import { keepPortrait } from './portrait';
-import { button, choice, line, options } from './menuParts';
-import { loadControls, loadLiftGap, loadSettings, settingsButtons } from './settings';
+import { button, choice, line, options, pauseButton } from './menuParts';
+import { loadControls, loadLiftGap, loadSettings, otherControls, settingsButtons } from './settings';
 import { save } from './storage';
 
 const D = CONFIG.duel;
 const SIDES = [0, 1] as const;
 
-type Phase = 'menu' | 'waiting' | 'countdown' | 'playing' | 'over';
+type Phase = 'menu' | 'waiting' | 'countdown' | 'playing' | 'paused' | 'over';
 type Opponent = 'person' | 'computer';
 
 const SOUNDS: Partial<Record<DuelEventType, GameEventType>> = {
@@ -50,7 +52,7 @@ export function mountDuel(root: HTMLElement): () => void {
   let opponent = choice<Opponent>(`duel.opponent.${kind}`, OPPONENTS, kind === 'sim' ? 'computer' : 'person');
 
   const arenaMm = CONFIG.game.simulatorArenaMm;
-  const scale = kind === 'sim'
+  let scale = kind === 'sim'
     ? Math.max(canvas.clientWidth / arenaMm.width, canvas.clientHeight / arenaMm.height)
     : loadScale(kind, slidestick).pxPerMm;
   const size = () => ({ w: canvas.clientWidth / scale, h: canvas.clientHeight / scale });
@@ -60,10 +62,15 @@ export function mountDuel(root: HTMLElement): () => void {
     CONFIG.piece.fingers, CONFIG.piece.fingerCrossMm, scale, () => canvas.clientHeight,
     [forward(0), forward(1)],
   ) : null;
-  const pair = fingers ?? new PairTracker(slidestick, {
+  const pieces = fingers ? null : new PairTracker(slidestick, {
     ...CONFIG.piece.tracker, liftGapMs: loadLiftGap(),
   }, CONFIG.piece.pair, scale, () => canvas.clientHeight);
-  input.source.onFrame((f) => pair.handleFrame(f));
+  const pair = fingers ?? pieces!;
+  const measurer = kind === 'touch' && pieces ? new Measurer(slidestick, (all) => {
+    const low = (p: { y: number }) => p.y > canvas.clientHeight / 2;
+    return [all.filter(low), all.filter((p) => !low(p))]; // Blue's end, then Orange's
+  }) : null;
+  input.source.onFrame((f) => { measurer?.handleFrame(f); pair.handleFrame(f); });
 
   const app = new Application();
   let phase: Phase = 'menu';
@@ -122,6 +129,14 @@ export function mountDuel(root: HTMLElement): () => void {
     menu.hidden = false;
   }
 
+  function togglePause(): void {
+    if (phase === 'paused') go('waiting'); // and straight on to the countdown if both pieces are there
+    else if (phase !== 'menu' && phase !== 'over') go('paused');
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+  const pause = pauseButton(togglePause);
+  stage.append(pause);
+
   const quit = () => button('Quit', () => { location.hash = ''; });
 
   function describe(r: Result): { title: string; why: string } {
@@ -150,12 +165,17 @@ export function mountDuel(root: HTMLElement): () => void {
         button('Start', startMatch, true),
         quit(),
       ]);
+    } else if (phase === 'paused') {
+      showMenu('paused', 'Paused', () => [
+        button('Resume', togglePause, true), button('Change match', () => go('menu')),
+        ...settingsButtons((s) => { if (scene) scene.calm = s.reducedMotion; }), quit(),
+      ]);
     } else if (phase === 'waiting') {
       const missing = SIDES.filter((s) => !isHeld(s)).map((s) => SIDE_NAMES[s]);
       if (missing.length === 0) return;
       const left = kind === 'sim' ? 'Blue presses L. Orange presses P.' : 'Blue plays at the bottom, Orange at the top.';
       showMenu(`waiting ${missing.join()}`, fingers ? 'Place your fingers' : 'Place your Slidesticks', () => [
-        line(`Waiting for ${missing.join(' and ')}. ${left}`), ...settingsButtons((s) => {
+        line(`Waiting for ${missing.join(' and ')}. ${left}`), ...(measurer ? [line(CARE)] : []), ...(kind === 'touch' ? [otherControls()] : []), ...settingsButtons((s) => {
           if (scene) scene.calm = s.reducedMotion;
         }), quit(),
       ]);
@@ -192,12 +212,27 @@ export function mountDuel(root: HTMLElement): () => void {
     upright.fit();
     const { w, h } = size();
     world.resize(w, h);
+    // It has to fit beside the clock, which is smaller on a smaller table.
+    const { sizePx, minPx, edgePx } = CONFIG.pause, side = kind === 'touch' ? sizePx : Math.max(minPx, Math.min(sizePx, w * scale * CONFIG.pause.ofTable));
+    pause.style.width = pause.style.height = `${side}px`;
+    pause.style.left = `${(edgePx * side) / sizePx}px`;
     if (scene) {
       app.renderer.resize(canvas.clientWidth, canvas.clientHeight);
       scene.resize(w, h);
     }
     notice.hidden = Math.min(w, h) >= CONFIG.game.minArenaSideMm;
     notice.textContent = 'This screen is small for two players.';
+  }
+
+  /** The screen turned out to be another size, so everything is drawn again to match. */
+  function rescale(size: number, now: number): void {
+    saveScale(kind, slidestick, size);
+    scale = size;
+    pieces!.setPxPerMm(size);
+    resize();
+    void build();
+    // A piece held perfectly still sends nothing new, so show it again here.
+    pair.handleFrame({ t: now, kind: 'move', touches: [...measurer!.down], changed: [] });
   }
 
   let last = performance.now();
@@ -210,6 +245,8 @@ export function mountDuel(root: HTMLElement): () => void {
     if (phase !== 'menu') input.update(dt);
     input.source.update(now);
     pair.tick(now);
+    const found = measurer?.update(now, scale, (side) => pair.trackers[side as Side].state.status === 'TRACKING');
+    if (found) rescale(found, now);
     phaseAge += dt;
 
     for (const side of SIDES) {
@@ -235,6 +272,7 @@ export function mountDuel(root: HTMLElement): () => void {
       if (phase === 'playing' && absentFor >= D.abandonedS) go('waiting');
     }
     updateMenu();
+    pause.hidden = !menu.hidden || phase === 'over';
 
     let banner: string | null = null;
     let bannerSide: Side | null = null;
@@ -258,6 +296,8 @@ export function mountDuel(root: HTMLElement): () => void {
     if (document.hidden && (phase === 'playing' || phase === 'countdown')) go('waiting');
   };
   document.addEventListener('visibilitychange', onHide);
+  const onKey = (e: KeyboardEvent) => { if (e.code === 'Escape' && !e.repeat) togglePause(); };
+  window.addEventListener('keydown', onKey);
   window.addEventListener('resize', resize);
 
   resize();
@@ -270,6 +310,7 @@ export function mountDuel(root: HTMLElement): () => void {
   loop();
 
   let gone = false;
+  let drawable = false;
   async function draw(): Promise<void> {
     await app.init({
       canvas, preference: 'webgl', // the lens is only written for WebGL
@@ -279,12 +320,15 @@ export function mountDuel(root: HTMLElement): () => void {
     app.ticker.stop();
     // Pixi listens to touches by default, which would get in the way of telling the pieces apart.
     app.renderer.events.setTargetElement(null as unknown as HTMLElement);
-    const art = gone ? null : await DuelArt.load(scale * app.renderer.resolution);
-    if (gone || !art) {
-      art?.destroy();
-      app.destroy();
-      return;
-    }
+    drawable = true;
+    if (gone) app.destroy();
+    else await build();
+  }
+  async function build(): Promise<void> {
+    if (!drawable) return; // it will be built at the right size once there is something to draw on
+    const size = scale, art = await DuelArt.load(size * app.renderer.resolution);
+    if (gone || size !== scale) { art.destroy(); return; }
+    scene?.destroy();
     scene = new DuelScene(app, art, scale);
     scene.calm = loadSettings().reducedMotion;
     resize();
@@ -299,12 +343,11 @@ export function mountDuel(root: HTMLElement): () => void {
   return () => {
     gone = true;
     cancelAnimationFrame(raf);
-    if (scene) {
-      scene.destroy();
-      scene = null;
-      app.destroy();
-    }
+    scene?.destroy();
+    scene = null;
+    if (drawable) app.destroy();
     document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', resize);
     upright.dispose();
     input.dispose();

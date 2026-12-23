@@ -50,6 +50,9 @@ const calibration: CalibrationConfig = {
   contactScaleWeightMm: 2, // how far the contact view trusts the expected size
 };
 
+/** For measuring the screen during a game. The size is limited to real tablets, so that a hand can't pass for a piece. */
+const measure: CalibrationConfig = { ...calibration, minPxPerMm: 4, maxPxPerMm: 9 };
+
 const simulator: SimulatorConfig = {
   frameMs: 1000 / 60,
   liftGapMs: 25, // 4.7
@@ -244,13 +247,23 @@ const game = {
   },
 };
 
+/** The button that stops a game. In CSS pixels. */
+const pause = {
+  tapPx: 16, // a finger that moves further than this wasn't tapping
+  sizePx: 44,
+  minPx: 28, // with a mouse, in a small window
+  ofTable: 0.065, // of the width of the Puck Duel table, so that it clears the words beside it
+  edgePx: 10, // from the side of the screen, and to whatever is next to it
+};
+
 export const CONFIG = {
+  pause,
   portrait,
   game,
   duel,
   clash,
   link,
-  piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, simulator },
+  piece: { tracker, boardTracker, pair, pieceSet, fingers, fingerCrossMm, calibration, measure, measureChange: 0.02 /* a smaller difference than this isn't why a piece was missed */, simulator },
   scale: {
     // Guesses used only until the device is calibrated.
     ipadPxPerMm: 132 / 25.4,
@@ -275,7 +288,6 @@ export const CONFIG = {
     lossLogLength: 8,
     recordingMaxMs: 180_000,
     gridMm: 10,
-    contactPxPerMm: 6, // the enlarged pads shown while calibrating
     replayTailMs: 500,
   },
 };

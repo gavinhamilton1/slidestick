@@ -4,7 +4,8 @@ import {
   bindSimulatorInput, boardSet, PairSimulator, PieceSetTracker, PieceSimulator, pieceSet, slidestick,
   TouchSource, type FrameSource, type PieceProfile, type TouchPoint, type TrackerConfig,
 } from '../piece';
-import { inputKind, loadScale } from './input';
+import { inputKind, loadScale, saveScale } from './input';
+import { Measurer } from './measure';
 import { drawPieces, type PieceLook } from './labDraw';
 import { load, save } from './storage';
 
@@ -95,13 +96,14 @@ function mountGroup(
   const tracker = new PieceSetTracker(profiles, config, CONFIG.piece.pieceSet, scale.pxPerMm);
   let touches: TouchPoint[] = [];
 
+  const measurer = kind === 'touch' && !oneAtATime ? new Measurer(slidestick) : null;
   let source: FrameSource;
   let chosen = 0;
   let unbind = () => {};
   const abort = new AbortController();
   if (kind === 'touch') {
     source = new TouchSource(surface);
-    source.onFrame((f) => { touches = f.touches; tracker.handleFrame(f); });
+    source.onFrame((f) => { touches = f.touches; measurer?.handleFrame(f); tracker.handleFrame(f); });
   } else {
     const sims = profiles.map((p) => new PieceSimulator(p, CONFIG.piece.simulator, scale.pxPerMm));
     source = new PairSimulator<readonly PieceSimulator[]>(sims);
@@ -143,9 +145,9 @@ function mountGroup(
   });
   $('list').classList.toggle('two', looks.length > 4);
   const label = (i: number) => (oneAtATime ? `base ${i + 1}` : `piece ${i + 1}`);
-  setText($('scale'), scale.calibrated ? 'Using the size you measured in setup.'
-    : 'The screen size is a guess. Measure it in the Touch Lab first, or the pieces may not be recognised.');
-  $('back').addEventListener('click', () => { location.hash = '#lab'; });
+  setText($('scale'), scale.calibrated ? 'Using the size that was measured with your Slidestick.'
+    : 'The screen size is a guess, so pieces may not be recognised. To measure it, choose Slidesticks and hold yours still for a second.');
+  $('back').addEventListener('click', () => { location.hash = ''; });
 
   let raf = 0;
   const loop = () => {
@@ -153,6 +155,12 @@ function mountGroup(
     const now = performance.now();
     source.update(now);
     tracker.tick(now);
+    const size = measurer?.update(now, scale.pxPerMm, () => tracker.trackers.some((t) => t.state.status === 'TRACKING'));
+    if (size) {
+      saveScale(kind, slidestick, size);
+      show(groupName); // from the start, so lift the piece and put it back
+      return;
+    }
     drawPieces(surface, touches, tracker.trackers, profiles, looks, scale.pxPerMm);
     rows.forEach(({ li, what }, i) => {
       const { state: { status, triggerDown, heading }, debug } = tracker.trackers[i]!;

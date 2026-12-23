@@ -94,8 +94,9 @@ export class Hud {
       const d = Math.hypot(Math.max(x - pose.x, 0, pose.x - x - bw), Math.max(5 - pose.y, 0, pose.y - 5 - bh));
       el.alpha += ((d < G.hud.fadeDistanceMm ? G.hud.fadedAlpha : 1) - el.alpha) * Math.min(1, dt * 10);
     };
+    const right = w * s - CONFIG.pause.sizePx - CONFIG.pause.edgePx * 2; // beside the pause button
     fade(this.left, 5, 40, 14);
-    fade(this.right, w - 50, 45, 14);
+    fade(this.right, right / s - 45, 45, 14);
 
     if (world.shields !== this.had) {
       for (let i = Math.min(world.shields, this.had); i < Math.max(world.shields, this.had); i++) if (this.pulse[i] !== undefined) this.pulse[i] = 1;
@@ -116,13 +117,13 @@ export class Hud {
     }
     this.bump *= Math.exp(-8 * dt);
     this.score.scale.set(1 + (calm ? 0 : this.bump * 0.14));
-    this.score.position.set((w - 5) * s, 9 * s);
+    this.score.position.set(right, 9 * s);
     if (world.multiplier !== this.times || this.combo.text === '') {
       this.times = world.multiplier;
       this.combo.text = `Combo ×${this.times}`;
     }
     this.combo.visible = this.times > 1;
-    this.combo.position.set((w - 5) * s, 16 * s);
+    this.combo.position.set(right, 16 * s);
 
     const { boss } = world;
     this.middle.visible = !!boss;

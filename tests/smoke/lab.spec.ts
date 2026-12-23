@@ -10,8 +10,7 @@ test.beforeEach(({ page }) => {
 });
 
 test('simulator: move, rotate, fire, release and lift', async ({ page }) => {
-  await page.goto('/play/?sim=1');
-  await page.getByRole('button', { name: 'Touch Lab' }).click();
+  await page.goto('/play/?sim=1#lab');
   await expect(status(page)).toHaveText('TRACKING');
 
   await page.mouse.move(400, 300);

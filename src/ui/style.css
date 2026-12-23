@@ -25,23 +25,6 @@ button:disabled { opacity: 0.4; }
 button.primary { background: #2f6fed; border-color: #2f6fed; color: #fff; }
 :focus-visible, .button:focus-within { outline: 2px solid #8fb8ff; outline-offset: 2px; }
 
-.title {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 24px;
-  padding: 16px 0;
-  overflow-y: auto;
-}
-.title > * { flex: none; }
-.title h1 { font-size: 48px; letter-spacing: -0.02em; }
-.title nav { display: flex; gap: 12px; }
-.title button { min-width: 160px; min-height: 56px; font-size: 18px; }
-.title p { color: #97a3c0; }
-.title [data-install]:empty { display: none; }
-
 .lab { display: flex; height: 100%; }
 .surface { flex: 1; min-width: 0; height: 100%; cursor: crosshair; }
 .panel {
@@ -98,12 +81,6 @@ dd { margin: 0; }
 .pieces li.chosen { outline: 2px solid #35436b; }
 .losses { list-style: none; padding: 0; font-size: 13px; display: grid; gap: 8px; }
 
-.step { display: flex; flex-direction: column; gap: 12px; }
-.skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.skills li { padding: 12px; border: 1px solid #35436b; border-radius: 8px; }
-.skills li.done { border-color: #7ee0a1; color: #7ee0a1; }
-.skills li.done::after { content: ' ✓'; }
-
 .play { position: relative; height: 100%; }
 .play .surface { width: 100%; cursor: default; }
 /* Only the buttons take touches, so the piece can be put down anywhere else. */
@@ -126,6 +103,11 @@ dd { margin: 0; }
 /* The rocket and the hand holding it are at the bottom. */
 .menu.upper { top: 13%; right: auto; left: 50%; transform: translateX(-50%); width: min(420px, 88%); max-height: 84%; text-align: center; }
 
+/* So that a wave's name doesn't show through. */
+.play[data-phase='paused'] .menu.upper { padding: 20px; border: 1px solid #2b3d57; border-radius: 12px; background: rgba(8, 12, 25, 0.9); }
+
+.notice.keys { width: 100%; padding: 0 12px; color: #dfe6f7; text-align: center; }
+
 .portrait { margin: 0 auto; outline: 1px solid #26314f; }
 .turn { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 28px; background: #070b16; text-align: center; }
 .turn[hidden] { display: none; }
@@ -134,6 +116,23 @@ dd { margin: 0; }
 @keyframes upright { 0%, 20% { transform: rotate(-90deg); } 60%, 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .turn .device { animation: none; } }
 
+.pause {
+  position: absolute;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(22, 32, 58, 0.85);
+  touch-action: none;
+}
+.pause::before { content: ''; width: 5px; height: 18px; border: solid #dfe6f7; border-width: 0 5px; box-sizing: content-box; }
+.pause[hidden] { display: none; }
+.duel .pause { top: 50%; transform: translateY(-50%); } /* on the middle line, where both players can reach it */
+
 .notice {
   position: absolute;
   bottom: 12px;
@@ -141,25 +140,6 @@ dd { margin: 0; }
   transform: translateX(-50%);
   pointer-events: none;
   color: #ffd166;
-}
-
-.games { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-.games section {
-  width: 300px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  border: 1px solid #26314f;
-  border-radius: 12px;
-  background: #0e1527;
-}
-.games h2 { font-size: 22px; }
-.games p { flex: 1; }
-/* Portal Clash is a page of its own, so its button is a link. */
-.games a.button {
-  display: grid; place-items: center; min-height: 56px; box-sizing: border-box; font-size: 18px;
-  background: #2f6fed; border-color: #2f6fed; color: #fff; text-decoration: none;
 }
 
 /* Between the two players, whose pieces are at the ends. */
@@ -179,19 +159,12 @@ dd { margin: 0; }
 .menu.center p { font-size: 16px; }
 .menu fieldset { border: 0; margin: 0; padding: 0; }
 .menu legend { padding: 0 0 6px; color: #a9b4cf; }
-.controls button[aria-pressed='true'], .panel button[aria-pressed='true'], .menu button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
+.panel button[aria-pressed='true'], .menu button[aria-pressed='true'] { background: #dfe6f7; color: #070b16; border-color: #dfe6f7; }
 .menu .keys { display: grid; gap: 6px; }
 .menu .keys p { font-size: 14px; color: #a9b4cf; }
 .menu .keys:empty { display: none; }
 
-.title nav[hidden] { display: none; }
-.title [data-help] { max-width: 620px; text-align: center; }
-
-.title h1 a { color: inherit; text-decoration: none; }
 a { color: #8fb8ff; }
-.contacts { display: block; width: 100%; height: 260px; background: #070b16; border: 1px solid #26314f; border-radius: 10px; }
-.contact-line { min-height: 3em; font-size: 18px; font-weight: 600; color: #ffb454; }
-.contact-line.ok { color: #7ee0a1; }
 
 .link .surface { touch-action: none; }
 .link .menu.center { width: 440px; }

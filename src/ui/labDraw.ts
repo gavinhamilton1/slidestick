@@ -266,46 +266,6 @@ export function drawSurface(canvas: HTMLCanvasElement, view: SurfaceView): void 
   }
 }
 
-/** The pads enlarged and the way round they are on the glass: filled when touching. */
-export function drawContacts(canvas: HTMLCanvasElement, c: Contacts, pxPerMm: number): void {
-  const { ctx, w, h } = prepareCanvas(canvas);
-  const s = CONFIG.lab.contactPxPerMm;
-  const r = (CONFIG.body.padDiameterMm / 2) * s;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (!c.pads) {
-    ctx.fillStyle = '#8a94ad';
-    ctx.font = '600 16px system-ui, sans-serif';
-    ctx.fillText(c.touching ? 'One touch so far' : 'Nothing touching yet', w / 2, h / 2);
-    return;
-  }
-  const centre = c.pads.find((p) => p.id === 'LIFT')!;
-  const zoom = s / pxPerMm;
-  const at = (p: { x: number; y: number }) => ({ x: w / 2 + (p.x - centre.x) * zoom, y: h / 2 + (p.y - centre.y) * zoom });
-  for (const p of c.others) {
-    const q = at(p);
-    ctx.fillStyle = '#ff6b6b';
-    ctx.beginPath();
-    ctx.arc(Math.min(w - 8, Math.max(8, q.x)), Math.min(h - 8, Math.max(8, q.y)), 7, 0, TAU);
-    ctx.fill();
-  }
-  for (const p of c.pads) {
-    const q = at(p);
-    const colour = p.touching ? '#7ee0a1' : '#ffb454';
-    ctx.beginPath();
-    ctx.arc(q.x, q.y, r, 0, TAU);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = colour;
-    ctx.setLineDash(p.touching ? [] : [6, 5]);
-    if (p.touching) { ctx.fillStyle = colour; ctx.fill(); }
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = p.touching ? '#070b16' : colour;
-    ctx.font = '700 22px system-ui, sans-serif';
-    ctx.fillText(p.touching ? '\u2713' : '?', q.x, q.y + 1);
-  }
-}
-
 /** When each pad was on the glass, as start and end times. */
 export class PadHistory {
   private readonly spans = new Map<PadId, { from: number; to: number | null }[]>();

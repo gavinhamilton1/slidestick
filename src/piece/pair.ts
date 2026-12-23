@@ -51,6 +51,9 @@ export abstract class SplitTracker<
     });
   }
 
+  /** Forget every touch, so that the next frame counts as new. */
+  protected forget(): void { this.sent = this.trackers.map(() => []); }
+
   tick(t: number): void {
     for (const tracker of this.trackers) tracker.tick(t);
   }
@@ -84,9 +87,15 @@ export function clusterTouches(points: readonly TouchPoint[], limit: number): To
 export class PairTracker extends SplitTracker<PieceTracker> {
   constructor(
     profile: PieceProfile, cfg: TrackerConfig, private readonly pair: PairConfig,
-    private readonly pxPerMm: number, private readonly heightPx: () => number,
+    private pxPerMm: number, private readonly heightPx: () => number,
   ) {
     super([new PieceTracker(profile, cfg, pxPerMm), new PieceTracker(profile, cfg, pxPerMm)]);
+  }
+
+  setPxPerMm(pxPerMm: number): void {
+    this.pxPerMm = pxPerMm;
+    for (const t of this.trackers) t.setPxPerMm(pxPerMm);
+    this.forget();
   }
 
   protected sort(touches: readonly TouchPoint[]): [TouchPoint[], TouchPoint[]] {

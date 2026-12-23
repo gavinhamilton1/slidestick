@@ -40,16 +40,17 @@ test('every link inside the website works, and the model can be downloaded', asy
 });
 
 test.describe('touch', () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
   test('the scratch warning comes before a Slidestick is used', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('It can scratch your screen')).toBeVisible();
     await page.getByRole('link', { name: 'Play now' }).click();
-    await expect(page.getByText('A Slidestick can scratch your screen')).toBeVisible();
-    await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
-    await page.getByRole('button', { name: 'Slidestick', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Look after your screen' })).toBeVisible();
-    await page.getByRole('button', { name: 'I understand' }).click();
-    await expect(page.getByRole('heading', { name: 'Look after your screen' })).toBeHidden();
+    const warning = page.locator('.menu').getByText('A Slidestick can scratch your screen');
+    await page.getByRole('link', { name: 'Play Rocket Blaster' }).click();
+    await expect(warning).toBeVisible();
+    await page.goto('/play/#duel');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(warning).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/waiting-duel.png` });
   });
 });

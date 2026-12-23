@@ -33,7 +33,7 @@ The sizes are how big each thing is on the glass.
 
 | Thing | Size | Today's colour | What it is and does |
 |---|---|---|---|
-| Table | The whole screen | `#081019` nearly black | The arena floor, tinted faintly blue at the bottom and orange at the top |
+| Table | The whole screen | `#081019` nearly black | The arena floor, tinted faintly blue at the bottom and orange at the top. No goals or half circles on it, because the only goals are the openings in the rings |
 | Blue ring | 54 mm across, about 3 mm thick | `#5fd4ff` | The wall around Blue's piece, with an **opening of 80 degrees**. Draw the opening at the top |
 | Orange ring | The same | `#ffa64d` | Exactly the same shape in orange, also with the opening at the top |
 | Frozen ring | The same | `#dcecff` ice white | Covered in frost. Either player can have it |

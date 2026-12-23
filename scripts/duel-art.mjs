@@ -236,25 +236,19 @@ for (const [name, c] of Object.entries(TEAMS)) {
       + `<path fill="url(#s)" d="M104 0H146L54 ${H}H12Z"/>`);
 
   // The game stretches the plain parts of this to fit the screen: see SLICES in src/duel/art.ts.
-  const cx = W / 2, cy = H / 2, wall = 2, line = 4.4, gap = 13, mouth = 20;
+  const cx = W / 2, cy = H / 2, wall = 2, line = 4.4, gap = 3;
   const end = (c) => {
-    const lights = `M${wall} ${cy - gap}V11Q${wall} ${wall} 11 ${wall}H${cx - mouth - 3.6}M${W - wall} ${cy - gap}V11Q${W - wall} ${wall} ${W - 11} ${wall}H${cx + mouth + 3.6}`;
+    const lights = `M${wall} ${cy - gap}V11Q${wall} ${wall} 11 ${wall}H${W - 11}Q${W - wall} ${wall} ${W - wall} 11V${cy - gap}`;
     const floor = `M${line} ${cy - gap}V13Q${line} ${line} 13 ${line}H${W - 13}Q${W - line} ${line} ${W - line} 13V${cy - gap}`;
-    let mesh = '';
-    for (let x = cx - mouth; x < cx + mouth; x += 2) mesh += `M${n(x)} 0L${n(x + 2)} 2M${n(x + 2)} 0L${n(x)} 2`;
     return path(`M0 0H18L16.5 ${wall}H11Q${wall} ${wall} ${wall} 11V16.5L0 18ZM${W} 0H${W - 18}L${W - 16.5} ${wall}H${W - 11}Q${W - wall} ${wall} ${W - wall} 11V16.5L${W} 18Z`, 'fill="#46536f" stroke="#1a2336" stroke-width=".3"')
-      + `<g opacity=".6">${neon(floor, c.main, c.main, 0.4, 7)}</g>` + `<g opacity=".4">${neon(`M${cx - mouth} ${line}A${mouth} ${mouth} 0 0 0 ${cx + mouth} ${line}`, c.main, c.main, 0.4, 5)}</g>`
-      + neon(lights, c.main, c.light, 0.6, 6)
-      + `<rect x="${cx - mouth}" width="${2 * mouth}" height="2" fill="${c.dark}"/>` + path(mesh, `stroke="${c.main}" stroke-width=".25" opacity=".8"`)
-      + [cx - mouth - 3, cx + mouth].map((x) => `<rect x="${x}" y="-.5" width="3" height="3.3" rx=".5" fill="url(#m)" stroke="#1a2336" stroke-width=".3"/>`).join('');
+      + `<g opacity=".6">${neon(floor, c.main, c.main, 0.4, 7)}</g>`
+      + neon(lights, c.main, c.light, 0.6, 6);
   };
-  const box = (c) => `<rect x="-1" y="${cy - 11}" width="4.2" height="22" rx=".8" fill="url(#k)" stroke="#1a2336" stroke-width=".3"/><rect x=".5" y="${cy - 8}" width="1.9" height="16" rx=".5" fill="#0c1424"/>${neon(`M1.45 ${cy - 6.3}V${cy + 6.3}`, c.main, c.light, 0.6, 3)}`;
   save('table-frame', 'arena walls and lines', [0, 0, W, H],
-    linear('m', [0, -0.5, 0, 2.8], [[0, '#56647c'], [0.4, '#dbe3ef'], [1, '#6f7f98']]) + linear('k', [0, 0, 3.2, 0], [[0, '#4b5872'], [0.7, '#94a3bb'], [1, '#56647c']]),
+    '',
     path(`M0 0H${W}V${H}H0ZM${wall} ${wall}V${H - wall}H${W - wall}V${wall}Z`, 'fill="#303c57"')
       + `<g fill="none" stroke="#8fa3c4" stroke-width=".55" opacity=".5"><path d="M${line} ${cy}H${W - line}"/><circle cx="${cx}" cy="${cy}" r="18"/></g><circle cx="${cx}" cy="${cy}" r="1.6" fill="#8fa3c4" opacity=".6"/>`
-      + end(TEAMS.orange) + `<g transform="rotate(180 ${cx} ${cy})">${end(TEAMS.blue)}</g>`
-      + box(TEAMS.blue) + `<g transform="rotate(180 ${cx} ${cy})">${box(TEAMS.orange)}</g>`);
+      + end(TEAMS.orange) + `<g transform="rotate(180 ${cx} ${cy})">${end(TEAMS.blue)}</g>`);
 }
 
 // ---- the winner's badge ----
@@ -353,14 +347,12 @@ for (const [name, c] of Object.entries(TEAMS)) {
       // floor, and what is painted on it
       + `<path fill="url(#ice)" d="M-20 452L370 338L560 288L1060 318L1160 356L1168 372L872 850H-20Z"/>`
       + `<path fill="#9fc0ea" opacity=".05" d="M560 288L800 302L420 850H60Z"/>`
-      + `<g fill="none" stroke="#93a8c8" stroke-width="5" opacity=".6"><path d="M345 346L1090 498M-20 500L900 826"/><ellipse cx="668" cy="420" rx="140" ry="50" transform="rotate(8 668 420)"/><path d="M752 299A126 48 6 0 0 1000 314"/></g>`
+      + `<g fill="none" stroke="#93a8c8" stroke-width="5" opacity=".6"><path d="M345 346L1090 498M-20 500L900 826"/><ellipse cx="668" cy="420" rx="140" ry="50" transform="rotate(8 668 420)"/></g>`
       + `<g opacity=".28" fill="none"><ellipse cx="872" cy="482" rx="150" ry="98" stroke="${O.main}" stroke-width="30" filter="url(#soft)"/><ellipse cx="872" cy="482" rx="150" ry="98" stroke="${O.main}" stroke-width="14"/></g>`
       // walls
       + `<path fill="#34415e" stroke="#141c2e" stroke-width="3" d="M-20 372L260 316L560 246L1080 268L1200 312V372L1168 372L1060 318L560 288L370 338L-20 452Z"/><path fill="#4d5b7a" d="M-20 340L260 296L560 232L1080 252L1220 300L1200 316L1080 270L560 248L260 318L-20 374Z"/>`
       + `<path fill="#34415e" stroke="#141c2e" stroke-width="3" d="M1168 372L1220 330V850H872Z"/><path fill="#4d5b7a" d="M1200 372L1220 360V850H960Z"/>`
-      + neon('M-10 412L240 344M-10 366L170 330', B.main, B.light, 8) + neon('M385 322L560 276L1058 304L1150 344M400 288L540 254M700 250L900 259', O.main, O.light, 6) + neon('M1150 392L890 838', O.main, O.light, 8) + neon('M1120 620L1030 790', B.main, B.light, 11) + neon('M1185 420L1160 466', O.main, O.light, 9)
-      + '<path fill="url(#clip)" stroke="#141c2e" stroke-width="3" d="M218 318L340 292L362 306V346L262 372L250 336Z"/><path fill="#17213a" d="M264 342L350 320V340L270 361Z"/>' + neon('M258 320L320 307', B.main, B.light, 5)
-      + '<path fill="url(#clip)" stroke="#141c2e" stroke-width="3" d="M1106 452L1186 470L1150 560L1066 538Z"/><path fill="#17213a" d="M1112 470L1166 482L1140 540L1086 526Z"/>' + neon('M1140 488L1120 526', O.main, O.light, 7)
+      + neon('M-10 412L300 326M-10 366L230 317', B.main, B.light, 8) + neon('M330 337L560 276L1058 304L1150 344M400 288L540 254M700 250L900 259', O.main, O.light, 6) + neon('M1150 392L890 838', O.main, O.light, 8) + neon('M1120 620L1030 790', B.main, B.light, 11) + neon('M1185 420L1160 466', O.main, O.light, 9)
       // Orange, in the air
       + `<path fill="url(#lit)" d="M900 0H1130L1060 240H760Z"/><g transform="translate(884 160) rotate(17)"><path d="${ellipse(0, 10, 185, 100)}" fill="none" stroke="${O.main}" stroke-width="40" opacity=".4" filter="url(#soft)"/>${ring(O, 188, 98, 22)}</g>`
       // Blue, on the table

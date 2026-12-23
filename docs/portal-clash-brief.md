@@ -274,7 +274,7 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 - **A piece only shows up while a hand is on it.** Let go and it disappears, even if it is still standing there. This is why the game is built around holding.
 - **Never need more than two pieces on the screen.** Two use eight touches, a standard iPad is reported to see about 11 and most tablets about 10.
 - **Boxes should be 38 mm**, so that a base fits with a little to spare.
-- Sizes in mm are a guess until the screen has been calibrated in the Touch Lab.
+- Sizes in mm are a guess until the screen has been measured, which Rocket Blaster and Puck Duel do by themselves the first time a Slidestick is held still on it.
 
 **Nobody has tried these figures and bases with Portal Clash on a real screen yet.** The tests imitate their touches.
 
@@ -289,6 +289,8 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 - **The celebration:** the board goes dark and the Time Crystal comes forward with beams of light behind it, then it floats over to the winners. All four of their figures gather round it and jump about with fireworks going off, including any that were knocked out, and "Teal wins!" goes across the other half. It takes about 7 seconds, faces the winner, and then the result comes up. With reduced motion turned on nobody jumps and there are no fireworks.
 - **For each team:** the vault with its 10 parts, which glows when it is one hit from full, and a small card with all four pieces. In a best of three, the crystals beside its name show the battles it has won.
 - **On pieces that can't play:** the resting badge.
+
+**The pause button** is in a bottom corner of the board. It stops everything, even in the middle of a shot, and has Resume, Change match, sound, reduced motion and Quit.
 
 **The menu** has the opponent, how good the computer is, a set of figures for each side, whether each player has printed figures or uses fingers, your colour against the computer, the length, sound and reduced motion. It remembers what you chose.
 

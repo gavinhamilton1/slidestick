@@ -1,5 +1,6 @@
 import { CONFIG } from '../config';
 import { audio } from '../game/audio';
+import { button, onTap } from './menuParts';
 import { isNonNegative, load, save } from './storage';
 
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
@@ -21,7 +22,7 @@ export function settingsButtons(onChange: (s: Settings) => void = () => {}): HTM
     const b = document.createElement('button');
     b.type = 'button';
     const show = () => { b.textContent = label(loadSettings()[key]); };
-    b.addEventListener('click', () => {
+    onTap(b, () => {
       save(key, !loadSettings()[key]);
       const now = loadSettings();
       audio.muted = now.muted;
@@ -44,8 +45,15 @@ const isControls = (v: unknown): v is Controls => v === 'slidestick' || v === 'f
 export const loadControls = (): Controls => load('controls', isControls) ?? 'slidestick';
 export const saveControls = (c: Controls): void => save('controls', c);
 
-export const isSetupDone = (kind: string): boolean => load(`setupDone.${kind}`, isBoolean) ?? false;
-export const markSetupDone = (kind: string): void => save(`setupDone.${kind}`, true);
+/** For when a game is waiting for the wrong one. It opens the game again. */
+export function otherControls(): HTMLButtonElement {
+  const next = loadControls() === 'fingers' ? 'slidestick' : 'fingers';
+  return button(next === 'fingers' ? 'Use my fingers' : 'Use a Slidestick', () => {
+    saveControls(next);
+    dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+}
+
 
 export const loadBest = (): number => load('best', isNonNegative) ?? 0;
 export const saveBest = (score: number): void => save('best', score);

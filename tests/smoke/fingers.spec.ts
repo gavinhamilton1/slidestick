@@ -29,14 +29,13 @@ async function send(page: Page, type: 'touchstart' | 'touchend', down: string): 
   }, { type, down, POINTS });
 }
 
-test('fingers can be chosen in setup and play Rocket Blaster', async ({ page }) => {
+test('fingers can be chosen in the settings and play Rocket Blaster', async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=0&debug=1');
-  await page.getByRole('button', { name: 'Play Rocket Blaster' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Fingers' }).click();
-  // Chrome on a Mac looks like an iPad, which has gestures to turn off.
-  const done = page.getByRole('button', { name: 'Done' });
-  if (await done.isVisible()) await done.click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Play Rocket Blaster' }).click();
   await expect(page.getByRole('heading', { name: 'Place your fingers' })).toBeVisible();
   const stage = page.locator('.play');
   await send(page, 'touchstart', 'TMR');
@@ -50,14 +49,17 @@ test('fingers can be chosen in setup and play Rocket Blaster', async ({ page }) 
   await send(page, 'touchend', '');
   await expect(stage).toHaveAttribute('data-phase', 'paused');
   await page.goto('/play/?sim=0');
+  await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('button', { name: 'Fingers' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('two hands play Puck Duel', async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=0&debug=1');
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Fingers' }).click();
-  await page.getByRole('button', { name: 'Play Puck Duel' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('link', { name: 'Play Puck Duel' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await send(page, 'touchstart', 'TMR');
   await expect(page.getByText('Waiting for Orange')).toBeVisible();
