@@ -54,6 +54,9 @@
 .clash .card:is([data-state='resting'], [data-state='out']) .stats { display: none; }
 .clash .card:is([data-state='resting'], [data-state='out']) em { display: block; }
 .clash .card[data-state='resting'] .rest { display: block; }
+/* It still has its crystal shot. */
+.clash .face .gem { position: absolute; left: 1px; top: 1px; width: 14px; height: 19px; clip-path: polygon(50% 0, 100% 30%, 78% 100%, 22% 100%, 0 30%); background: linear-gradient(120deg, #fff6b0, #7ff0f5 50%, #c792ff); }
+.clash .face .gem[hidden] { display: none; }
 /* How many rounds it has left to rest. */
 .clash .face .left { position: absolute; right: 0; bottom: 0; min-width: 16px; padding: 0 3px; border-radius: 6px; background: #ffd166; color: #10123e; font-size: 14px; font-weight: 800; line-height: 17px; text-align: center; }
 .clash .face .left:empty { display: none; }
@@ -100,6 +103,7 @@
 .clash .menu .rest-note { text-align: center; }
 .clash .menu b { color: #ffd166; }
 .clash .how, .clash .cast { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.clash .how { grid-template-columns: repeat(5, 1fr); }
 .clash .cast { gap: 8px 12px; }
 .clash .how li { display: grid; align-content: start; gap: 5px; }
 .clash .scene { position: relative; aspect-ratio: 1.7; overflow: hidden; border-radius: 10px; border: 2px solid #26407a; background: linear-gradient(100deg, #16463d 0 48%, #6a4fb0 49% 51%, #3a3140 52%); }

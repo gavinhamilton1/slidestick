@@ -23,7 +23,7 @@ import { Look } from './look';
 import { pictureUrl, Pictures } from './pictures';
 import { ClashScene, type Spot } from './scene';
 import { ClashSound } from './sound';
-import { ClashWorld, type Round } from './world';
+import { ClashWorld, CRYSTAL, type Round } from './world';
 
 const C = CONFIG.clash, S = CONFIG.showdown;
 const SIDES = [0, 1] as const;
@@ -92,6 +92,8 @@ async function start(root: HTMLElement): Promise<void> {
   let mouse: { side: Side; box: number } | null = null; // what the mouse is holding
   let news: Pair<string> = ['', '']; // for each side
   const newsFor: Pair<number> = [0, 0];
+  // Whose each printed base is, for when it's on the crystal and not in anybody's box: 1 to 4 and 5 to 8, until one of them turns up in a box.
+  const owners = ROSTER.map(({ side }) => side);
   let game = 0; // so an old round can't carry on into a new game
 
   const cards = SIDES.map((side) => new TeamCards(side, look, (id) => pickCard(side, id)));
@@ -146,6 +148,7 @@ async function start(root: HTMLElement): Promise<void> {
   function newGame(): void {
     game++;
     if (matchWon()) { wins = [0, 0]; rounds = 0; }
+    if (rounds === 0) { met.clear(); ROSTER.forEach(({ side }, id) => { owners[id] = side; }); }
     showScore();
     world = new ClashWorld(random);
     scene.reset();
@@ -300,6 +303,17 @@ async function start(root: HTMLElement): Promise<void> {
     }
   }
   const blockedBox = 'That box is blocked!';
+  /** Why a side can't put a piece on the crystal now, or nothing if it can. */
+  function notCrystal(side: Side, id: number): string {
+    if (onCrystal(other(side))) return `${look.name(other(side))} is on the crystal!`;
+    if (world.hasCrystal(id)) return '';
+    const { name } = look.champion(id), { dragon, hero } = look.figures(side).cast;
+    return world.state.used[id] ? `The ${name} has had its crystal shot!` : `Only the ${dragon.name} and the ${hero.name} can use the crystal!`;
+  }
+  /** There is only room for one, so whoever gets there first has it. The computer chooses before you do. */
+  function onCrystal(side: Side): boolean {
+    return [charge.who[side], locked[side], isBot(side) ? bot : null].some((p) => p?.box === CRYSTAL);
+  }
   /** Tells a player something, or everyone if they share one end. */
   function tell(side: Side, text: string): void {
     for (const s of table() ? [side] : SIDES) { news[s] = text; newsFor[s] = 2.5; }
@@ -315,10 +329,13 @@ async function start(root: HTMLElement): Promise<void> {
 
   if (!touches) {
     surface.addEventListener('pointerdown', (e) => {
-      const r = surface.getBoundingClientRect(), at = scene.boxAt(e.clientX - r.left, e.clientY - r.top);
+      const r = surface.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const at = scene.boxAt(x, y) ?? (scene.onCrystal(x, y) ? { side: (locked[0] ? 1 : 0) as Side, box: CRYSTAL } : null);
       if (!at || phase !== 'pick' || isBot(at.side) || locked[at.side]) return;
       if (world.state.blocked[at.side] === at.box) { tell(at.side, blockedBox); return; }
       if (chosen[at.side] === null) { tell(at.side, `${look.name(at.side)}, choose one of your cards first.`); return; }
+      const no = at.box === CRYSTAL ? notCrystal(at.side, chosen[at.side]!) : '';
+      if (no) { tell(at.side, no); return; }
       mouse = at;
       surface.setPointerCapture(e.pointerId);
     });
@@ -326,20 +343,47 @@ async function start(root: HTMLElement): Promise<void> {
     addEventListener('blur', () => { mouse = null; });
   }
 
-  /** What each side has down in its boxes, and whether anything is down at all. */
+  /** A base in somebody's box is theirs, and so is the rest of its half. The other half is the other player's. Any that have been seen stay as they were. */
+  const met = new Set<number>();
+  function learn(id: number, side: Side): void {
+    met.add(id);
+    owners.forEach((_, n) => { if (n === id || !met.has(n)) owners[n] = ROSTER[n]!.side === ROSTER[id]!.side ? side : other(side); });
+  }
+
+  /** What each side has down in its boxes or on the crystal, and whether anything is down at all. */
   function held(now: number): { picks: Pair<Pick | null>; any: boolean; pieces: Pair<Spot | null> } {
     const picks: Pair<Pick | null> = [locked[0], locked[1]];
     const pieces: Pair<Spot | null> = [null, null];
     let any = false;
     if (mouse && chosen[mouse.side] !== null) picks[mouse.side] = { id: chosen[mouse.side]!, box: mouse.box };
+    const people = SIDES.filter((side) => !isBot(side));
     const bare = (x: number, y: number) => {
       const at = scene.boxAt(x, y);
-      return at !== null && fingers(at.side);
+      return at ? fingers(at.side) : scene.onCrystal(x, y) && people.every(fingers);
     };
-    for (const h of touches?.holds(now, bare) ?? []) {
-      const at = scene.boxAt(h.x, h.y);
+    /** Who is holding something on the crystal. */
+    const whose = (id: number | null, x: number, y: number): Side | null => {
+      if (people.length === 1) return people[0]!;
+      if (id !== null) return hands[0] === hands[1] ? owners[id]! : hands[0] === 'figures' ? 0 : 1;
+      const free = people.filter((side) => !picks[side] && chosen[side] !== null), already = free.find((side) => charge.who[side]?.box === CRYSTAL);
+      if (already !== undefined) return already;
+      const can = free.filter((side) => world.hasCrystal(chosen[side]!)), maybe = can.length ? can : free;
+      // If it could be either of them, it's whoever is nearer.
+      return maybe.length > 1 ? scene.nearer(x, y) : maybe[0] ?? null;
+    };
+    const down = (touches?.holds(now, bare) ?? []).map((h) => ({ h, box: scene.boxAt(h.x, h.y) }));
+    down.sort((a, b) => Number(!a.box) - Number(!b.box)); // the crystal last, once we know who is in their boxes
+    for (const { h, box } of down) {
+      const middle = !box && scene.onCrystal(h.x, h.y), side = middle ? whose(h.id, h.x, h.y) : null;
+      if (middle) any = true;
+      if (middle && side === null) {
+        if (phase === 'pick') for (const s of people) if (!picks[s]) tell(s, fingers(s) ? 'Tap a card first!' : 'Tap a card first, or hold a printed piece here.');
+        continue;
+      }
+      const at = box ?? (side === null ? null : { side, box: CRYSTAL });
       if (!at || isBot(at.side)) continue;
       any = true;
+      if (box && h.id !== null) learn(h.id, at.side);
       if (h.id !== null) pieces[at.side] = { x: h.x, y: h.y };
       if (picks[at.side] || phase !== 'pick') continue;
       if (world.state.blocked[at.side] === at.box) { tell(at.side, blockedBox); continue; }
@@ -347,10 +391,21 @@ async function start(root: HTMLElement): Promise<void> {
       const id = h.id === null ? chosen[at.side] : teamOf(at.side).find((n) => ROSTER[n]!.kind === ROSTER[h.id!]!.kind)!;
       if (id === null) { tell(at.side, fingers(at.side) ? 'Tap a card first!' : `${look.name(at.side)}, tap a card first, or hold a printed piece in a box.`); continue; }
       if (!world.canPick(at.side, id)) { tell(at.side, whyNot(id)); continue; }
+      const no = at.box === CRYSTAL ? notCrystal(at.side, id) : '';
+      if (no) { tell(at.side, no); continue; }
       chosen[at.side] = id;
       picks[at.side] = { id, box: at.box };
     }
     return { picks, any, pieces };
+  }
+
+  /** Reminds a side that the piece it has chosen could go on the crystal. */
+  function orCrystal(side: Side, or: string): string {
+    return canCrystal(side) ? `${or} the crystal` : '';
+  }
+  function canCrystal(side: Side): boolean {
+    const id = chosen[side]!;
+    return id !== null && !onCrystal(other(side)) && world.canPick(side, id) && world.hasCrystal(id);
   }
 
   /** What a side needs to do next. If they share one end, both sides get the same. */
@@ -360,12 +415,12 @@ async function start(root: HTMLElement): Promise<void> {
     if (touch) {
       if (busy[reader]) return '';
       if (!fingers(reader)) return 'Hold a piece in a box!';
-      return chosen[reader] === null ? 'Tap a card!' : 'Hold a finger in a box!';
+      return chosen[reader] === null ? 'Tap a card!' : `Hold a finger in a box${orCrystal(reader, ', or on')}!`;
     }
     const side: Side = locked[0] ? 1 : 0;
     if (busy[side]) return '';
     const who = opponent === 'person' ? `${look.name(side)}: ` : '';
-    return chosen[side] === null ? `${who}${who ? 'c' : 'C'}hoose a card!` : `${who}${who ? 'p' : 'P'}ress and hold a box!`;
+    return chosen[side] === null ? `${who}${who ? 'c' : 'C'}hoose a card!` : `${who}${who ? 'p' : 'P'}ress and hold a box${orCrystal(side, ' or')}!`;
   }
 
   function picking(dt: number, now: number): void {
@@ -469,7 +524,7 @@ async function start(root: HTMLElement): Promise<void> {
     // The computer has made up its mind before you start.
     const who: Pair<Pick | null> = [charge.who[0], charge.who[1]];
     if (bot && phase === 'pick') who[1] ??= bot;
-    scene.update(dt, { charge: charge.level, who, hidden: [secret(0), secret(1)], printed, world: known });
+    scene.update(dt, { charge: charge.level, who, hidden: [secret(0), secret(1)], printed, world: known, offer: phase === 'pick' ? SIDES.find((side) => !isBot(side) && !locked[side] && !charge.who[side] && canCrystal(side)) ?? null : null });
     app.render();
   }
   const loop = () => {

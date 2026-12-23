@@ -226,13 +226,16 @@ const clash = {
   vault: 10, // hits to fill it, which wins the Time Crystal. Redraw its pictures if you change it: scripts/vault-gauges.mjs
   rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
+  // Who can fire from the Time Crystal, once each in a battle. It hits every box at this much of their attack, rounded up.
+  crystal: { kinds: ['dragon', 'hero'] as readonly string[], power: 0.5 },
   chargeS: 0.8, // holding a piece still for this long charges it
   leakS: 0.5, // a full charge drains away in this long once it's let go
   graceS: 0.12, // a piece can flicker out for this long without losing any charge
   botWaitS: [0.1, 0.5] as const, // how long the computer takes to start charging after you
   bot: {
     easy: { wander: 1 }, normal: { wander: 0.4 }, hard: { wander: 0 }, // how often it picks at random
-    value: { defence: 1, attack: 1.5, energy: 4, scouted: 1.3 },
+    value: { defence: 1, attack: 1.5, energy: 4, scouted: 1.3, crystal: 2.5 },
+    crystal: 0.2, // how often it uses the crystal when it's picking at random and could
   },
   // The show, in seconds from both being charged.
   meetS: 0.35, // to see who the other side has played

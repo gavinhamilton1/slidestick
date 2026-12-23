@@ -9,7 +9,7 @@ import { Particles } from './particles';
 import { makeShapes, type Pictures, type Shapes } from './pictures';
 import type { Puppet } from './puppet';
 import type { ClashSound } from './sound';
-import type { ClashWorld, Round } from './world';
+import { CRYSTAL, type ClashWorld, type Round } from './world';
 
 const C = CONFIG.clash;
 const SEATS = [0, 1] as const; // the near end of the tablet and the far one
@@ -32,11 +32,14 @@ export interface View {
   /** Where each side's printed piece is, if it is using one. It takes the champion's place. */
   printed: readonly [Spot | null, Spot | null];
   world: ClashWorld;
+  /** A side that could put the piece it has chosen on the crystal. */
+  offer: Side | null;
 }
 
-type Hit = { side: Side; to: Spot; hit: boolean };
+/** `part` is for one of the three from the crystal. */
+type Hit = { side: Side; box: number; to: Spot; hit: boolean; part: number | null };
 /** A side's turn to fire. The preview runs ahead of the shot, to show where it will go. */
-interface Firing { side: Side; box: number; drawn: number; fade: number; preview: (drawn: number, fade: number) => void }
+interface Firing { side: Side; boxes: number[]; drawn: number; fade: number; previews: ((drawn: number, fade: number) => void)[] }
 /** How far the winners' celebration has got. The first two go from 0 to 1, and the last is in seconds. */
 interface Party { side: Side; grown: number; moved: number; age: number }
 interface Job { age: number; length: number; step: (t: number) => void; done: () => void }
@@ -65,7 +68,6 @@ export class ClashScene {
   private readonly ghosts = new Container();
   private readonly rings = new Graphics();
   private readonly shots = new Container();
-  private readonly beams = new Graphics();
   private readonly signs = new Container();
   private puppets: Puppet[] = []; // all eight, by piece
   private readonly secrets: Text[];
@@ -148,14 +150,13 @@ export class ClashScene {
     this.world.addChild(this.aims, this.ghosts, this.particles.solid);
     this.world.addChild(this.home);
     this.rings.blendMode = 'normal';
-    this.beams.blendMode = 'add';
     this.rays.blendMode = 'add';
     this.celebration.visible = false;
     this.celebration.addChild(this.shade, this.rays);
     this.halo = glow(this.celebration);
     this.prize = sprite('crystal-only', this.celebration);
     this.celebration.addChild(this.team);
-    this.world.addChild(this.rings, this.shots, this.beams);
+    this.world.addChild(this.rings, this.shots);
     this.secrets = SIDES.map((s) => {
       const t = new Text({ text: '?', style: { fontFamily: FONT, fontSize: 96, fontWeight: '900', fill: look.ink(s).pale, stroke: { color: NAVY, width: 16, join: 'round' } } });
       t.anchor.set(0.5);
@@ -268,6 +269,7 @@ export class ClashScene {
   }
 
   boxMiddle(side: Side, i: number): Spot {
+    if (i === CRYSTAL) return { x: this.layout.width / 2, y: this.layout.height / 2 };
     const b = this.layout.box(side, i);
     return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   }
@@ -275,6 +277,16 @@ export class ClashScene {
   boxAt(x: number, y: number): { side: Side; box: number } | null {
     const at = this.layout.anyBoxAt(x, y);
     return at && { side: at.side, box: at.box };
+  }
+
+  /** On the crystal, which is as big as a box or not far off. The boxes come first where they are close to it. */
+  onCrystal(x: number, y: number): boolean {
+    return !this.boxAt(x, y) && Math.hypot(x - this.layout.width / 2, y - this.layout.height / 2) < this.layout.size * 0.55;
+  }
+
+  /** Whose half of the board this is. */
+  nearer(x: number, y: number): Side {
+    return (this.layout.facing ? y > this.layout.height / 2 : x < this.layout.width / 2) ? 0 : 1;
   }
 
   /** The way to the other side: 1 is right or up. */
@@ -292,6 +304,8 @@ export class ClashScene {
   /** Beside a side's box, towards the middle, where a printed piece and a hand don't cover it. */
   private beside(side: Side, far: number): Spot {
     const m = this.boxMiddle(side, this.row[side]), s = this.layout.size;
+    // The boxes are close to the crystal, so go along the rift from there.
+    if (this.row[side] === CRYSTAL) return this.layout.facing ? { x: m.x + this.way(side) * s * (0.5 + far), y: m.y } : { x: m.x, y: m.y + s * (0.5 + far) };
     return this.layout.facing ? { x: m.x, y: m.y - this.way(side) * s * (0.5 + far) } : { x: m.x + this.way(side) * s * (0.5 + far), y: m.y };
   }
 
@@ -354,6 +368,14 @@ export class ClashScene {
 
   private charging(dt: number, view: View): void {
     const s = this.layout.size, g = this.rings.clear();
+    if (view.offer !== null && !this.playing) {
+      // The crystal is there for the taking.
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 4), r = s * (0.56 + (this.calm_ ? 0 : beat * 0.05)), { x, y } = this.boxMiddle(0, CRYSTAL);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + (this.calm_ ? 0 : this.time * 0.5);
+        for (const [width, color] of [[0.075, NAVY], [0.045, this.look.ink(view.offer).bright]] as const) g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r).arc(x, y, r, a, a + 0.3).stroke({ width: s * width, color, cap: 'round', alpha: 0.6 + beat * 0.4 });
+      }
+    }
     for (const side of SIDES) {
       const target = this.playing ? 0 : view.charge[side], box = view.who[side]?.box ?? null, secret = this.secrets[side]!;
       this.charged[side] = this.playing ? Math.max(0, this.charged[side] - dt * 3) : target;
@@ -367,7 +389,7 @@ export class ClashScene {
       pool.width = pool.height = s * (2 + v * 1.6 + Math.sin(this.time * 14) * 0.08 * v);
       pool.alpha = v * 0.75;
       this.slabs[side]!.forEach((slab, i) => {
-        const lit = box === i || (this.playing && (this.row[side] === i || (this.firing?.side === other(side) && this.firing.box === i)));
+        const lit = box === i || (this.playing && (this.row[side] === i || (this.firing?.side === other(side) && this.firing.boxes.includes(i))));
         const wave = 0.8 + 0.2 * Math.sin(this.time * 3 + i * 0.9 + side * 2);
         slab.alpha = lit ? 1 : this.playing ? 0.75 : 0.86 + 0.14 * wave;
         const k = Math.round(255 * (lit ? 1 : 0.72 + 0.2 * wave));
@@ -398,17 +420,18 @@ export class ClashScene {
     this.aims.clear();
     if (!f) return;
     f.fade = Math.max(0, f.fade - dt * 3);
-    f.preview(f.drawn, f.fade);
+    for (const preview of f.previews) preview(f.drawn, f.fade);
     if (f.drawn < 1) return;
-    const s = this.layout.size, { tint } = this.look.ink(f.side), to = this.boxMiddle(other(f.side), f.box);
+    const s = this.layout.size, { tint } = this.look.ink(f.side);
     const w = s * 1.1 * (1 + 0.03 * Math.sin(this.time * 14));
-    for (const [width, color] of [[0.12, NAVY], [0.07, tint], [0.03, 0xffffff]] as const) {
+    for (const box of f.boxes) for (const [width, color] of [[0.12, NAVY], [0.07, tint], [0.03, 0xffffff]] as const) {
+      const to = this.boxMiddle(other(f.side), box);
       this.rings.roundRect(to.x - w / 2, to.y - w / 2, w, w, s * 0.14).stroke({ width: s * width, color, alpha: Math.min(1, f.fade * 2) });
     }
   }
 
   /** A thinner version of the champion's own attack, running along the way it will go. */
-  private preview({ side, to }: Hit): Firing['preview'] {
+  private preview({ side, to }: Hit): Firing['previews'][number] {
     const w = this.look.champion(this.round!.picks[side].id).weapon, path = this.path(side, to), { bright, tint, deep, pale } = this.look.ink(side);
     const line = (end: number, from = 0) => Array.from({ length: 41 }, (_, i) => path(lerp(from, end, i / 40)));
     const stroke = (points: Spot[], width: number, color: number, alpha: number) => {
@@ -525,7 +548,7 @@ export class ClashScene {
     if (id === null || !box.visible) return;
     const piece = view.world.state.pieces[id]!;
     if (on) this.shown[side] = this.playing ? this.shown[side] : piece.defence;
-    const defence = this.shown[side], text = `Attack ${piece.attack}   Defence ${defence}`, scale = Math.max(0.42, Math.min(0.7, s / 310));
+    const defence = this.shown[side], text = `Attack ${view.world.power(id, this.row[side])}   Defence ${defence}`, scale = Math.max(0.42, Math.min(0.7, s / 310));
     if (words.text !== text) {
       words.text = text;
       const share = defence / piece.max;
@@ -538,7 +561,11 @@ export class ClashScene {
     box.rotation = seat * Math.PI;
     // The two are the same way round the box for each reader, or one behind the other beside a printed piece.
     if (!on) box.position.set(m.x, m.y + s * (seat === 0 ? 0.44 : -0.44));
-    else if (this.table) box.position.set(m.x, this.beside(side, side === seat ? 0.17 : 0.4).y);
+    else if (this.row[side] === CRYSTAL) {
+      // Each reads it on their own right, along the rift.
+      const at = this.beside(0, 0.2), far = this.layout.facing ? at.x - m.x + 100 * scale : 0;
+      box.position.set(m.x + far * (seat === 0 ? 1 : -1), this.layout.facing ? m.y : at.y);
+    } else if (this.table) box.position.set(m.x, this.beside(side, side === seat ? 0.17 : 0.4).y);
     else if (this.layout.facing) box.position.set(m.x, this.beside(side, 0.17).y);
     // Out of the way of its shot, which can only go down from the top box.
     else box.position.set(this.beside(side, 0.2).x + this.way(side) * 150 * scale, m.y + s * (this.row[side] === 0 ? -0.3 : 0.45));
@@ -653,9 +680,13 @@ export class ClashScene {
 
   /** One side takes aim, fires and lands its shot. */
   private async turn(side: Side, round: Round): Promise<void> {
-    const s = this.layout.size, at = this.aim(side, round);
+    const s = this.layout.size, shots = this.shotsOf(side, round), split = shots.length > 1;
     this.clearGhosts();
-    const me: Firing = this.firing = { side, box: round.to[side], drawn: 0, fade: 1, preview: this.preview(at) };
+    const me: Firing = this.firing = { side, boxes: shots.map(({ box }) => box), drawn: 0, fade: 1, previews: shots.map((at) => this.preview(at)) };
+    if (split) {
+      this.sound.rise(C.aimS);
+      this.news('Crystal shot!', this.look.ink(side).pale);
+    }
     const move = (how: (c: Puppet) => void) => { const c = this.champion(side); if (c) how(c); };
     void this.run(C.aimS * 0.6, (t) => { me.drawn = smooth(t); });
     // Lean back and draw breath while the preview runs across.
@@ -674,7 +705,7 @@ export class ClashScene {
       .then(() => this.run(0.4, (t) => { move((c) => { c.lunge = 1 - smooth(t); }); }));
     // It fades as the real thing follows it.
     void this.run(C.fireS, (t) => { me.fade = 1 - t * 0.6; });
-    await this.attack(at);
+    await Promise.all(shots.map((at) => this.attack(at)));
     this.blocked[other(side)] = null;
     if (round.hits[side]) {
       this.freeze = this.calm_ ? 0 : C.freezeS;
@@ -682,24 +713,29 @@ export class ClashScene {
       this.lens.colour(this.look.ink(side).bright, 0.16);
     }
     this.onLand(side);
-    this.land(side, round);
+    for (const at of this.shotsOf(side, round)) this.land(at, round);
   }
 
   private attack(at: Hit): Promise<void> {
     const w = this.look.champion(this.round!.picks[at.side].id).weapon;
-    if (w.type === 'fire') return this.breathe(at);
-    if (w.type === 'beam') return this.wait(C.fireS - C.beamS - 0.1).then(() => this.laser(at, w.width));
-    return this.volley(at, w.type, w.count, w.size);
+    const thin = at.part === null ? 1 : 0.7; // a third of the way each, so there's less of it
+    if (w.type === 'fire') return this.breathe(at, thin);
+    if (w.type === 'beam') return this.wait(C.fireS - C.beamS - 0.1).then(() => this.laser(at, w.width * thin));
+    return this.volley(at, w.type, w.count, w.size * thin);
   }
 
-  /** The middle of their champion for a hit, or the empty box for a miss. */
-  private aim(side: Side, { hits, to }: Round): Hit {
-    const them = other(side), hit = hits[side];
-    return { side, hit, to: hit ? this.target(them) : this.boxMiddle(them, to[side]) };
+  /** Where a side's shot goes, or all three of them from the crystal: the middle of their champion for a hit, or an empty box. */
+  private shotsOf(side: Side, { picks, hits, to }: Round): Hit[] {
+    const them = other(side), split = picks[side].box === CRYSTAL;
+    return (split ? [0, 1, 2] : [to[side]]).map((box) => {
+      const hit = hits[side] && box === to[side];
+      return { side, box, hit, to: hit ? this.target(them) : this.boxMiddle(them, box), part: split ? box : null };
+    });
   }
 
   /** Where a side's attack comes from. A shot from a printed piece comes out from under its edge. */
   private muzzle(side: Side): Spot {
+    if (this.row[side] === CRYSTAL) return this.gem; // which does the firing
     const at = this.printed[side], c = this.champion(side);
     if (!at) return c?.muzzle ?? this.boxMiddle(side, this.row[side]);
     const to = this.gem, a = Math.atan2(to.y - at.y, to.x - at.x), far = this.layout.size * 0.5;
@@ -716,7 +752,7 @@ export class ClashScene {
       const a = this.muzzle(side), c = this.gem;
       const first = Math.hypot(c.x - a.x, c.y - a.y), second = Math.hypot(to.x - c.x, to.y - c.y), u = t * (first + second);
       return u < first ? { x: lerp(a.x, c.x, u / first), y: lerp(a.y, c.y, u / first) }
-        : { x: lerp(c.x, to.x, (u - first) / second), y: lerp(c.y, to.y, (u - first) / second) };
+        : { x: lerp(c.x, to.x, (u - first) / (second || 1)), y: lerp(c.y, to.y, (u - first) / (second || 1)) };
     };
   }
 
@@ -741,8 +777,8 @@ export class ClashScene {
     }
   }
 
-  private async breathe({ side, to }: Hit): Promise<void> {
-    this.sound.roar();
+  private async breathe({ side, to, part }: Hit, thick: number): Promise<void> {
+    if (!part) this.sound.roar(); // once is enough for all three
     const s = this.layout.size, path = this.path(side, to), cross = this.through(side, to), n = 14;
     const points = Array.from({ length: n }, () => new Point());
     const rope = new MeshRope({ texture: this.look.texture('fire', side), points });
@@ -752,7 +788,7 @@ export class ClashScene {
     light.tint = this.look.ink(side).tint;
     light.width = light.height = s * 2.4;
     // The rope is as thick as its picture is tall, so shrink it and stretch the points to match.
-    const k = (s * 1.05) / rope.texture.height;
+    const k = (s * 1.05 * thick) / rope.texture.height;
     rope.scale.set(k);
     this.shots.addChild(light, rope);
     await this.run(C.fireS, (t) => {
@@ -783,11 +819,11 @@ export class ClashScene {
   }
 
   /** Arrows, bolts and everything else that flies, one after another. The last lands as everything else does. */
-  private async volley({ side, to }: Hit, type: Shot, count: number, size: number): Promise<void> {
+  private async volley({ side, to, part }: Hit, type: Shot, count: number, size: number): Promise<void> {
     const s = this.layout.size, gap = 0.12, flight = C.fireS - gap * (count - 1), path = this.path(side, to), cross = this.through(side, to), texture = this.look.texture(type, side), { grip, spin, ease } = SHOTS[type], hold = (s * size) / texture.width;
     const one = async (i: number) => {
       if (i > 0) await this.wait(i * gap);
-      this.sound.shot(type, i);
+      if (!part) this.sound.shot(type, i);
       this.particles.burst(8, s * 3, { texture: this.shapes.spark, ...this.muzzle(side), life: 0.3, size: s * 0.2, colour: this.look.ink(side).pale, fade: this.look.ink(side).tint, streak: true, drag: 3 });
       const shot = new Sprite(texture), light = new Sprite(this.shapes.glow), out = (i - (count - 1) / 2) * s * 0.3;
       shot.anchor.set(grip, 0.5);
@@ -823,15 +859,16 @@ export class ClashScene {
     await Promise.all(Array.from({ length: count }, (_, i) => one(i)));
   }
 
-  private async laser({ side, to }: Hit, thick: number): Promise<void> {
-    this.sound.laser();
+  private async laser({ side, to, part }: Hit, thick: number): Promise<void> {
+    if (!part) this.sound.laser();
     this.shake = Math.max(this.shake, 4);
-    const s = this.layout.size, path = this.path(side, to), cross = this.through(side, to), g = this.beams;
+    const s = this.layout.size, path = this.path(side, to), cross = this.through(side, to), g = new Graphics();
+    g.blendMode = 'add';
     const muzzle = new Sprite(this.shapes.glow);
     muzzle.anchor.set(0.5);
     muzzle.blendMode = 'add';
     muzzle.tint = this.look.ink(side).bright;
-    this.shots.addChild(muzzle);
+    this.shots.addChild(muzzle, g);
     const draw = (from: number, end: number, power: number) => {
       const steps = 24, line = Array.from({ length: steps + 1 }, (_, i) => path(lerp(from, end, i / steps)));
       line[0] = from === 0 ? this.muzzle(side) : line[0]!;
@@ -861,13 +898,13 @@ export class ClashScene {
     await this.run(C.beamS, (t) => { cross(t); draw(0, t, 1); });
     // It burns on for a moment after it lands.
     await this.run(0.1, () => draw(0, 1, 1.1));
-    void this.run(0.22, (t) => draw(t * 0.6, 1, 1 - t)).then(() => { g.clear(); muzzle.destroy(); });
+    void this.run(0.22, (t) => draw(t * 0.6, 1, 1 - t)).then(() => { g.destroy(); muzzle.destroy(); });
   }
 
-  private land(side: Side, round: Round): void {
-    const { to, hit } = this.aim(side, round), them = other(side), s = this.layout.size, P = this.particles, tex = this.shapes;
+  private land({ side, to, hit, part }: Hit, round: Round): void {
+    const them = other(side), s = this.layout.size, P = this.particles, tex = this.shapes;
     const near = this.way(side) === 1, facing = this.layout.facing ? (near ? -Math.PI / 2 : Math.PI / 2) : near ? 0 : Math.PI;
-    this.sound.boom(hit);
+    if (hit || part === null) this.sound.boom(hit); // one of the three always hits
     this.lens.wave(to.x, to.y, hit ? 26 : 9, hit ? 820 : 480);
     this.shake = Math.max(this.shake, hit ? 17 : 6);
     P.add({ texture: tex.glow, ...to, life: hit ? 0.5 : 0.35, size: s * (hit ? 3.4 : 1.8), end: s, colour: this.look.ink(side).bright });
@@ -877,7 +914,7 @@ export class ClashScene {
     P.burst(hit ? 12 : 9, s * 2, { texture: tex.smoke, ...to, life: 1.3, size: s * 0.6, end: s * 1.1, colour: 0x8b93a8, alpha: 0.5, drag: 2.5, solid: true });
     P.burst(hit ? 14 : 8, s * 4, { texture: tex.rock, x: to.x, y: to.y, life: 1, size: s * 0.15, end: s * 0.08, colour: this.look.figures(them).from === 'castle' ? 0x9fb1b6 : 0x8f8a8c, gravity: 1100, spin: 9, solid: true }, facing, 2.4);
     if (!hit) {
-      this.words('Miss', to, s * 0.2, 0xcdd6f0);
+      if (part === null) this.words('Miss', to, s * 0.2, 0xcdd6f0);
       return;
     }
     const c = this.champion(them);
@@ -1106,7 +1143,6 @@ export class ClashScene {
   reset(): void {
     this.jobs = [];
     this.particles.clear();
-    this.beams.clear();
     for (const box of [this.shots, this.signs]) for (const c of box.removeChildren()) c.destroy();
     for (const c of this.puppets) c.visible = false;
     for (const side of SIDES) { this.on[side] = null; this.seen[side] = 0; }

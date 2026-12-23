@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { choose } from '../../src/clash/bot';
 import { Charge } from '../../src/clash/charge';
-import { ClashWorld } from '../../src/clash/world';
+import { ClashWorld, CRYSTAL } from '../../src/clash/world';
 import { CONFIG } from '../../src/config';
+import type { Level } from '../../src/showdown/bot';
 import { seeded, type Pick, type Side } from '../../src/showdown/world';
 
 const C = CONFIG.clash, CARDS = CONFIG.showdown.cards;
@@ -12,6 +13,13 @@ const picks = (a: number, b: number): [Pick, Pick] => [{ id: a, box: 0 }, { id: 
 const aim = (teal: boolean, orange: boolean): [number, number] => [teal ? 0 : 1, orange ? 0 : 1];
 const world = (seed = 1) => ClashWorld.seeded(seed);
 const out = (w: ClashWorld, ...ids: number[]) => { for (const id of ids) w.state.pieces[id]!.defence = 0; };
+/** What two computers play. If they both want the crystal, one of them got there first. */
+function both(w: ClashWorld, a: Level, b: Level, random: () => number): [Pick, Pick] {
+  const p: [Pick, Pick] = [choose(w, 0, a, random), choose(w, 1, b, random)];
+  if (p[0].box === CRYSTAL && p[1].box === CRYSTAL) { const late: Side = random() < 0.5 ? 0 : 1; p[late] = { ...p[late], box: w.boxes(late)[0]! }; }
+  return p;
+}
+
 describe('Portal Clash charge', () => {
   const hold = (c: Charge, s: number, held: [Pick | null, Pick | null]) => {
     let ready = false;
@@ -140,6 +148,49 @@ describe('Portal Clash rules', () => {
     }
   });
 
+  it('fires at every box from the crystal with half the power, once each for the Dragon and the Hero', () => {
+    const w = world(), on = (id: number, them: number): [Pick, Pick] => [{ id, box: CRYSTAL }, { id: them, box: 2 }];
+    expect(w.state.pieces.map((_, id) => w.hasCrystal(id))).toEqual([true, false, true, false, false, false, true, true]);
+    for (const id of [GUARD, SCOUT]) expect(() => w.play(on(id, RUNNER))).toThrow();
+    expect(() => w.play([{ id: DRAGON, box: CRYSTAL }, { id: DRONE, box: CRYSTAL }])).toThrow(); // there's only room for one
+    const r = w.play(on(DRAGON, RUNNER), [0, 1]); // wherever it was aimed
+    expect(r.hits).toEqual([true, false]);
+    expect(r.to).toEqual([2, 1]);
+    expect(r.after).toEqual([CARDS.dragon.defence, CARDS.hero.defence - 2]);
+    expect(w.state.energy).toEqual([1, 0]);
+    expect(w.hasCrystal(DRAGON)).toBe(false);
+    expect(w.hasCrystal(DRONE)).toBe(true);
+    expect(w.power(HERO, CRYSTAL)).toBe(2); // half of 3, rounded up
+    w.play(on(HERO, DRONE), [0, CRYSTAL]);
+    expect(w.state.pieces[HERO]!.defence).toBe(CARDS.hero.defence - CARDS.dragon.attack); // and it can be hit there
+    w.play(picks(SCOUT, ROVER), aim(false, false));
+    expect(() => w.play(on(DRAGON, BLOCKER))).toThrow();
+  });
+
+  it('is no harder or easier to hit on the crystal than in a box', () => {
+    let hits = 0;
+    for (let seed = 1; seed <= 1500; seed++) if (world(seed).play([{ id: DRAGON, box: CRYSTAL }, { id: RUNNER, box: 0 }]).hits[1]) hits++;
+    expect(hits / 1500).toBeGreaterThan(0.29);
+    expect(hits / 1500).toBeLessThan(0.38);
+  });
+
+  it('gives no big advantage to whoever rushes to use the crystal', () => {
+    const random = seeded(6), any = (c: number[]) => c[Math.floor(random() * c.length)]!;
+    let won = 0;
+    const games = 3000;
+    for (let i = 0; i < games; i++) {
+      const w = world(i + 1);
+      while (!w.state.over) {
+        const can = w.choices(0), first = can.find((id) => w.hasCrystal(id));
+        const me: Pick = first === undefined ? { id: any(can), box: any(w.boxes(0)) } : { id: first, box: CRYSTAL };
+        const id = any(w.choices(1)), box = w.hasCrystal(id) && me.box !== CRYSTAL && random() < 0.5 ? CRYSTAL : any(w.boxes(1));
+        w.play([me, { id, box }]);
+      }
+      if (w.state.over.winner === 0) won++;
+    }
+    expect(won / games).toBeLessThan(0.58);
+  });
+
   it('gives the crystal to the first full vault, even if the last piece goes out', () => {
     const w = world();
     w.state.energy = [C.vault - 1, 2];
@@ -182,11 +233,11 @@ describe('Portal Clash rules', () => {
       const w = world(i + 1), hard: Side = i % 2 ? 1 : 0;
       for (let n = 0; !w.state.over; n++) {
         if (n > 400) throw new Error('It never finished');
-        w.play([choose(w, 0, hard === 0 ? 'hard' : 'easy', random), choose(w, 1, hard === 1 ? 'hard' : 'easy', random)]);
+        w.play(both(w, hard === 0 ? 'hard' : 'easy', hard === 1 ? 'hard' : 'easy', random));
       }
       if (w.state.over.winner !== null) wins[w.state.over.winner === hard ? 0 : 1]!++;
     }
-    expect(wins[0]! / games).toBeGreaterThan(0.505);
+    expect(wins[0]! / games).toBeGreaterThan(0.55);
   });
 
   it('is nearly always won with the crystal, with most of the winners still in', () => {
@@ -194,7 +245,7 @@ describe('Portal Clash rules', () => {
     let out = 0, winners = 0, losers = 0;
     for (let i = 0; i < games; i++) {
       const w = world(i + 1);
-      while (!w.state.over) w.play([choose(w, 0, 'easy', random), choose(w, 1, 'easy', random)]);
+      while (!w.state.over) w.play(both(w, 'easy', 'easy', random));
       const { winner, why } = w.state.over;
       if (why === 'out') out++;
       w.state.pieces.forEach((p, id) => { if (w.alive(id)) { if (p.side === winner) winners++; else losers++; } });

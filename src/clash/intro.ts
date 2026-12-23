@@ -19,6 +19,9 @@ const HOLD: Record<Hands, string> = {
   both: 'Hold a piece in one of your boxes until the ring is full. With fingers, tap a card and then hold a finger there.',
 };
 
+/** Both sides can have the same figures, and then one name is enough. */
+const names = (a: string, b: string, the = '') => (a === b ? the + a : `${the}${a} and ${the}${b}`);
+
 const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).key): { title: string; text: string; art: string }[] => {
   const [ours, theirs] = [look.figures(0).cast, look.figures(1).cast];
   /** One side's champion, looking at the other side. */
@@ -38,6 +41,11 @@ const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).
     art: `${who(ours.dragon, 0, 'left:-2%;bottom:2%;height:80%')}${shot}${who(theirs.dragon, 1, 'right:-2%;bottom:2%;height:84%')}`,
   },
   {
+    title: 'Crystal shot!',
+    text: 'A piece with a crystal on its card can go on the crystal once a battle. It fires at all three boxes with half the power, so it always hits!',
+    art: `${img('portal', 'left:6%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:18%;top:4%;height:84%')}${who(ours.dragon, 0, 'left:10%;bottom:0;height:66%')}<svg viewBox="0 0 170 100" style="left:0;top:0;width:100%">${[14, 50, 86].map((y) => `<path d="M62 46L134 ${y}" stroke="${ink}" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M62 46L134 ${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`).join('')}</svg>${[1, 2, 3].map((n) => img(`slab-${look.ink(1).key}-${n}`, `right:2%;top:${(n - 1) * 33}%;height:34%`)).join('')}`,
+  },
+  {
     title: 'Fill your vault',
     text: `A hit takes your attack off their defence and puts energy in your vault.`,
     art: `${img('hit', 'left:26%;top:-6%;height:74%')}${img(`energy-${key}-3`, 'left:22%;bottom:4%;width:66%')}${img(look.vault(0), 'left:2%;bottom:0;height:44%')}`,
@@ -50,8 +58,6 @@ const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).
 };
 
 const KINDS: readonly Kind[] = ['dragon', 'hero', 'scout', 'guard'];
-/** Both sides can have the same figures, and then one name is enough. */
-const names = (a: string, b: string, the = '') => (a === b ? the + a : `${the}${a} and ${the}${b}`);
 
 export function introCard(look: Look, hands: Hands): HTMLElement[] {
   const how = document.createElement('ol');

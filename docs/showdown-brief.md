@@ -52,6 +52,7 @@ Portal Clash has its own page at `/play/clash/`, with four sets of four champion
 | Time Crystal | The one prize that both sides are after |
 | Resting, recharging | Sitting out after playing. Robots recharge and everybody else rests |
 | Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's boxes is blocked for the next one |
+| Crystal shot | Once each in a battle, a Dragon and a Hero can go on the Time Crystal and fire at all three boxes with half the power |
 | Next hit wins | What happens when both vaults fill in the same round |
 
 Say "out" or "knocked out", or "out of power" for robots, and never "killed" or "dead". Don't call defence "health" or "HP".
@@ -86,6 +87,21 @@ The table uses the medieval names, and so do the rules below. The other sets hav
 4. **Fill the vault.** Every hit adds 1 energy to that team's vault, whatever the attack was, and 10 fills it. It belongs to the team, so it is kept when a piece is knocked out.
 5. **Rest.** The piece that just played sits out the next round. The Dragon sits out the next two, and so does the Drone, which has to recharge.
 
+### The crystal shot
+
+Once each in a battle, a side's Dragon and its Hero (or the Drone, Phoenix, Jet, Runner, Sorcerer and Ranger) can be held on the Time Crystal instead of in a box.
+
+- The crystal splits the attack three ways, so it hits all three of the other side's boxes, blocked or not. It always finds their piece and always earns 1 energy.
+- It does half the damage, rounded up, so it takes 2 off for either of them.
+- The piece on the crystal can still be hit, and the odds are the same as in a box. A shot that misses goes through to an empty box.
+- There is only room for one piece, so whoever starts holding there first has it for that round. The computer makes its mind up before you do, so if it is there first you have to use a box. Two people sharing a mouse choose in turn, so Teal gets the first chance.
+- It rests afterwards like any other turn, and a piece that is knocked out loses its go.
+- A small crystal on a piece's card shows that it still has its go. When a card like that is chosen, a ring turns round the Time Crystal.
+
+A printed piece on the crystal isn't in anybody's box, so the game goes by its base: 1 to 4 are Teal's and 5 to 8 are Orange's, until one turns up in the other side's box and then they swap. A finger there belongs to whoever has chosen a card that can use it.
+
+**Room on a small screen:** on an 11 inch tablet a piece on the crystal clears the ones in the boxes. On a folding phone with the players facing each other, it would touch a piece in the other side's box 2, so whoever is second has to use box 1 or 3. That comes from the sizes on the screen and hasn't been tried with real pieces.
+
 ### Who can play
 
 - Any piece that is still in and isn't resting. The Guard and Blocker can play from the first round, like anybody else.
@@ -98,24 +114,24 @@ When a side's Scout or Rover gets back, one of the other side's three boxes is b
 
 **The Scout has to survive the round.** If it is knocked out it never gets back to its team, so nothing is blocked. Its own shot in that round still counts, like anybody else's. A Scout that is hit but still in does get back.
 
-The box is picked at random as soon as the round is over, before anybody chooses, and a cross in the Scout's colour goes over it. The cross stays until the shot lands. Holding a piece there doesn't charge it, and the screen says "That box is blocked!". The team's card says "Scouted!" for that round. If both sides played their Scouts, each has a box blocked. With both sides picking at random, about one Scout in nine is knocked out in the round it plays.
+The box is picked at random as soon as the round is over, before anybody chooses, and a cross in the Scout's colour goes over it. The cross stays until the shot lands. Holding a piece there doesn't charge it, and the screen says "That box is blocked!". The team's card says "Scouted!" for that round. If both sides played their Scouts, each has a box blocked. With both sides picking at random, about one Scout in eight is knocked out in the round it plays.
 
 ### Winning
 
 - **The first side to fill its vault with 10 hits takes the Time Crystal and wins the battle.** There is no fight with the Guard first.
-- If both vaults fill in the same round, the battle carries on and the next side to hit without being hit wins. This happens in about 4% of battles.
-- A side also wins by knocking out all four of the other side's pieces, and if both sides lose their last piece together it is a draw. Ten hits nearly always come first: in 20,000 simulated battles with both sides picking at random, about 1 in 1,000 ended with a team wiped out.
+- If both vaults fill in the same round, the battle carries on and the next side to hit without being hit wins. This happens in about 5% of battles.
+- A side also wins by knocking out all four of the other side's pieces, and if both sides lose their last piece together it is a draw. Ten hits nearly always come first: in 20,000 simulated battles with both sides picking at random, fewer than 1 in 1,000 ended with a team wiped out.
 
 ### Who is still in at the end
 
-With both sides picking at random, the winners finish with about 3 of their 4 pieces and the losers with between 2 and 3. The first piece usually goes out around round 12, about halfway through.
+With both sides picking at random, the winners finish with about 3 of their 4 pieces and the losers with between 2 and 3. These figures are with both sides using their crystal shots now and then. The first piece usually goes out around round 12, about halfway through.
 
 | Still in at the end | Winners | Losers |
 |---|---|---|
-| Dragon | 89% | 76% |
-| Guard | 90% | 75% |
-| Hero | 85% | 66% |
-| Scout | 57% | 26% |
+| Dragon | 91% | 80% |
+| Guard | 92% | 80% |
+| Hero | 88% | 71% |
+| Scout | 57% | 29% |
 
 The Scout has the least defence, so it is the one that goes. With a vault of 6 the winners kept nearly everybody, and with 12 the losers were down to one or two.
 
@@ -123,19 +139,21 @@ The Scout has the least defence, so it is the one that goes. With a vault of 6 t
 
 Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 4,000 battles each:
 
-- The best orders start with the Scout and then the Hero or the Dragon, and win about 53%. Leaving the Scout until last wins about 44%, and everything else is in between.
-- The hard computer beats the easy one about 52% of the time, so luck matters more than choices, which suits younger players.
+- With both sides using the crystal now and then, the best orders win about 54%. Leaving the Hero and the Dragon until last wins about 43%, and everything else is in between.
+- **Using both crystal shots matters, and when you use them hardly does.** Against somebody who also uses both, rushing to the crystal wins about 51%. Against somebody who forgets one now and then it wins about 56%, and against somebody who never goes there about 64%. That is why the cards and the crystal remind you.
+- Four goes each, one for every piece, was tried in an earlier simulation. Rushing the crystal then won about 68% against somebody who used it now and then.
+- The hard computer beats the easy one about 59% of the time, mostly because it never forgets its crystal shots. Luck still matters more than choices, which suits younger players.
 - **The Scout used to make the next shot certain to hit, and that was the winning path.** Playing it whenever it was rested won about 69%, whatever was played in between and however long the Dragon rested.
 
-There is a test for this in `clash.test.ts`, so run the simulations again if you change the rests, the vault or the Scout. Giving the Dragon 2 energy for a hit was tried, and made one order win about 80%.
+There is a test for this in `clash.test.ts`, so run the simulations again if you change the rests, the vault, the Scout or the crystal shot. Giving the Dragon 2 energy for a hit was tried, and made one order win about 80%.
 
 ### How long a game lasts
 
 A **battle** ends when somebody takes the Time Crystal or a whole team is out, and everyone is back for the next one. A **match** is the best of 3 battles, or a single battle for a quick game. A drawn battle counts for nobody.
 
-With both sides picking at random, a typical battle is about **23 rounds** and a typical best of 3 is about **58**. A round takes about 6 seconds to charge and watch, plus however long the players take to choose. At 17 seconds a round that is about 6 or 7 minutes for a battle and 16 for a match, which is close to the 15 minutes Gavin had in mind, but the 17 seconds was a guess. **In real play Gavin finds it takes around 3 to 4 minutes**, so go by that and not the estimate. Most matches are between 41 and 78 rounds. To change it, alter `battles` or `vault` in `src/config.ts`. A different vault needs its pictures drawn again, with `node scripts/vault-gauges.mjs` and then `node scripts/clash-art.mjs energy`.
+With both sides picking at random, a typical battle is about **21 rounds** and a typical best of 3 is about **53**. A round takes about 6 seconds to charge and watch, plus however long the players take to choose. At 17 seconds a round that is about 6 minutes for a battle and 15 for a match, which is close to the 15 minutes Gavin had in mind, but the 17 seconds was a guess. **In real play Gavin finds it takes around 3 to 4 minutes**, so go by that and not the estimate. Most matches are between 38 and 71 rounds. To change it, alter `battles` or `vault` in `src/config.ts`. A different vault needs its pictures drawn again, with `node scripts/vault-gauges.mjs` and then `node scripts/clash-art.mjs energy`.
 
-Which box you choose still makes no difference to the odds.
+Which box you choose still makes no difference to the odds, except for the crystal.
 
 ## The world
 
@@ -365,7 +383,7 @@ It is at `/play/#showdown`, and takes the same options before the `#`.
 
 ## What is settled and what isn't
 
-**Gavin decided:** the name and the story, one Time Crystal, four sets of figures with Magic and Military added after the first two, every piece resting after it plays, the charge ring, a team vault with 10 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+**Gavin decided:** the name and the story, one Time Crystal, four sets of figures with Magic and Military added after the first two, every piece resting after it plays, the charge ring, a team vault with 10 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, a crystal shot each for the Dragon and the Hero, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
 
 **Still open:**
 
