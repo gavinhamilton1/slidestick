@@ -114,6 +114,34 @@ test('the A/B button changes record, and the treble knob takes away the high not
   expect(await page.evaluate(() => window.beat.mixer.active)).toBe(0);
 });
 
+test('echo carries on after the record has stopped, and stutter lets go of the right record', async ({ page }) => {
+  await open(page, '&sim=0');
+  await ready(page);
+  await fingers(page);
+  const d = await page.evaluate(() => window.beat.deck);
+  const tap = async (k: 'play' | 'ab') => { await finger(page, 'touchstart', 1, d[k].x, d[k].y); await finger(page, 'touchend', 1, d[k].x, d[k].y); };
+  const loud = () => page.evaluate(() => Math.max(...window.beat.sound!.levels(28)));
+  await tap('play');
+  await page.waitForFunction(() => window.beat.state(0).at > 90_000);
+  await finger(page, 'touchstart', 2, d.echo.x, d.echo.y);
+  await page.waitForTimeout(700);
+  await tap('play');
+  await finger(page, 'touchend', 2, 0, 0);
+  await page.waitForTimeout(450);
+  expect((await state(page, 0)).playing).toBe(false);
+  expect(await loud()).toBeGreaterThan(0.2);
+  await expect.poll(loud, { timeout: 9000 }).toBeLessThan(0.02);
+  // Changing record while stutter is held lets go of it on the one that it was working on.
+  const told = page.evaluate(() => { const s = window.beat.sound!, tell = s.tell.bind(s), all: string[] = []; s.tell = (k, type, v) => { if (type === 'stutter') all.push(`${k} ${Number(v) > 0}`); tell(k, type, v); }; Object.assign(window, { told: all }); });
+  await told;
+  await finger(page, 'touchstart', 3, d.stutter.x, d.stutter.y);
+  await page.waitForTimeout(50);
+  await shot(page, 'effects');
+  await tap('ab');
+  await finger(page, 'touchend', 3, 0, 0);
+  expect(await page.evaluate(() => (window as unknown as { told: string[] }).told)).toEqual(['0 true', '0 false']);
+});
+
 test('the built in tracks are the speed that they say', async ({ page }) => {
   await open(page, '&sim=1');
   await ready(page);
@@ -178,7 +206,7 @@ test('fingers scratch, cue and turn at the same time, and no slider jumps to a f
   await finger(page, 'touchstart', 3, d.volume.x, d.volume.y);
   await page.waitForTimeout(60);
   expect(await page.evaluate(() => window.beat.mixer.decks[0].volume)).toBe(1);
-  await finger(page, 'touchmove', 3, d.volume.x, d.volume.y + 25);
+  await finger(page, 'touchmove', 3, d.volume.x, d.volume.y + 17.5);
   await page.waitForTimeout(60);
   expect(await page.evaluate(() => window.beat.mixer.decks[0].volume)).toBeCloseTo(0.5, 1);
   await finger(page, 'touchend', 3, 0, 0);

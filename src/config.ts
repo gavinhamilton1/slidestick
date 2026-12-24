@@ -310,12 +310,15 @@ const deck = {
   bass: { x: 19, y: -14.5, r: 11, contactR: 4.25 },
   filter: { x: 19, y: 12.5, r: 11, contactR: 4.25 },
   // Each slides a contact along a line
-  tempo: { x: 42.5, y: -15.5, travel: 50, across: false },
-  volume: { x: 63.5, y: -15.5, travel: 50, across: false },
+  tempo: { x: 42.5, y: -5.5, travel: 35, across: false },
+  volume: { x: 63.5, y: -5.5, travel: 35, across: false },
   cross: { x: 37.5, y: 40, travel: 50, across: true },
   play: { x: -59.5, y: 40, w: 22.5, h: 26 },
   cue: { x: -35, y: 40, w: 22.5, h: 26 },
   ab: { x: -10.5, y: 40, w: 22.5, h: 26 }, // chooses which record the deck works
+  // Effects, for as long as they are held
+  echo: { x: 41.8, y: -44.5, w: 18.5, h: 18.5 },
+  stutter: { x: 62.4, y: -44.5, w: 18.5, h: 18.5 },
   cap: { w: 18, l: 18 }, // of a slider
   edgeMm: 15, // from the controls to the bottom of the screen, which leaves room for the front of the frame
   // How far from where it should be a contact can land, so the frame can be a little out of place
@@ -339,6 +342,8 @@ const deck = {
     lowHz: 250, highHz: 3500, // the filter knob turned all the way each way
     bassHz: 180, bassCutDb: -30, bassBoostDb: 7,
     trebleHz: 3500, trebleCutDb: -30, trebleBoostDb: 7,
+    echo: { beats: 0.75, otherwiseS: 0.35 /* without a steady beat */, again: 0.6 /* how much of each repeat is left in the next */, level: 0.8 },
+    stutter: { beats: 0.5, otherwiseS: 0.25 },
     jumpS: 0.08, lean: 0.05, // how the screen's clock follows the sound's
   },
   beats: {

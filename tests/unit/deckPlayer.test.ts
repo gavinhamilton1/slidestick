@@ -42,7 +42,7 @@ function pair(beats: [number, number] = [4000, 4000], firsts: [number, number] =
   for (const deck of [0, 1] as const) p.tell({ deck, type: 'load', value: { left: wave, right: null, beat: beats[deck], first: firsts[deck] } });
   let biggest = 0, last = 0;
   const run = (s: number) => { for (let i = 0; i < (s * RATE) / 128; i++) { p.fill(outs); for (const v of outs[0]![0]!) { biggest = Math.max(biggest, Math.abs(v - last)); last = v; } } };
-  return { p, run, a: p.decks[0], b: p.decks[1], step: () => { const s = biggest; biggest = 0; return s; }, loud: () => Math.max(...outs[0]![0]!.map(Math.abs)) };
+  return { p, outs, run, a: p.decks[0], b: p.decks[1], step: () => { const s = biggest; biggest = 0; return s; }, loud: () => Math.max(...outs[0]![0]!.map(Math.abs)) };
 }
 
 describe('the player', () => {
@@ -92,6 +92,22 @@ describe('the player', () => {
     const usual = step();
     for (const to of [12345, 200001, 77]) { p.tell({ deck: 0, type: 'seek', value: to }); run(0.3); }
     expect(step()).toBeLessThan(usual * 1.6);
+  });
+
+  it('repeats a piece of the beat without a click, and carries on where it would have been', () => {
+    const { run, p, a, step, outs } = pair([4000, 4000], [100, 0]);
+    p.tell({ deck: 0, type: 'play' }); run(1); step(); run(1.1);
+    const usual = step(), at = a.at;
+    p.tell({ deck: 0, type: 'stutter', value: 2000 }); run(0.1);
+    const heard: number[] = [];
+    for (let i = 0; i < 80; i++) { run(128 / RATE); heard.push(...outs[0]![0]!); }
+    const apart = (n: number) => Math.max(...heard.slice(n).map((v, i) => Math.abs(v - heard[i]!)));
+    expect(apart(2000)).toBeLessThan(0.02); // the same again every 2000 samples
+    expect(apart(1990)).toBeGreaterThan(0.2);
+    p.tell({ deck: 0, type: 'stutter', value: 0 }); run(0.5);
+    // Blending two loud parts over 24 samples adds up to 0.05 at this low rate, and a click would be up to 1.2.
+    expect(step()).toBeLessThan(usual + 0.055);
+    expect((a.at - at) / RATE).toBeCloseTo(0.1 + (80 * 128) / RATE + 0.5, 1);
   });
 
   it('stops at both ends', () => {

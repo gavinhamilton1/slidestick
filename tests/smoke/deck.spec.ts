@@ -40,6 +40,10 @@ test('the deck test follows every control', async ({ page }) => {
   await page.mouse.click(...at(cue.x, cue.y));
   await page.mouse.click(...at(ab.x, ab.y));
   await expect(page.locator('[data-id="ab"] span')).toHaveText('1 press');
+  for (const name of ['echo', 'stutter']) {
+    await page.mouse.click(...at(deck[name]!.x, deck[name]!.y));
+    await expect(page.locator(`[data-id="${name}"] span`)).toHaveText('1 press');
+  }
   await expect(page.locator('[data-id="play"] span')).toHaveText('3 presses');
   await expect(page.locator('[data-id="cue"] span')).toHaveText('1 press');
   await expect(page.locator('[data-id="stray"]')).toContainText('No touches away');

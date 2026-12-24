@@ -8,7 +8,7 @@ import { loadSettings } from './settings';
 const D = CONFIG.deck;
 const TAU = Math.PI * 2;
 const NAMES: Record<ControlName, string> = {
-  platter: 'Jog wheel', treble: 'Treble', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue', ab: 'A/B',
+  platter: 'Jog wheel', treble: 'Treble', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue', ab: 'A/B', echo: 'Echo', stutter: 'Stutter',
 };
 const COLOURS = { turn: '#7ee0a1', slide: '#ffd166', pad: '#c792ff' };
 

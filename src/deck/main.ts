@@ -129,7 +129,17 @@ async function start(root: HTMLElement): Promise<void> {
   let lag = 0, turnedAt = 0;
   const cueing: Side[] = []; // so that letting go always reaches the deck it was pressed for
 
+  const effects: Partial<Record<'echo' | 'stutter', Side>> = {}; // which record each is working on
+  function effect(name: 'echo' | 'stutter', down: boolean): void {
+    const was = effects[name], d = mixer.active;
+    if (was !== undefined) { delete effects[name]; sound?.[name](was, false); }
+    if (!down || phase !== 'on' || !sound?.records[d]) return;
+    effects[name] = d;
+    sound[name](d, true);
+  }
+
   function press(pad: PadName, down: boolean): void {
+    if (pad === 'echo' || pad === 'stutter') { effect(pad, down); return; }
     if (pad === 'ab') { if (down && phase === 'on') choose((1 - mixer.active) as Side); return; }
     const d = mixer.active;
     if (!down) { if (pad === 'cue') for (const c of cueing.splice(0)) sound?.tell(c, 'cueUp'); return; }
@@ -140,7 +150,7 @@ async function start(root: HTMLElement): Promise<void> {
   function letGo(): void {
     if (holding !== null) sound?.tell(holding, 'held', false);
     holding = null; lag = 0;
-    press('cue', false);
+    press('cue', false); press('echo', false); press('stutter', false);
   }
 
   function choose(d: Side): void {
@@ -343,12 +353,14 @@ async function start(root: HTMLElement): Promise<void> {
     const k = e.key.toLowerCase();
     if (k === ' ') press('play', true);
     else if (k === 'c') press('cue', true);
+    else if (k === 'e') press('echo', true);
+    else if (k === 'r') press('stutter', true);
     else if (k === 'a' || k === 'b') choose(k === 'a' ? 0 : 1);
     else if (k === 's' && canSync()) setSync(mixer.active, !state(mixer.active).sync);
     else keys.add(e.key);
   });
-  addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key.toLowerCase() === 'c') press('cue', false); });
-  addEventListener('blur', () => { keys.clear(); press('cue', false); });
+  addEventListener('keyup', (e) => { keys.delete(e.key); const k = e.key.toLowerCase(); if (k === 'c') press('cue', false); else if (k === 'e') press('echo', false); else if (k === 'r') press('stutter', false); });
+  addEventListener('blur', () => { keys.clear(); press('cue', false); press('echo', false); press('stutter', false); });
 
   // ---- every frame ----
 
@@ -395,7 +407,7 @@ async function start(root: HTMLElement): Promise<void> {
     hype += (wants - hype) * Math.min(1, dt * 1.5);
     const settings = { ...mixer.decks[mixer.active] };
     if (states[mixer.active].sync) settings.tempo = Math.min(1, Math.max(0, 0.5 + (states[mixer.active].rate - 1) / (2 * M.tempoRange)));
-    scene.draw({ records, states, active: mixer.active, settings, cross, levels, beat: dance, hype }, reader, now / 1000);
+    scene.draw({ records, states, active: mixer.active, settings, cross, levels, beat: dance, hype, effects }, reader, now / 1000);
   }
   const loop = () => {
     requestAnimationFrame(loop);

@@ -6,7 +6,7 @@ import { PADS, SLIDES, type DeckReader, type PadName, type Point } from './reade
 import type { LoadedRecord } from './sound';
 
 const D = CONFIG.deck, S = D.screen;
-const LIME = 0xd3f531, PINK = 0xf5306f, ORANGE = 0xfb9a3c, CYAN = 0x5fd4ff, VIOLET = 0xc792ff, NAVY = 0x10123d, DEEP = 0x0a0b2a, INK = 0x05061a;
+const LIME = 0xd3f531, PINK = 0xf5306f, ORANGE = 0xfb9a3c, CYAN = 0x5fd4ff, VIOLET = 0xc792ff, GREEN = 0x6fe3b4, NAVY = 0x10123d, DEEP = 0x0a0b2a, INK = 0x05061a;
 /** The colour of deck A and of deck B. */
 export const SIDES = [CYAN, PINK] as const;
 const FONT = { fontFamily: '"Barlow Condensed", Impact, sans-serif', fontWeight: '800', fontStyle: 'italic' } as const;
@@ -33,6 +33,7 @@ export interface Show {
   /** Beats, for the crowd to dance to, and how excited they are from 0 to 1. */
   beat: number;
   hype: number;
+  effects: Partial<Record<PadName, 0 | 1>>;
 }
 
 export class DeckScene {
@@ -142,13 +143,13 @@ export class DeckScene {
         });
         continue;
       }
-      g.roundRect(-pw / 2 + 0.6, -ph / 2 + 0.6, pw - 1.2, ph - 1.2, 3).fill(k === 'play' ? LIME : ORANGE);
+      g.roundRect(-pw / 2 + 0.6, -ph / 2 + 0.6, pw - 1.2, ph - 1.2, 3).fill({ play: LIME, cue: ORANGE, echo: VIOLET, stutter: GREEN }[k]);
       if (k === 'play') g.poly([-6.5, -5, 1, 0, -6.5, 5]).rect(2.4, -5, 1.8, 10).rect(5.6, -5, 1.8, 10).fill(DEEP);
-      else text('CUE', 0, 0, 10, DEEP, c);
+      else text(k.toUpperCase(), 0, 0, { cue: 10, echo: 6.8, stutter: 4.6 }[k], DEEP, c);
     }
   }
 
-  private moveDeck({ states, active, settings, cross, records }: Show, reader: DeckReader): void {
+  private moveDeck({ states, active, settings, cross, records, effects }: Show, reader: DeckReader): void {
     const g = this.lit.clear(), now = states[active], r = records[active];
     if (this.view.printed) return;
     this.disc!.forEach((d, i) => { d.visible = i === active; });
@@ -159,7 +160,7 @@ export class DeckScene {
     for (const k of ['tempo', 'volume'] as const) this.caps[k]!.position.set(D[k].x, D[k].y - (settings[k] - 0.5) * D[k].travel);
     this.caps.cross!.position.set(D.cross.x + (cross - 0.5) * D.cross.travel, D.cross.y);
     for (const k of PADS) {
-      const { x, y, w, h } = D[k], on = k === 'play' ? now.playing && !now.preview : now.preview;
+      const { x, y, w, h } = D[k], on = k === 'play' ? now.playing && !now.preview : k === 'cue' ? now.preview : effects[k] !== undefined;
       this.buttons[k]!.scale.set(reader.pads[k].held ? 0.94 : 1);
       if (k === 'ab') { this.halves.forEach((half, i) => { half.alpha = i === active ? 1 : 0.35; }); continue; }
       this.buttons[k]!.alpha = r ? 1 : 0.45;

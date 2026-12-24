@@ -20,7 +20,7 @@ export interface LoadedRecord extends Omit<Analysis, 'first'> {
 
 const IDLE: DeckState = { at: 0, v: 0, playing: false, preview: false, rate: 1, cue: 0, sync: false };
 
-interface Strip { trim: GainNode; treble: BiquadFilterNode; bass: BiquadFilterNode; low: BiquadFilterNode; high: BiquadFilterNode; volume: GainNode; side: GainNode }
+interface Strip { trim: GainNode; treble: BiquadFilterNode; bass: BiquadFilterNode; low: BiquadFilterNode; high: BiquadFilterNode; volume: GainNode; side: GainNode; send: GainNode; delay: DelayNode }
 
 /** Everything there is to hear: the two decks, the mixer that they go through, and where each has got to. */
 export class DeckSound {
@@ -50,8 +50,12 @@ export class DeckSound {
     this.bins = new Uint8Array(this.analyser.frequencyBinCount);
     this.analyser.connect(this.master).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
     const strip = (): Strip => {
-      const s = { trim: gain(), treble: filter('highshelf', S.trebleHz), bass: filter('lowshelf', S.bassHz), low: filter('lowpass', S.openHz), high: filter('highpass', S.shutHz), volume: gain(), side: gain() };
+      const s = { trim: gain(), treble: filter('highshelf', S.trebleHz), bass: filter('lowshelf', S.bassHz), low: filter('lowpass', S.openHz), high: filter('highpass', S.shutHz), volume: gain(), side: gain(), send: gain(0), delay: ctx.createDelay(2) };
       s.trim.connect(s.treble).connect(s.bass).connect(s.low).connect(s.high).connect(s.volume).connect(s.side).connect(this.analyser);
+      // It comes after the crossfader, so the last repeats carry on when you slide away from the record.
+      const again = gain(S.echo.again);
+      s.side.connect(s.send).connect(s.delay).connect(gain(S.echo.level)).connect(this.analyser);
+      s.delay.connect(again).connect(s.delay);
       return s;
     };
     this.strips = [strip(), strip()];
@@ -73,6 +77,19 @@ export class DeckSound {
   async resume(): Promise<void> { this.ahead = NaN; await this.ctx.resume().catch(() => {}); }
 
   tell(deck: 0 | 1, type: string, value?: unknown): void { this.node?.port.postMessage({ deck, type, value }); }
+
+  /** Repeats what is played while this is on, in time with the beat, and then lets the repeats fade away. */
+  echo(deck: 0 | 1, on: boolean): void {
+    const { send, delay } = this.strips[deck], t = this.ctx.currentTime, r = this.records[deck], { rate } = this.told.decks[deck]!;
+    if (on) delay.delayTime.setValueAtTime(r?.beat ? (S.echo.beats * r.beat) / r.rate / rate : S.echo.otherwiseS, t);
+    send.gain.setTargetAtTime(on ? 1 : 0, t, 0.005);
+  }
+
+  /** Repeats a small piece of the track for as long as this is on. */
+  stutter(deck: 0 | 1, on: boolean): void {
+    const r = this.records[deck];
+    this.tell(deck, 'stutter', on && r ? (r.beat ? S.stutter.beats * r.beat : S.stutter.otherwiseS * r.rate) : 0);
+  }
 
   /** Opens a track and puts it on a deck. `skipS` is cut off the start. */
   async load(deck: 0 | 1, bytes: ArrayBuffer, bpm?: number, skipS = 0, stillWanted = () => true): Promise<boolean> {

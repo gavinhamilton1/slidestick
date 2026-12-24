@@ -158,13 +158,13 @@ The game for the figures, and the most finished of the three. Everything about i
 
 ### Beat Deck
 
-This is a playpen rather than a game, with no score, levels or losing. There are two records, A and B, whose waves scroll next to each other above a deck at the bottom of an upright screen. The deck has ten controls: jog wheel, play, cue, A/B, tempo, volume, treble, bass, filter and crossfader. A/B, or tapping a record on the screen, chooses which one the deck works, and the crossfader always works on both. Sync matches the speeds and lines up the beats.
+This is a playpen rather than a game, with no score, levels or losing. There are two records, A and B, whose waves scroll next to each other above a deck at the bottom of an upright screen. The deck has twelve controls: jog wheel, play, cue, A/B, tempo, volume, treble, bass, filter, crossfader, and echo and stutter buttons that work for as long as they are held. A/B, or tapping a record on the screen, chooses which one the deck works, and the crossfader always works on both. Sync matches the speeds and lines up the beats.
 
 - **Controls never jump.** One deck works both records, so each setting moves from where it was when the control moves. A printed crossfader is the exception, because where it is always counts.
 - **The music** comes from a record box of 20 tracks that are free to use, your own files, which never leave the device, or a search of Kevin MacLeod's music. A grown-up can also turn on the Internet Archive's netlabels and Audius in the settings. What gets played is kept on the device. Only use tracks that the artist or their label shared themselves, because the licences on other uploads are often wrong. It has to suit children.
 - **Spotify isn't possible.** Their developer rules don't allow mixing and there is no way to get at the sound.
 - `player.worklet.js` plays both records on one clock, `beats.ts` works out the speed of a track and `mixer.ts` has the settings.
-- The deck is drawn on the screen for fingers or a mouse, in the same places as the printed one will have them. The model still has the eight controls from before A/B and treble were added, so it needs updating to match `src/config.ts`. The printed deck is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
+- The deck is drawn on the screen for fingers or a mouse, in the same places as the printed one will have them. The model still has the eight controls from before A/B, treble and the effects were added, so it needs updating to match `src/config.ts`. The printed deck is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
 
 ### The games page and the test tools
 

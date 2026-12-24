@@ -23,6 +23,9 @@ export class Deck {
     this.v = 0;
     this.jump = null;
     this.env = 1;
+    this.piece = null; // what stutter repeats, and how much of it there is to hear
+    this.wet = 0;
+    this.stuttering = false;
   }
 
   toggle() {
@@ -45,6 +48,30 @@ export class Deck {
     this.jump = this.cue;
   }
 
+  /**
+   * Repeats the piece it is in the middle of, `long` samples from one line of the beat to the next. The track
+   * carries on underneath without being heard, so it's still in time with the other one afterwards.
+   */
+  stutter(long) {
+    this.stuttering = long > 0 && this.left !== null;
+    if (!this.stuttering) return;
+    const from = this.beat ? this.first : this.at, at = this.jump ?? this.at;
+    this.piece = { from: from + Math.floor((at - from) / long) * long, long };
+  }
+
+  /** What there is to hear at one place in the track. */
+  read(side, at) {
+    const last = this.length - 1, on = Math.min(last, Math.max(0, at)), j = Math.floor(on);
+    return curve(side[Math.max(0, j - 1)], side[j], side[Math.min(last, j + 1)], side[Math.min(last, j + 2)], on - j);
+  }
+
+  /** The same, from the piece that repeats. The end of it runs into the start, so that it doesn't click. */
+  again(side, fade) {
+    const { from, long } = this.piece, along = (((this.at - from) % long) + long) % long, end = Math.max(0, (along - long + fade) / fade);
+    const v = this.read(side, from + along);
+    return end ? v * (1 - end) + this.read(side, from + along - long) * end : v;
+  }
+
   /** The speed that puts this one's beats on the other's, and any jump that it needs to get there. */
   follow(other, both) {
     this.rate = this.tempo;
@@ -65,7 +92,7 @@ export class Deck {
   fill(l, r, sampleRate) {
     const { left, right, length } = this, n = l.length;
     if (!left) return false;
-    const target = this.held ? this.speed : this.playing ? this.rate : 0, k = 1 - Math.exp(-1 / (SMOOTH_S * sampleRate)), step = 1 / (FADE_S * sampleRate);
+    const target = this.held ? this.speed : this.playing ? this.rate : 0, k = 1 - Math.exp(-1 / (SMOOTH_S * sampleRate)), fade = FADE_S * sampleRate, step = 1 / fade;
     let ended = false;
     for (let i = 0; i < n; i++) {
       if (this.jump !== null) {
@@ -76,11 +103,14 @@ export class Deck {
         }
       } else if (this.env < 1) this.env = Math.min(1, this.env + step);
       this.v += (target - this.v) * k;
-      const j = Math.floor(this.at), t = this.at - j, a = Math.max(0, j - 1), b = Math.min(length - 1, j + 1), c = Math.min(length - 1, j + 2);
       // A record is quieter when it is moved slowly, and silent when it is held still.
       const loud = (this.env * Math.min(1, Math.abs(this.v) * 1.6)) / 32768;
-      l[i] = curve(left[a], left[j], left[b], left[c], t) * loud;
-      r[i] = curve(right[a], right[j], right[b], right[c], t) * loud;
+      this.wet = this.stuttering ? Math.min(1, this.wet + step) : Math.max(0, this.wet - step);
+      const { wet } = this;
+      let x = wet < 1 ? this.read(left, this.at) * (1 - wet) : 0, y = wet < 1 ? this.read(right, this.at) * (1 - wet) : 0;
+      if (wet) { x += this.again(left, fade) * wet; y += this.again(right, fade) * wet; }
+      l[i] = x * loud;
+      r[i] = y * loud;
       this.at += this.v;
       if (this.at < 0) this.at = 0;
       if (this.at > length - 1) { this.at = length - 1; if (this.playing && !this.held) { this.playing = this.preview = false; ended = true; } }
@@ -108,6 +138,7 @@ export class Pair {
     else if (type === 'play') d.toggle();
     else if (type === 'cueDown') d.cueDown(this.sampleRate);
     else if (type === 'cueUp') d.cueUp();
+    else if (type === 'stutter') d.stutter(value);
     else if (type === 'seek') d.jump = value;
     else if (type === 'tempo') d.tempo = value;
     else if (type === 'speed') d.speed = value;
