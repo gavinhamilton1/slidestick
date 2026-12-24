@@ -25,9 +25,17 @@ You have three chances. Every 25 tags gives you one back, up to three. It gets f
 | **Runaway drum**, which rolls towards you | Jump or another lane |
 | **Swinging kit bag**, which goes from side to side | Watch it, and be on the other side |
 | **Foam tank**, with its gun across every lane | Duck |
-| **Bounce mat**, with a lorry behind it | Let it throw you over the lorry, or go round |
+| **Bounce mat**, with an army truck behind it | Let it throw you over the truck, or go round |
 
 The course is made up as you go, and every row has a way through. The tests check that by running 60 courses for 3,000 metres each without a knock.
+
+## How it looks
+
+It is late afternoon at a muddy training camp in a pine forest. The recruit is 1.8 metres tall with a camouflage uniform, a helmet, a pack and boots, and is one jointed body, so their knees and elbows bend smoothly. They slide on one hip to duck, and sit down in the mud when they are out. Nobody has a weapon, and the only gun fires foam.
+
+Beside the course there are tents, huts, watchtowers, targets, crates and a wire fence. They come in four stretches of 54 metres that repeat in turn.
+
+All of the surfaces, such as the mud, timber, canvas and chipped paint, are worked out when the game opens, in the same way as Street Shift, so there are no pictures to download. It draws fewer pixels if the device can't keep up, and I haven't tried this version on a tablet yet.
 
 ## The rocker
 
@@ -59,5 +67,8 @@ The three lanes are 34 mm apart, so the screen needs to be about 106 mm wide, an
 | `reader.ts` | Turns touches into a lane, a jump and a duck |
 | `course.ts` | Makes the course up |
 | `world.ts` | The recruit, and what happens when they run into things |
-| `models.ts`, `scene.ts` | The drawing, in Three.js like Street Shift |
+| `surfaces.ts` | The mud, timber, cloth, paint, sky and signs |
+| `recruit.ts` | The recruit's body and kit |
+| `models.ts`, `shape.ts` | The obstacles and the camp, and what they are built with |
+| `scene.ts` | The light, the camera and how the recruit moves, in Three.js like Street Shift |
 | `sound.ts`, `main.ts` | The drums and other sounds, and the page |

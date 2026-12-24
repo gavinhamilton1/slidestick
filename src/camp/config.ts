@@ -59,6 +59,13 @@ const course = {
 const ranks = [[0, 'Recruit'], [250, 'Private'], [500, 'Corporal'], [900, 'Sergeant'], [1400, 'Captain'], [2000, 'Major'], [3000, 'General']] as const;
 
 const camera = { back: 6.4, up: 3.9, ahead: 9, lookUp: 0.9, fov: 58, tall: 1.25, side: 0.55, far: 170, shake: 0.22 };
-const screen = { maxPixelRatio: 2, stepS: 1 / 120, mostSteps: 12 };
+const screen = {
+  maxPixelRatio: 2, leastPixelRatio: 1, slowMs: 21, // it draws fewer pixels if a frame takes longer than this
+  shadow: 2048, puffs: 26, stepS: 1 / 120, mostSteps: 12,
+};
+/** Late afternoon, with the sun behind you and to the right. */
+const light = { sun: [0.62, 0.6, 0.42], strength: 4.1, exposure: 1.08, fogFrom: 38, fogTo: 165 } as const;
+/** How the recruit runs. */
+const stride = { perM: 0.98, lift: 0.025, lean: 0.17, sway: 0.09 };
 
-export const CAMP = { piece, swipe, runner, things, course, ranks, camera, screen };
+export const CAMP = { piece, swipe, runner, things, course, ranks, camera, screen, light, stride };
