@@ -67,7 +67,7 @@ async function start(root: HTMLElement): Promise<void> {
     stage.toggleAttribute('data-printed', printed());
     stage.toggleAttribute('data-over', l.over);
     stage.style.setProperty('--room', `${l.view.h}px`);
-    if (debug) Object.assign(window, { drive: { world, reader, layout: l, driver, get now() { return now; }, get mission() { return mission; } } });
+    if (debug) Object.assign(window, { drive: { world, scene, reader, layout: l, driver, get now() { return now; }, get mission() { return mission; } } });
   }
   new ResizeObserver(resize).observe(stage);
 

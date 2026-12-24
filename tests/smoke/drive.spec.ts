@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Layout } from '../../src/drive/layout';
 import type { Mission } from '../../src/drive/mission';
 import type { DriveReader, Driving } from '../../src/drive/reader';
+import type { DriveScene } from '../../src/drive/scene';
 import type { DriveWorld } from '../../src/drive/world';
 
-interface Drive { world: DriveWorld; reader: DriveReader; layout: Layout; now: Driving; mission: Mission | null }
+interface Drive { world: DriveWorld; scene: DriveScene; reader: DriveReader; layout: Layout; now: Driving; mission: Mission | null }
 declare global { interface Window { drive: Drive } }
 
 test.use({ launchOptions: { args: ['--mute-audio'] } });
@@ -85,7 +86,12 @@ test('reverse gets you away from a wall', async ({ page }) => {
   await expect(page.getByText('Reversing')).toBeVisible();
   await page.waitForFunction((from) => window.drive.world.z < from - 4, z);
   await expect(page.locator('[data-gear="0"]')).toHaveAttribute('data-on', '');
+  // The camera looks where the car is going, and turns back for the next gear.
+  const off = () => { const { scene, world } = window.drive; return Math.cos(scene.facing - world.heading); };
+  await page.waitForFunction(`(${off})() < -0.98`);
   await shot(page, 'reverse');
+  await page.keyboard.press('1');
+  await page.waitForFunction(`(${off})() > 0.98`);
 });
 
 test('it stops when it is paused, and carries on from there', async ({ page }) => {

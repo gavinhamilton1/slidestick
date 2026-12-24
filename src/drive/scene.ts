@@ -211,6 +211,8 @@ export class DriveScene {
   private readonly puffs: { mesh: Mesh<SphereGeometry, MeshBasicMaterial>; age: number; vx: number; vz: number }[];
   private nextSkid = 0; private nextPuff = 0; private puffIn = 0;
   private lastSkid: { x: number; z: number }[] | null = null;
+  /** Looking out of the back, for reversing. */
+  private behind = false;
   private camHeading = 0; private shaking = 0; private spin = 0; private lean = 0; private dip = 0; private lastSpeed = 0;
 
   constructor(private readonly world: DriveWorld) {
@@ -268,7 +270,10 @@ export class DriveScene {
   }
 
   /** Puts the camera straight behind the car. */
-  jump(): void { this.camHeading = this.world.heading; this.shaking = 0; this.lastSpeed = this.world.speed; }
+  jump(): void { this.behind = false; this.camHeading = this.world.heading; this.shaking = 0; this.lastSpeed = this.world.speed; }
+
+  /** Which way the camera looks, the same as the car's heading. */
+  get facing(): number { return this.camHeading; }
 
   goal(at: { x: number; z: number } | null): void {
     this.marker.visible = at !== null;
@@ -308,15 +313,18 @@ export class DriveScene {
     }
     this.sun.target.position.set(w.x, 0, w.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 120);
+    // It turns round once the car has stopped going forwards, so that you can look before you back up.
+    this.behind = d.gear === 0 && (this.behind || u < 0.5);
     this.follow(dt, now);
     this.renderer.render(this.scene, this.camera);
   }
 
   private follow(dt: number, now: number): void {
     const w = this.world, cam = this.camera, fast = Math.min(1, Math.hypot(w.vx, w.vz) / C.fastAt);
-    let off = w.heading - this.camHeading;
+    let off = w.heading + (this.behind ? Math.PI : 0) - this.camHeading;
     off = Math.atan2(Math.sin(off), Math.cos(off));
-    this.camHeading += off * (1 - Math.exp(-dt / K.followS));
+    // With reduced motion it cuts to the other side instead of swinging round.
+    this.camHeading += this.still && Math.abs(off) > 2 ? off : off * (1 - Math.exp(-dt / K.followS));
     const s = Math.sin(this.camHeading), c = Math.cos(this.camHeading), back = K.back * (cam.aspect < 1.1 ? K.tall : 1);
     // It comes in closer rather than going through a building.
     const clear = clearTo(w.city.buildings, w.x, w.z, w.x - s * back, w.z + c * back, K.clear), far = Math.max(K.nearest, back * clear);

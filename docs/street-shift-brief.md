@@ -26,7 +26,7 @@ With a mouse you can drag the wheel and the sliders as well.
 
 A high gear at a low speed hardly pulls at all, and changing down when you are going too fast slows the car. The handbrake slows it in a straight line, slides the back round in a corner, and holds it still.
 
-Reverse tops out at about 14 mph. If you choose it while you are going forwards, the car slows to a stop first and then backs up. When the nose is stuck against something the game tells you to use it.
+Reverse tops out at about 14 mph. If you choose it while you are going forwards, the car slows to a stop first and then backs up. The camera turns round to look out of the back until you choose another gear. When the nose is stuck against something the game tells you to use it.
 
 ## The printed wheel
 
