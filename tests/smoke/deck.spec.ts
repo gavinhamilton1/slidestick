@@ -40,7 +40,7 @@ test('the deck test follows every control', async ({ page }) => {
   await page.mouse.click(...at(cue.x, cue.y));
   await page.mouse.click(...at(ab.x, ab.y));
   await expect(page.locator('[data-id="ab"] span')).toHaveText('1 press');
-  for (const name of ['echo', 'stutter']) {
+  for (const name of ['fx1', 'fx2']) {
     await page.mouse.click(...at(deck[name]!.x, deck[name]!.y));
     await expect(page.locator(`[data-id="${name}"] span`)).toHaveText('1 press');
   }

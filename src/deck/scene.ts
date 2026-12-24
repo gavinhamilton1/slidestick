@@ -33,7 +33,8 @@ export interface Show {
   /** Beats, for the crowd to dance to, and how excited they are from 0 to 1. */
   beat: number;
   hype: number;
-  effects: Partial<Record<PadName, 0 | 1>>;
+  /** The effects buttons that are doing something. */
+  using: Partial<Record<PadName, unknown>>;
 }
 
 export class DeckScene {
@@ -49,6 +50,7 @@ export class DeckScene {
   private buttons: Partial<Record<PadName, Container>> = {};
   private halves: Graphics[] = []; // of the A/B button
   private view: View = { origin: { x: 0, y: 0 }, pxPerMm: 1, printed: false, clubH: 0, waves: { top: 0, height: 0 } };
+  private labels = { fx1: '', fx2: '' };
   private w = 1;
   still = false; // reduced motion
 
@@ -56,6 +58,9 @@ export class DeckScene {
     this.beams.blendMode = this.lit.blendMode = 'add';
     app.stage.addChild(this.back, this.beams, this.crowd, this.waves, this.deck, this.lit);
   }
+
+  /** What the effects buttons say. */
+  label(now: Record<'fx1' | 'fx2', { name: string }>): void { this.labels = { fx1: now.fx1.name, fx2: now.fx2.name }; if (this.disc) this.drawDeck(); }
 
   resize(w: number, h: number, view: View): void {
     Object.assign(this, { w, view });
@@ -82,6 +87,7 @@ export class DeckScene {
     const text = (words: string, x: number, y: number, size: number, colour: number = 0xaab0f5, to: Container = this.deck) => {
       const t = to.addChild(new Text({ text: words, style: { ...FONT, fontSize: 64, fill: colour } }));
       t.anchor.set(0.5); t.scale.set(size / 64); t.position.set(x, y);
+      return t;
     };
     body.roundRect(-w / 2, -h / 2 + 1.6, w, h, corner).fill(INK)
       .roundRect(-w / 2, -h / 2, w, h, corner).fill(0x23265c)
@@ -143,13 +149,19 @@ export class DeckScene {
         });
         continue;
       }
-      g.roundRect(-pw / 2 + 0.6, -ph / 2 + 0.6, pw - 1.2, ph - 1.2, 3).fill({ play: LIME, cue: ORANGE, echo: VIOLET, stutter: GREEN }[k]);
+      g.roundRect(-pw / 2 + 0.6, -ph / 2 + 0.6, pw - 1.2, ph - 1.2, 3).fill({ play: LIME, cue: ORANGE, fx1: VIOLET, fx2: GREEN }[k]);
       if (k === 'play') g.poly([-6.5, -5, 1, 0, -6.5, 5]).rect(2.4, -5, 1.8, 10).rect(5.6, -5, 1.8, 10).fill(DEEP);
-      else text(k.toUpperCase(), 0, 0, { cue: 10, echo: 6.8, stutter: 4.6 }[k], DEEP, c);
+      else if (k === 'cue') text('CUE', 0, 0, 10, DEEP, c);
+      else {
+        // One word to a line, as big as there is room for
+        const words = this.labels[k].toUpperCase().split(' '), all = words.map((word) => text(word, 0, 0, 1, DEEP, c));
+        const size = Math.min(words.length > 2 ? 5 : 6.8, ...all.map((t) => (pw - 3.4) / t.width));
+        all.forEach((t, i) => { t.scale.set(size / 64); t.y = (i - (words.length - 1) / 2) * size * 0.95; });
+      }
     }
   }
 
-  private moveDeck({ states, active, settings, cross, records, effects }: Show, reader: DeckReader): void {
+  private moveDeck({ states, active, settings, cross, records, using }: Show, reader: DeckReader): void {
     const g = this.lit.clear(), now = states[active], r = records[active];
     if (this.view.printed) return;
     this.disc!.forEach((d, i) => { d.visible = i === active; });
@@ -160,7 +172,7 @@ export class DeckScene {
     for (const k of ['tempo', 'volume'] as const) this.caps[k]!.position.set(D[k].x, D[k].y - (settings[k] - 0.5) * D[k].travel);
     this.caps.cross!.position.set(D.cross.x + (cross - 0.5) * D.cross.travel, D.cross.y);
     for (const k of PADS) {
-      const { x, y, w, h } = D[k], on = k === 'play' ? now.playing && !now.preview : k === 'cue' ? now.preview : effects[k] !== undefined;
+      const { x, y, w, h } = D[k], on = k === 'play' ? now.playing && !now.preview : k === 'cue' ? now.preview : using[k] !== undefined;
       this.buttons[k]!.scale.set(reader.pads[k].held ? 0.94 : 1);
       if (k === 'ab') { this.halves.forEach((half, i) => { half.alpha = i === active ? 1 : 0.35; }); continue; }
       this.buttons[k]!.alpha = r ? 1 : 0.45;

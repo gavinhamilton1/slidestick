@@ -4,7 +4,7 @@ import type { TouchFrame, TouchPoint } from '../piece';
 const D = CONFIG.deck;
 export const TURNS = ['platter', 'treble', 'bass', 'filter'] as const;
 export const SLIDES = ['tempo', 'volume', 'cross'] as const;
-export const PADS = ['play', 'cue', 'ab', 'echo', 'stutter'] as const;
+export const PADS = ['play', 'cue', 'ab', 'fx1', 'fx2'] as const;
 export type TurnName = (typeof TURNS)[number];
 export type SlideName = (typeof SLIDES)[number];
 export type PadName = (typeof PADS)[number];
@@ -165,7 +165,7 @@ export class DeckReader {
   constructor(private readonly origin: Point, private readonly pxPerMm: number, fingers = false) {
     this.turns = { platter: new Turn(D.platter, fingers), treble: new Turn(D.treble, fingers), bass: new Turn(D.bass, fingers), filter: new Turn(D.filter, fingers) };
     this.slides = { tempo: new Slide(D.tempo, fingers), cross: new Slide(D.cross, fingers), volume: new Slide(D.volume, fingers) };
-    this.pads = { play: new Pad(D.play, fingers), cue: new Pad(D.cue, fingers), ab: new Pad(D.ab, fingers), echo: new Pad(D.echo, fingers), stutter: new Pad(D.stutter, fingers) };
+    this.pads = { play: new Pad(D.play, fingers), cue: new Pad(D.cue, fingers), ab: new Pad(D.ab, fingers), fx1: new Pad(D.fx1, fingers), fx2: new Pad(D.fx2, fingers) };
     // Buttons first, because they are the ones that are hit in a hurry.
     this.all = [...Object.values(this.pads), ...Object.values(this.turns), ...Object.values(this.slides)];
   }

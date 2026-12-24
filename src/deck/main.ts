@@ -14,6 +14,8 @@ import { save } from '../ui/storage';
 import { showChooser } from './chooser';
 import { keep } from './kept';
 import './deck.css';
+import { showEffects } from './effectChooser';
+import { loadEffects, saveEffects, SLOTS, type Effect, type Slot } from './effects';
 import { Mixer, tempoRate, type Where } from './mixer';
 import { RECORD_BOX, type Track } from './music';
 import { DeckReader, type PadName } from './reader';
@@ -110,7 +112,7 @@ async function start(root: HTMLElement): Promise<void> {
     stage.toggleAttribute('data-printed', printed);
     stage.style.setProperty('--room', `${Math.round(origin.y - (D.frame.h / 2 + S.roomMm) * pxPerMm)}px`);
     scene.resize(w, h, { origin, pxPerMm, printed, clubH: panels[0].el.offsetTop, waves: { top: waves.offsetTop, height: waves.offsetHeight } });
-    if (debug) Object.assign(window, { beat: { reader, origin, pxPerMm, deck: D, mixer, get sound() { return sound; }, state } });
+    if (debug) Object.assign(window, { beat: { reader, origin, pxPerMm, deck: D, mixer, assigned, get sound() { return sound; }, state } });
   }
   new ResizeObserver(resize).observe(surface);
   new ResizeObserver(resize).observe(waves);
@@ -129,17 +131,18 @@ async function start(root: HTMLElement): Promise<void> {
   let lag = 0, turnedAt = 0;
   const cueing: Side[] = []; // so that letting go always reaches the deck it was pressed for
 
-  const effects: Partial<Record<'echo' | 'stutter', Side>> = {}; // which record each is working on
-  function effect(name: 'echo' | 'stutter', down: boolean): void {
-    const was = effects[name], d = mixer.active;
-    if (was !== undefined) { delete effects[name]; sound?.[name](was, false); }
-    if (!down || phase !== 'on' || !sound?.records[d]) return;
-    effects[name] = d;
-    sound[name](d, true);
+  const assigned = loadEffects(), using: Partial<Record<Slot, { stop(): void; effect: Effect }>> = {};
+  function effect(slot: Slot, down: boolean): void {
+    using[slot]?.stop();
+    delete using[slot];
+    const e = assigned[slot], d = mixer.active;
+    if (!down || phase !== 'on' || !sound || (e.group === 'record' && !sound.records[d])) return;
+    void sound.resume();
+    using[slot] = { stop: sound.effect(slot, d, e), effect: e };
   }
 
   function press(pad: PadName, down: boolean): void {
-    if (pad === 'echo' || pad === 'stutter') { effect(pad, down); return; }
+    if (pad === 'fx1' || pad === 'fx2') { effect(pad, down); return; }
     if (pad === 'ab') { if (down && phase === 'on') choose((1 - mixer.active) as Side); return; }
     const d = mixer.active;
     if (!down) { if (pad === 'cue') for (const c of cueing.splice(0)) sound?.tell(c, 'cueUp'); return; }
@@ -147,15 +150,17 @@ async function start(root: HTMLElement): Promise<void> {
     void sound.resume(); // a phone call can stop it
     if (pad === 'play') { sound.tell(d, 'play'); done.play = true; } else { cueing.push(d); sound.tell(d, 'cueDown'); }
   }
-  function letGo(): void {
+  /** Lets go of everything, or of all that belongs to the record that the deck is moving away from. */
+  function letGo(all = true): void {
     if (holding !== null) sound?.tell(holding, 'held', false);
     holding = null; lag = 0;
-    press('cue', false); press('echo', false); press('stutter', false);
+    press('cue', false);
+    for (const k of SLOTS) if (all || using[k]?.effect.group === 'record') press(k, false);
   }
 
   function choose(d: Side): void {
     if (d === mixer.active) return;
-    letGo();
+    letGo(false); // a drum beat carries on
     mixer.choose(d);
     showSettings();
     if (d === 1) done.choose = true;
@@ -271,7 +276,30 @@ async function start(root: HTMLElement): Promise<void> {
 
   // ---- the menus ----
 
-  function closeMenu(): void { menu.className = 'menu center'; go('on'); }
+  function closeMenu(): void {
+    clearTimeout(trying);
+    letGo();
+    menu.className = 'menu center';
+    go('on');
+  }
+
+  /** The music carries on behind it, so that you can hear each one on what you are playing. */
+  let trying = 0;
+  function chooseEffects(): void {
+    void sound!.resume();
+    go('on');
+    menu.className = 'menu center music';
+    menu.hidden = false;
+    showEffects(menu, assigned, (slot, e) => {
+      assigned[slot] = e;
+      saveEffects(assigned);
+      scene.label(assigned);
+      clearTimeout(trying);
+      letGo();
+      press(slot, true);
+      trying = window.setTimeout(() => press(slot, false), D.effects.tryS * 1000);
+    }, closeMenu);
+  }
 
   function chooseMusic(d: Side): void {
     letGo();
@@ -292,7 +320,7 @@ async function start(root: HTMLElement): Promise<void> {
     const row = document.createElement('div');
     row.className = 'row';
     row.append(...settingsButtons(applySettings));
-    menu.replaceChildren(heading('Paused'), button('Carry on', () => setPaused(false), true), ...handsChoice(), row, button('Quit', toGames));
+    menu.replaceChildren(heading('Paused'), button('Carry on', () => setPaused(false), true), button('Effects buttons', chooseEffects), ...handsChoice(), row, button('Quit', toGames));
   }
   stage.append(pauseButton(() => setPaused(true)));
 
@@ -353,14 +381,14 @@ async function start(root: HTMLElement): Promise<void> {
     const k = e.key.toLowerCase();
     if (k === ' ') press('play', true);
     else if (k === 'c') press('cue', true);
-    else if (k === 'e') press('echo', true);
-    else if (k === 'r') press('stutter', true);
+    else if (k === 'e') press('fx1', true);
+    else if (k === 'r') press('fx2', true);
     else if (k === 'a' || k === 'b') choose(k === 'a' ? 0 : 1);
     else if (k === 's' && canSync()) setSync(mixer.active, !state(mixer.active).sync);
     else keys.add(e.key);
   });
-  addEventListener('keyup', (e) => { keys.delete(e.key); const k = e.key.toLowerCase(); if (k === 'c') press('cue', false); else if (k === 'e') press('echo', false); else if (k === 'r') press('stutter', false); });
-  addEventListener('blur', () => { keys.clear(); press('cue', false); press('echo', false); press('stutter', false); });
+  addEventListener('keyup', (e) => { keys.delete(e.key); const k = e.key.toLowerCase(); if (k === 'c') press('cue', false); else if (k === 'e') press('fx1', false); else if (k === 'r') press('fx2', false); });
+  addEventListener('blur', () => { keys.clear(); letGo(); });
 
   // ---- every frame ----
 
@@ -407,7 +435,7 @@ async function start(root: HTMLElement): Promise<void> {
     hype += (wants - hype) * Math.min(1, dt * 1.5);
     const settings = { ...mixer.decks[mixer.active] };
     if (states[mixer.active].sync) settings.tempo = Math.min(1, Math.max(0, 0.5 + (states[mixer.active].rate - 1) / (2 * M.tempoRange)));
-    scene.draw({ records, states, active: mixer.active, settings, cross, levels, beat: dance, hype, effects }, reader, now / 1000);
+    scene.draw({ records, states, active: mixer.active, settings, cross, levels, beat: dance, hype, using }, reader, now / 1000);
   }
   const loop = () => {
     requestAnimationFrame(loop);
@@ -419,6 +447,7 @@ async function start(root: HTMLElement): Promise<void> {
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 
+  scene.label(assigned);
   resize();
   applySettings();
   menu.replaceChildren(

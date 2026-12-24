@@ -8,7 +8,7 @@ import { loadSettings } from './settings';
 const D = CONFIG.deck;
 const TAU = Math.PI * 2;
 const NAMES: Record<ControlName, string> = {
-  platter: 'Jog wheel', treble: 'Treble', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue', ab: 'A/B', echo: 'Echo', stutter: 'Stutter',
+  platter: 'Jog wheel', treble: 'Treble', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue', ab: 'A/B', fx1: 'Left effect', fx2: 'Right effect',
 };
 const COLOURS = { turn: '#7ee0a1', slide: '#ffd166', pad: '#c792ff' };
 
@@ -44,7 +44,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     reader = new DeckReader(origin, s);
     reader.onPad = (name, down) => { if (down) drums.hit(name, reader.slides.volume.level); };
     setText($('scale'), w < D.needsMm * s ? 'This screen is too narrow for the deck. It needs a tablet of about 10.5 inches or more, held upright.'
-      : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidebit still in Puck Duel first to measure it.');
+      : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidestick still in Puck Duel first to measure it.');
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { deckTest: { reader, origin, scale: s, deck: D } });
   };
   reset();

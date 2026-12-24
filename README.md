@@ -2,14 +2,14 @@
 
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I make 3D printed pieces that you play with on the glass of a tablet, and games to go with them. They are printed in conductive PLA with no electronics at all, and the screen sees their pads as fingertips. There are two kinds:
 
-- **The Slidestick** is a controller. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause.
+- **The Slidebit** is a controller. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause.
 - **The figures** are sixteen board game pieces in four sets: medieval, robots, magic and the military. Each one stands on a base that the screen can recognise.
 
-The project was called Slidestick when that was all there was, so the repo and a few other places still use the name.
+The project was called Slidebit when that was all there was, so the repo and a few other places still use the name.
 
 This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
-> **Where this is today:** I am still testing the Slidestick's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
+> **Where this is today:** I am still testing the Slidebit's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
 ## Try the games
 
@@ -51,11 +51,11 @@ Some enemies leave a power up behind when you shoot them. Catch it to add more b
 
 ### Puck Duel
 
-This is a bit like air hockey, except that your Slidestick is both the goal and the shooter. The opening at the front of your ring is your goal, so you have to open yourself up to take a shot. It is played upright as well, with Blue at the bottom and Orange at the top.
+This is a bit like air hockey, except that your Slidebit is both the goal and the shooter. The opening at the front of your ring is your goal, so you have to open yourself up to take a shot. It is played upright as well, with Blue at the bottom and Orange at the top.
 
 - Press the trigger to fire a puck. It bounces off every side, lasts 5 seconds and you can only have one in play at a time.
 - Use the rest of your ring to deflect pucks, and watch your own rebounds because an own goal counts for your opponent.
-- If you lift off or let go, you freeze facing forward for 3 seconds with your goal open, and you stay frozen until your Slidestick is back on the glass.
+- If you lift off or let go, you freeze facing forward for 3 seconds with your goal open, and you stay frozen until your Slidebit is back on the glass.
 - The first to 3 goals wins, or whoever is ahead after 2 minutes. You can change both before you start.
 - If the scores are level at the end, the player who spent longer facing forward, with their goal open to their opponent, wins. An arrow shows you which way to turn when you aren't facing forward, and the bar down the side shows who is ahead.
 
@@ -99,11 +99,18 @@ The deck has the twelve controls that you use most on a real one:
 - **Tempo:** up is faster and down is slower, by up to 16%, and the mark in the middle is the normal speed.
 - **A/B:** changes which record the rest of the deck works.
 - **Volume, treble, bass and filter:** treble and bass turn the high or low notes up and down. The filter takes away the high notes when you turn it left and the low notes when you turn it right.
-- **Echo:** hold it and the music repeats in time with the beat, and then the repeats fade away after you let go. It works well just before you slide across to the other record.
-- **Stutter:** repeats a small piece of the track for as long as you hold it. The track carries on underneath, so it is still in time with the other one when you let go.
+- **Two effects buttons:** Echo and Stutter to begin with, and you can give them anything from the list below.
 - **Crossfader:** slides between A and B, and in the middle you hear all of both.
 
 You can also tap a record's wave, its name or its big **A** or **B** to choose it. Tapping the small wave under the name also jumps to that part of the track. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
+
+To change what an effects button does, pause and choose **Effects buttons**. The music carries on while you choose, so you can hear each one as you tap it. There are 30 of them:
+
+- **Eleven change the record** for as long as you hold the button: echo, big hall, two stutters, reverse, slow stop, chop, wobble, jet, phone and old game. The track carries on underneath, so it is still in time with the other one when you let go.
+- **Eight are drum beats**, such as house, hip hop, drum and bass, rock and a drum roll. They follow the speed of whatever is playing for as long as you hold the button.
+- **Eleven are single sounds**, such as a cymbal crash, a cymbal swell, a snare, an air horn and a siren. These play to the end from one press.
+
+All of the drums and sounds are made by the app itself, so they work without the internet and there is nothing to credit.
 
 The music comes from three places:
 
@@ -120,7 +127,7 @@ I leave out tracks with a licence that doesn't allow remixing. Many of the other
 
 It doesn't work with Spotify, because their rules for developers don't allow mixing and they don't give out the sound itself.
 
-With a keyboard, Space is play, C is the cue, E is echo, R is stutter, A and B choose the record, S is sync, the arrow keys work the crossfader and volume, and comma and full stop nudge the record.
+With a keyboard, Space is play, C is the cue, E and R are the effects buttons, A and B choose the record, S is sync, the arrow keys work the crossfader and volume, and comma and full stop nudge the record.
 
 #### Print the deck
 
@@ -160,13 +167,13 @@ You can install the site so that the games open full screen from their own icon,
 
 When I push a new version you get it the next time you open the app with a connection.
 
-### No Slidestick? Use your fingers
+### No Slidebit? Use your fingers
 
-On a tablet, tap the gear on the games page, choose **Fingers** and hold your hand on the glass as if you were gripping a Slidestick:
+On a tablet, tap the gear on the games page, choose **Fingers** and hold your hand on the glass as if you were gripping a Slidebit:
 
 - Your thumb, middle and ring fingers steer, so slide your hand to move and twist it to turn. The game turns further than your wrist does, so you don't have to contort yourself.
 - Tap with your index finger to fire.
-- Lift your hand off to pause Rocket Blaster; in Puck Duel you freeze, just as you would with a Slidestick.
+- Lift your hand off to pause Rocket Blaster; in Puck Duel you freeze, just as you would with a Slidebit.
 
 If you run out of twist, lift one steering finger at a time and put it back down where it is comfortable. There is nothing to calibrate, but the iPad gesture setting below still applies, and two people playing Puck Duel need a screen that can track eight touches at once. I haven't tried this with real hands on a tablet yet, so let me know how you get on.
 
@@ -176,17 +183,17 @@ The games are a single static page and don't need a backend; only the **Link scr
 
 ## Before it touches your screen
 
-**A Slidestick can permanently scratch or damage a screen.** It is hard plastic sliding on glass, and a rough print or a grain of grit under a pad can leave marks. Fit a screen protector that you are happy to replace, wipe the pads and the glass before every game, and never use it on a folding or soft plastic screen. I haven't done any long-term wear testing and you use it at your own risk.
+**A Slidebit can permanently scratch or damage a screen.** It is hard plastic sliding on glass, and a rough print or a grain of grit under a pad can leave marks. Fit a screen protector that you are happy to replace, wipe the pads and the glass before every game, and never use it on a folding or soft plastic screen. I haven't done any long-term wear testing and you use it at your own risk.
 
 It also has small parts that can snap off, so keep it away from children under three and from pets. The full notes are at [tapbits.fun/safety](https://tapbits.fun/safety/).
 
-## Print a Slidestick
+## Print a Slidebit
 
 The model is [Slidestick.scad](models/Slidestick/Slidestick.scad) (the OpenSCAD source), and there are three files to print: [Slidestick-base.stl](models/Slidestick/Slidestick-base.stl), [Slidestick-cap.stl](models/Slidestick/Slidestick-cap.stl) and [Slidestick-pillars.stl](models/Slidestick/Slidestick-pillars.stl).
 
 1. Print everything in **conductive PLA** without supports, the way up it loads, with the pillars at 100% infill because their weight is what holds them on the glass. There are three pillars, each slightly thinner than the last, and you only need the one that slides most freely without rattling.
 2. Drop the pillar into the flat side of the base, narrow end first. Guide the trigger foot through the hole in the nose and press the two parts together until all four clips click.
-3. Lay a sheet of fine sandpaper on something flat and gently drag the Slidestick over it a few times, pads down, so that the contacts are smooth. Wipe off all of the dust before it goes near your screen.
+3. Lay a sheet of fine sandpaper on something flat and gently drag the Slidebit over it a few times, pads down, so that the contacts are smooth. Wipe off all of the dust before it goes near your screen.
 
 Printers vary, so if the fit or the feel is off these are the values in the `.scad` file I would look at first:
 
@@ -198,7 +205,7 @@ Printers vary, so if the fit or the feel is off these are the values in the `.sc
 | `foot_swing` | Raise it if the trigger sticks, to give the foot more room towards the centre |
 | `gaps` | How loosely each of the three pillars fits |
 
-Earlier designs and test prints are in [old-models](old-models/), and you don't need any of them to print a Slidestick.
+Earlier designs and test prints are in [old-models](old-models/), and you don't need any of them to print a Slidebit.
 
 ### How it works
 
@@ -212,17 +219,17 @@ The piece has no capacitance of its own and simply carries the touch of your han
 
 ## Use it on a tablet
 
-I would recommend a tablet. iPhones only track five touches and the Slidestick can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidesticks needs a screen that can track ten touches at once.
+I would recommend a tablet. iPhones only track five touches and the Slidebit can use all of them, so one stray finger is enough to lose tracking. Puck Duel with two Slidebits needs a screen that can track ten touches at once.
 
 1. Open [the games](https://tapbits.fun/play/) on the tablet. To try your own changes, put it on the same network as your computer, run `npm run dev` and open the `Network` address it prints; if that doesn't load, check that your firewall allows Node.
 2. On an iPad, turn off **Four & Five Finger Gestures** in Settings, under Multitasking & Gestures, otherwise iPadOS can cancel the touches.
-3. Tap a game and put your Slidestick on the glass. The first time, hold it still for about a second, because the game uses it to work out the real size of your screen and then remembers it. If you are using your fingers, tap **Use my fingers**.
+3. Tap a game and put your Slidebit on the glass. The first time, hold it still for about a second, because the game uses it to work out the real size of your screen and then remembers it. If you are using your fingers, tap **Use my fingers**.
 
 The Touch Lab is for working on the pieces, so it isn't on the games page and you open it at [tapbits.fun/play/#lab](https://tapbits.fun/play/#lab). It shows every pad live. It also times how far apart the pads leave the glass, because they should all go at once when you let go and one after another when you lift. **Start test** asks for 10 releases and 10 lifts, shows you whether the two can be told apart and suggests the best setting. **Guess mine** turns it round: lift or let go as you like, and it guesses which one you did while you keep score. This works even if the centre pad isn't registering. The games use the same timing and the same setting, so whatever you choose here carries over to them.
 
 The **Touch counter** shows how many touches the screen can see right now and the most it has seen at once. Add fingers one at a time until the number stops going up and you have the limit for your tablet, and it tells you if the screen cancels touches when you go over. A standard iPad is reported to see 11 and each piece uses four or five, so I am designing the games around no more than two pieces on the screen. It is also worth standing a few pieces on the glass and letting go, because the number should go back to 0.
 
-The **Piece identifier**, behind the gear on the games page, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidesticks, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
+The **Piece identifier**, behind the gear on the games page, is for games that need to know which piece is which, because each piece has its pads in different places. It knows the eight board game bases below, and two more Slidebits, which you can make by setting `piece` to 2 or 3 and `join` to `clips` in [the earlier model](old-models/Slidestick.scad). I haven't tested any of these on a real screen yet. The screen only sees a piece while you hold it, so a piece you let go of stays where you left it until you pick it up again.
 
 **Link screens**, also in the Touch Lab, is a first try at games that spread over more than one tablet. Choose **Get a code** on one, then point the camera of the other at the square or type the code. Put them side by side and swipe from the middle of each one towards the other, aiming both swipes at the same spot between them, and they work out where they are. You can then roll a ball from one to the other, and it tells you how far your finger landed from where it was expected. Calibrate each tablet first, as otherwise their sizes are a guess. It works with up to four screens, and I have only tried it with browser windows on a computer so far.
 
@@ -284,7 +291,7 @@ function loop() {
 loop();
 ```
 
-If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource` and it will send the same kind of touches from a mouse and keyboard. For two Slidesticks on one screen, `PairTracker` sorts the touches and gives you a tracker for each. `FingerTracker` gives you the same position, heading and trigger from a bare hand.
+If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource` and it will send the same kind of touches from a mouse and keyboard. For two Slidebits on one screen, `PairTracker` sorts the touches and gives you a tracker for each. `FingerTracker` gives you the same position, heading and trigger from a bare hand.
 
 ## Develop
 
@@ -306,10 +313,10 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
 | `src/deck/` | Beat Deck: reading the deck, the player and mixer, finding the beat, the music and the drawing |
-| `models/Slidestick/` | The Slidestick to print, and the OpenSCAD source for it and the figures |
+| `models/Slidestick/` | The Slidebit to print, and the OpenSCAD source for it and the figures |
 | `models/figures/` | The board game figures and their bases to print |
 | `models/deck/` | The DJ deck to print |
-| `old-models/` | Earlier Slidesticks and test prints |
+| `old-models/` | Earlier Slidebits and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |
 | `src/config.ts` | Every number you might want to tune |
@@ -317,7 +324,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 
 Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
-**Next steps:** test a printed Slidestick on a real screen, then two of them together, followed by keeping the screen awake and performance checks on a tablet.
+**Next steps:** test a printed Slidebit on a real screen, then two of them together, followed by keeping the screen awake and performance checks on a tablet.
 
 ## Host the website
 

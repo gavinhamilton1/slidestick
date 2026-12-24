@@ -7,6 +7,7 @@ export class Deck {
 export class Pair {
   constructor(sampleRate: number);
   readonly decks: readonly [Deck, Deck];
+  readonly drums: { voices: unknown[]; hit(name: string, level?: number): void };
   tell(message: { deck: 0 | 1; type: string; value?: unknown }): void;
   fill(outs: Float32Array[][]): void;
 }

@@ -6,13 +6,13 @@ It was written on 22 December 2026. Where it disagrees with the code, the code i
 
 ## The short version
 
-Touchscreens give you nothing to hold on to, so Tapbits are 3D printed pieces that you play with on the glass. The first was the **Slidestick**, a 3D printed controller that sits on the glass of a tablet: slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics, and the screen sees its pads as fingertips.
+Touchscreens give you nothing to hold on to, so Tapbits are 3D printed pieces that you play with on the glass. The first was the **Slidebit**, a 3D printed controller that sits on the glass of a tablet: slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics, and the screen sees its pads as fingertips.
 
-**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidestick until 22 December 2026, when it had grown to cover more than the controller. **Slidestick now only means the controller**, so don't use it for the project, and don't call the figures Slidesticks.
+**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidebit until 22 December 2026, when it had grown to cover more than the controller. **Slidebit now only means the controller**, so don't use it for the project, and don't call the figures Slidebits.
 
 The project has three parts:
 
-1. **The Slidestick**, a controller that anyone can print at home.
+1. **The Slidebit**, a controller that anyone can print at home.
 2. **The figures**, sixteen board game pieces in four sets that work in the same way.
 3. **Four games in a web browser**, which also play with bare fingers, or with a mouse and keyboard.
 
@@ -35,11 +35,11 @@ A tablet looks for the electrical effect of a fingertip. The plastic conducts, s
 
 - **A piece only exists while a hand is on it.** Let go and every touch vanishes, even though it is still standing there.
 - **The screen only sees dots.** It can't tell a pad from a finger, so pieces are recognised by the distances between their pads.
-- **There is a limit to how many touches a screen can follow.** A standard iPad is reported to see 11, most Android tablets about 10 and an iPhone only 5. A Slidestick uses 4, or 5 with the button pressed, and a board game piece uses 4. **So no game may ever need more than two printed pieces on the screen at once.**
+- **There is a limit to how many touches a screen can follow.** A standard iPad is reported to see 11, most Android tablets about 10 and an iPhone only 5. A Slidebit uses 4, or 5 with the button pressed, and a board game piece uses 4. **So no game may ever need more than two printed pieces on the screen at once.**
 - **A hand hides what is under and behind it**, so nothing important should appear there.
-- **Real sizes matter.** The games work in millimetres, and the scale is a guess until a Slidestick has been held still on the screen for a second, which Rocket Blaster and Puck Duel use to measure it (`src/ui/measure.ts`).
+- **Real sizes matter.** The games work in millimetres, and the scale is a guess until a Slidebit has been held still on the screen for a second, which Rocket Blaster and Puck Duel use to measure it (`src/ui/measure.ts`).
 
-### The Slidestick's pads
+### The Slidebit's pads
 
 Positions are in mm from the centre, with the nose pointing along +x.
 
@@ -55,7 +55,7 @@ Positions are in mm from the centre, with the nose pointing along +x.
 
 A tracked piece is always in one of four states: `ABSENT`, `TRACKING`, `RELEASED` or `LIFTED`. The events are `acquired`, `triggerDown`, `triggerUp`, `released`, `lifted` and `cancelled`.
 
-## The Slidestick itself
+## The Slidebit itself
 
 A teardrop, 36 mm wide and 41.5 mm long, with a pinched waist for your fingers and a button on top. It comes in three parts, which print without supports:
 
@@ -70,13 +70,13 @@ Print it in conductive PLA with the pillars at 100% infill, then rub the pads li
 
 **What was tried before:** a spring for the centre pad, which didn't register reliably, then foil and a peg, which was too fiddly. The loose pillar is much more reliable. The button was sticking on the last print and didn't come back strongly, so it now has more room and a thicker hinge, and **that hasn't been printed yet**. All of the earlier designs are in `old-models/`.
 
-**There is only one Slidestick.** Never mention versions of it, because it is always just the latest. The choices a player sees are Slidestick, Fingers, or Mouse on a laptop or PC.
+**There is only one Slidebit.** Never mention versions of it, because it is always just the latest. The choices a player sees are Slidebit, Fingers, or Mouse on a laptop or PC.
 
 ### Safety
 
 - **It can permanently scratch a screen.** Use a screen protector you are happy to replace, and wipe the pads and the glass first. It isn't recommended for folding or soft plastic screens. Gavin tests on his own Galaxy Z Fold 7, so the games are made to fit one, but that isn't advice to put a print on yours.
 - It has small parts, so keep it away from children under three and from pets.
-- The full notes are at <https://tapbits.fun/safety/>. Any page that invites people to use a Slidestick should link to them.
+- The full notes are at <https://tapbits.fun/safety/>. Any page that invites people to use a Slidebit should link to them.
 
 ## The board game pieces
 
@@ -107,8 +107,8 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 
 | Game | Players | Address | Played with |
 |---|---|---|---|
-| Rocket Blaster | 1 | `/play/#play` | Slidestick, fingers, mouse |
-| Puck Duel | 2, or 1 | `/play/#duel` | Two Slidesticks, fingers, mouse and keyboard |
+| Rocket Blaster | 1 | `/play/#play` | Slidebit, fingers, mouse |
+| Puck Duel | 2, or 1 | `/play/#duel` | Two Slidebits, fingers, mouse and keyboard |
 | Portal Clash | 2, or 1 | `/play/clash/` | Printed figures, fingers, mouse |
 | Beat Deck | 1 | `/play/deck/` | Fingers, mouse, or the printed DJ deck |
 
@@ -116,7 +116,7 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 
 ### Rocket Blaster
 
-An arcade space shooter where the Slidestick is the rocket. A brief for its graphics is in [rocket-blaster-brief.md](rocket-blaster-brief.md).
+An arcade space shooter where the Slidebit is the rocket. A brief for its graphics is in [rocket-blaster-brief.md](rocket-blaster-brief.md).
 
 - **Always upright.** The rocket starts low down, pointing up. Asteroids and aliens only come in from the top two thirds of the screen, because the player's hand hides the rest. A drone that gets past flies off the bottom and doesn't turn back.
 - **Three levels**, each with six waves and a boss, and each takes a few minutes. The score and the power ups carry over, and the shields fill up again. Once a level has been beaten you can start from the next one.
@@ -129,7 +129,7 @@ An arcade space shooter where the Slidestick is the rocket. A brief for its grap
 
 ### Puck Duel
 
-Air hockey where the Slidestick is both the goal and the shooter. A brief for its graphics is in [puck-duel-brief.md](puck-duel-brief.md).
+Air hockey where the Slidebit is both the goal and the shooter. A brief for its graphics is in [puck-duel-brief.md](puck-duel-brief.md).
 
 - **Always upright**, with Blue at the bottom and Orange at the top, facing each other.
 - A ring 54 mm across surrounds each piece. The 80 degree opening at the front is the goal, and shots come out of it, so you have to open yourself up to score. The rest of the ring bounces pucks away.
@@ -158,7 +158,7 @@ The game for the figures, and the most finished of the three. Everything about i
 
 ### Beat Deck
 
-This is a playpen rather than a game, with no score, levels or losing. There are two records, A and B, whose waves scroll next to each other above a deck at the bottom of an upright screen. The deck has twelve controls: jog wheel, play, cue, A/B, tempo, volume, treble, bass, filter, crossfader, and echo and stutter buttons that work for as long as they are held. A/B, or tapping a record on the screen, chooses which one the deck works, and the crossfader always works on both. Sync matches the speeds and lines up the beats.
+This is a playpen rather than a game, with no score, levels or losing. There are two records, A and B, whose waves scroll next to each other above a deck at the bottom of an upright screen. The deck has twelve controls: jog wheel, play, cue, A/B, tempo, volume, treble, bass, filter, crossfader, and two effects buttons. What each effects button does is chosen in the pause menu from 30 record effects, drum beats and sounds (`effects.ts`), and the drums and sounds are worked out by `kit.ts` rather than recorded. A/B, or tapping a record on the screen, chooses which one the deck works, and the crossfader always works on both. Sync matches the speeds and lines up the beats.
 
 - **Controls never jump.** One deck works both records, so each setting moves from where it was when the control moves. A printed crossfader is the exception, because where it is always counts.
 - **The music** comes from a record box of 20 tracks that are free to use, your own files, which never leave the device, or a search of Kevin MacLeod's music. A grown-up can also turn on the Internet Archive's netlabels and Audius in the settings. What gets played is kept on the device. Only use tracks that the artist or their label shared themselves, because the licences on other uploads are often wrong. It has to suit children.
@@ -168,13 +168,13 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 
 ### The games page and the test tools
 
-- **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidestick, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
+- **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidebit, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
 - **The posters** are put together from each game's artwork by `scripts/posters.mjs`.
 - **Touch Lab** (`/play/#lab`, which nothing links to) shows every pad live, tests lifting against letting go, counts touches and records them to a file.
 - **Piece identifier** (`/play/#pieces`) says which piece is on the glass.
 - **Link screens** (`/play/#link`) joins up to four tablets into one play area through a small relay.
 
-## Playing without a Slidestick
+## Playing without a Slidebit
 
 - **Fingers:** hold your hand as if you were gripping one. Thumb, middle and ring fingers steer, and the index finger taps to fire. Portal Clash just needs a finger on a box.
 - **Mouse and keyboard:** the mouse moves, Q and E turn, Space or a click fires, L lifts. In Puck Duel, Orange has the arrow keys, comma and full stop, Enter, and P.
@@ -247,11 +247,11 @@ Add to the address, before the `#`: `?sim=1` for a mouse, `?sim=0` for touch, or
 
 ## What is settled and what isn't
 
-**Settled:** the four games, the pillar for the centre pad, one Slidestick with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
+**Settled:** the four games, the pillar for the centre pad, one Slidebit with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
 
 **Not tried on real hardware yet**
 - The stronger hinge and the extra room for the button.
-- Two Slidesticks on one screen.
+- Two Slidebits on one screen.
 - Any of the printed bases in a game, including two held at once in Portal Clash.
 - The upright versions of Rocket Blaster and Puck Duel.
 - Playing with bare hands, and linked screens on real tablets.

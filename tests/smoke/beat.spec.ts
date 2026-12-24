@@ -123,7 +123,7 @@ test('echo carries on after the record has stopped, and stutter lets go of the r
   const loud = () => page.evaluate(() => Math.max(...window.beat.sound!.levels(28)));
   await tap('play');
   await page.waitForFunction(() => window.beat.state(0).at > 90_000);
-  await finger(page, 'touchstart', 2, d.echo.x, d.echo.y);
+  await finger(page, 'touchstart', 2, d.fx1.x, d.fx1.y);
   await page.waitForTimeout(700);
   await tap('play');
   await finger(page, 'touchend', 2, 0, 0);
@@ -132,14 +132,47 @@ test('echo carries on after the record has stopped, and stutter lets go of the r
   expect(await loud()).toBeGreaterThan(0.2);
   await expect.poll(loud, { timeout: 9000 }).toBeLessThan(0.02);
   // Changing record while stutter is held lets go of it on the one that it was working on.
-  const told = page.evaluate(() => { const s = window.beat.sound!, tell = s.tell.bind(s), all: string[] = []; s.tell = (k, type, v) => { if (type === 'stutter') all.push(`${k} ${Number(v) > 0}`); tell(k, type, v); }; Object.assign(window, { told: all }); });
+  const told = page.evaluate(() => { const s = window.beat.sound!, tell = s.tell.bind(s), all: string[] = []; s.tell = (k, type, v) => { if (type === 'effect') all.push(`${k} ${'kind' in (v as object)}`); tell(k, type, v); }; Object.assign(window, { told: all }); });
   await told;
-  await finger(page, 'touchstart', 3, d.stutter.x, d.stutter.y);
+  await finger(page, 'touchstart', 3, d.fx2.x, d.fx2.y);
   await page.waitForTimeout(50);
   await shot(page, 'effects');
   await tap('ab');
   await finger(page, 'touchend', 3, 0, 0);
   expect(await page.evaluate(() => (window as unknown as { told: string[] }).told)).toEqual(['0 true', '0 false']);
+});
+
+test('the effects buttons do whatever you give them, and remember it', async ({ page }) => {
+  await open(page, '&sim=0');
+  await ready(page);
+  await fingers(page);
+  const loud = () => page.evaluate(() => Math.max(...window.beat.sound!.levels(28)));
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Effects buttons' }).click();
+  await expect(page.locator('.effects button')).toHaveCount(30);
+  await expect(page.getByRole('button', { name: 'Left button: Echo' })).toHaveAttribute('aria-pressed', 'true');
+  // You hear it when you choose it, even with no record playing.
+  await page.getByRole('button', { name: /^Cymbal crash/ }).click();
+  await expect.poll(loud).toBeGreaterThan(0.2);
+  await expect(page.getByRole('button', { name: 'Left button: Cymbal crash' })).toBeVisible();
+  await page.getByRole('button', { name: /^Right button/ }).click();
+  await page.getByRole('button', { name: /^House beat/ }).click();
+  await shot(page, 'effects-menu');
+  await page.getByRole('button', { name: 'Back to the deck' }).click();
+  await expect.poll(loud, { timeout: 9000 }).toBeLessThan(0.02);
+  const d = await page.evaluate(() => window.beat.deck);
+  await finger(page, 'touchstart', 1, d.fx2.x, d.fx2.y);
+  await expect.poll(loud).toBeGreaterThan(0.2);
+  // It carries on when you change record, and stops when you let go.
+  await finger(page, 'touchstart', 2, d.ab.x, d.ab.y); await finger(page, 'touchend', 2, d.ab.x, d.ab.y);
+  await page.waitForTimeout(1500);
+  await expect.poll(loud).toBeGreaterThan(0.2);
+  await shot(page, 'effects-new');
+  await finger(page, 'touchend', 1, 0, 0);
+  await expect.poll(loud, { timeout: 5000 }).toBeLessThan(0.02);
+  await page.reload();
+  await page.waitForSelector('[data-drawn]');
+  expect(await page.evaluate(() => Object.values((window.beat as unknown as { assigned: Record<string, { name: string }> }).assigned).map((e) => e.name))).toEqual(['Cymbal crash', 'House beat']);
 });
 
 test('the built in tracks are the speed that they say', async ({ page }) => {
@@ -401,6 +434,13 @@ test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
     expect(await page.locator('.tracks').evaluate((l) => l.clientHeight), `${width} by ${height}`).toBeGreaterThan(110);
     await shot(page, `find-${width}`);
     await page.getByRole('button', { name: 'Back to the deck' }).click();
+    await page.keyboard.press('Escape');
+    await fits('paused');
+    await page.getByRole('button', { name: 'Effects buttons' }).click();
+    await fits('effects');
+    expect(await page.locator('.effects').evaluate((l) => l.clientHeight), `${width} by ${height}`).toBeGreaterThan(110);
+    expect(await page.locator('.effects').evaluate((l) => l.scrollWidth - l.clientWidth)).toBe(0);
+    await shot(page, `effects-${width}`);
   }
 });
 

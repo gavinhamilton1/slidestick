@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { passOnMusic } from '../../relay/music';
 import { CONFIG } from '../../src/config';
 import { analyse } from '../../src/deck/beats';
+import { EFFECTS } from '../../src/deck/effects';
+import { makeKit } from '../../src/deck/kit';
 import { fresh, Mixer, tempoRate, type Where } from '../../src/deck/mixer';
 import { archiveQuery, fromArchive, fromKevin, licenceName, usable, type AudiusTrack, type Piece } from '../../src/deck/libraries';
 import { fromFile } from '../../src/deck/music';
@@ -98,16 +100,66 @@ describe('the player', () => {
     const { run, p, a, step, outs } = pair([4000, 4000], [100, 0]);
     p.tell({ deck: 0, type: 'play' }); run(1); step(); run(1.1);
     const usual = step(), at = a.at;
-    p.tell({ deck: 0, type: 'stutter', value: 2000 }); run(0.1);
+    p.tell({ deck: 0, type: 'effect', value: { key: 'fx1', kind: 'repeat', long: 2000 } }); run(0.1);
     const heard: number[] = [];
     for (let i = 0; i < 80; i++) { run(128 / RATE); heard.push(...outs[0]![0]!); }
     const apart = (n: number) => Math.max(...heard.slice(n).map((v, i) => Math.abs(v - heard[i]!)));
     expect(apart(2000)).toBeLessThan(0.02); // the same again every 2000 samples
     expect(apart(1990)).toBeGreaterThan(0.2);
-    p.tell({ deck: 0, type: 'stutter', value: 0 }); run(0.5);
+    p.tell({ deck: 0, type: 'effect', value: { key: 'fx1' } }); run(0.5);
     // Blending two loud parts over 24 samples adds up to 0.05 at this low rate, and a click would be up to 1.2.
     expect(step()).toBeLessThan(usual + 0.055);
     expect((a.at - at) / RATE).toBeCloseTo(0.1 + (80 * 128) / RATE + 0.5, 1);
+  });
+
+  it('does every other effect without a click or a runaway, and is back to normal afterwards', () => {
+    const E = CONFIG.deck.effects.record;
+    for (const [kind, set] of Object.entries({ reverse: E.reverse, brake: E.brake, chop: E.chop, wobble: E.wobble, jet: E.jet, phone: E.phone, crush: E.crush })) {
+      const { run, p, a, outs } = pair();
+      p.tell({ deck: 0, type: 'play' }); run(4);
+      p.tell({ deck: 0, type: 'effect', value: { ...set, key: 'fx1', kind, long: set.beats * 4000 } });
+      let top = 0;
+      for (let i = 0; i < 150; i++) { run(128 / RATE); for (const v of outs[0]![0]!) { expect(Number.isFinite(v)).toBe(true); top = Math.max(top, Math.abs(v)); } }
+      expect(top, kind).toBeLessThan(1.6);
+      expect(top, kind).toBeGreaterThan(0.01);
+      p.tell({ deck: 0, type: 'effect', value: { key: 'fx1' } }); run(0.1);
+      const at = a.at; p.fill(outs);
+      expect(outs[0]![0]![64], kind).toBeCloseTo((Math.sin((at + 64) / 10) * 20000) / 32768, 1);
+    }
+  });
+
+  it('plays reverse backwards, and slows to a stop', () => {
+    const p = new Pair(RATE), outs = [0, 1].map(() => [new Float32Array(128), new Float32Array(128)]);
+    const climb = Int16Array.from({ length: 60_000 }, (_, i) => i / 2); // so what you hear says where it is
+    p.tell({ deck: 0, type: 'load', value: { left: climb, right: null, beat: 4000, first: 0 } });
+    p.tell({ deck: 0, type: 'play' });
+    const go = (n: number) => { for (let i = 0; i < n; i++) p.fill(outs); return outs[0]![0]![127]! * 65536; };
+    const from = go(200);
+    p.tell({ deck: 0, type: 'effect', value: { key: 'fx1', kind: 'reverse', long: 0 } });
+    expect(go(50)).toBeCloseTo(from - 50 * 128, -2);
+    p.tell({ deck: 0, type: 'effect', value: { key: 'fx1' } });
+    expect(go(10)).toBeCloseTo(from + 60 * 128, -2);
+    p.tell({ deck: 0, type: 'effect', value: { key: 'fx2', kind: 'brake', long: 2000 } });
+    expect(Math.abs(go(150))).toBeLessThan(50);
+  });
+
+  it('keeps a drum beat on the beat of the record, whatever its speed, and starts straight away', () => {
+    const { p, run, a } = pair([4000, 3600], [500, 0]), outs = [0, 1, 2].map(() => [new Float32Array(128), new Float32Array(128)]);
+    p.tell({ deck: 0, type: 'kit', value: { kick: new Float32Array([1, 0]), hat: new Float32Array([0.01, 0]) } });
+    p.tell({ deck: 0, type: 'play' }); p.tell({ deck: 0, type: 'tempo', value: 1.1 }); run(1);
+    p.tell({ deck: 0, type: 'beat', value: { key: 'fx1', perBeat: 4, soft: 0.5, beatS: 0.5, pattern: { kick: 'x...x...x...o...' } } });
+    const hits: { beat: number; level: number }[] = [];
+    const listen = (s: number) => { for (let i = 0; i < (s * RATE) / 128; i++) { const from = a.at, v = a.v; p.fill(outs); outs[2]![0]!.forEach((x, k) => { if (x > 0.1) hits.push({ beat: (from + k * v - 500) / 4000, level: x }); }); } };
+    listen(4);
+    expect(hits.length).toBeGreaterThanOrEqual(8);
+    for (const h of hits) expect(Math.abs(h.beat - Math.round(h.beat))).toBeLessThan(0.01);
+    expect(hits.find((h) => Math.round(h.beat) % 4 === 3)!.level).toBeCloseTo(0.5);
+    p.tell({ deck: 0, type: 'beat', value: { key: 'fx1' } }); hits.length = 0; listen(1);
+    expect(hits).toEqual([]);
+    // With nothing playing it keeps its own time.
+    p.tell({ deck: 0, type: 'play' }); run(0.5);
+    p.tell({ deck: 0, type: 'beat', value: { key: 'fx2', perBeat: 4, soft: 0.5, beatS: 0.5, pattern: { kick: 'x...' } } }); p.fill(outs);
+    expect(outs[2]![0]![0]).toBeCloseTo(1);
   });
 
   it('stops at both ends', () => {
@@ -234,5 +286,22 @@ describe('passing on music', () => {
     expect(asked).toEqual([]);
     const gone = await get('mp3-royaltyfree/Gone.mp3');
     expect([gone.status, gone.headers.get('Cache-Control')]).toEqual([502, null]);
+  });
+});
+
+describe('the effects', () => {
+  it('has a sound for everything, none of them silent or too loud, and patterns that fit whole beats', () => {
+    const kit = makeKit(22_050);
+    for (const [name, wave] of Object.entries(kit)) {
+      const top = wave.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      expect(top, name).toBeGreaterThan(0.3); expect(top, name).toBeLessThanOrEqual(1);
+      expect(Math.abs(wave.at(-1)!), name).toBeLessThan(0.01);
+    }
+    expect(new Set(EFFECTS.map((e) => e.id)).size).toBe(EFFECTS.length);
+    expect(new Set(EFFECTS.map((e) => e.name)).size).toBe(EFFECTS.length);
+    for (const e of EFFECTS) {
+      if (e.group === 'beat') for (const l of Object.values(e.pattern)) { expect(l, e.name).toMatch(/^[xo.]+$/); expect(l.length % (e.perBeat * 2)).toBe(0); }
+    }
+    for (const id of CONFIG.deck.effects.first) expect(EFFECTS.some((e) => e.id === id)).toBe(true);
   });
 });

@@ -75,7 +75,7 @@ const pieceSet: PieceSetConfig = {
 };
 
 /**
- * The board game bases are closer together than the Slidebits are, about
+ * The board game bases are closer together than the Slidesticks are, about
  * 1.6 mm apart, so a 1 mm lead would turn most good readings away.
  */
 const boardTracker: TrackerConfig = { ...tracker, acquireMarginMm: 0.5 };
@@ -316,9 +316,9 @@ const deck = {
   play: { x: -59.5, y: 40, w: 22.5, h: 26 },
   cue: { x: -35, y: 40, w: 22.5, h: 26 },
   ab: { x: -10.5, y: 40, w: 22.5, h: 26 }, // chooses which record the deck works
-  // Effects, for as long as they are held
-  echo: { x: 41.8, y: -44.5, w: 18.5, h: 18.5 },
-  stutter: { x: 62.4, y: -44.5, w: 18.5, h: 18.5 },
+  // The effects, and what each one does is chosen on the screen
+  fx1: { x: 41.8, y: -44.5, w: 18.5, h: 18.5 },
+  fx2: { x: 62.4, y: -44.5, w: 18.5, h: 18.5 },
   cap: { w: 18, l: 18 }, // of a slider
   edgeMm: 15, // from the controls to the bottom of the screen, which leaves room for the front of the frame
   // How far from where it should be a contact can land, so the frame can be a little out of place
@@ -342,9 +342,27 @@ const deck = {
     lowHz: 250, highHz: 3500, // the filter knob turned all the way each way
     bassHz: 180, bassCutDb: -30, bassBoostDb: 7,
     trebleHz: 3500, trebleCutDb: -30, trebleBoostDb: 7,
-    echo: { beats: 0.75, otherwiseS: 0.35 /* without a steady beat */, again: 0.6 /* how much of each repeat is left in the next */, level: 0.8 },
-    stutter: { beats: 0.5, otherwiseS: 0.25 },
     jumpS: 0.08, lean: 0.05, // how the screen's clock follows the sound's
+  },
+  effects: {
+    first: ['echo', 'stutter'], // until somebody chooses
+    beatS: 0.5, // when the track has no steady beat
+    drums: 0.85, soft: 0.5, // how loud they are, and a soft hit next to a hard one
+    tryS: 1.6, // how long you hear one for when you choose it
+    // How many beats each one lasts, or takes to go round
+    record: {
+      echo: { beats: 0.75, again: 0.6 /* how much of each repeat is left in the next */, level: 0.8 },
+      hall: { beats: 0, seconds: 2.8, level: 1.1 },
+      stutter: { beats: 0.5 },
+      roll: { beats: 0.125 },
+      reverse: { beats: 0 },
+      brake: { beats: 1.2 },
+      chop: { beats: 0.25 },
+      wobble: { beats: 0.5, lowHz: 180, highHz: 3800, ring: 0.3 },
+      jet: { beats: 8, lowS: 0.0004, highS: 0.007 },
+      phone: { beats: 0, midHz: 1500, ring: 0.9, push: 2.6 },
+      crush: { beats: 0, hz: 5500, steps: 14 },
+    },
   },
   beats: {
     perS: 200, lowHz: 150,
