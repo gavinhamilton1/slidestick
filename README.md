@@ -100,7 +100,7 @@ Easy only uses the pads and the record, Medium adds the two sliders and Hard add
 
 With a keyboard, F and J are the pads and the arrow keys work everything else.
 
-There is a deck to print in [deck/](deck/), with a record that turns, two knobs, two sliders and pads on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
+There is a deck to print in [models/deck](models/deck/), with a record that turns, two knobs, two sliders and pads on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
 
 The music is by Tricks & Traps, from [Free Rhythm Game Music Pack 1](https://opengameart.org/content/free-rhythm-game-music-pack-1), and it is free for anybody to use (CC0). I cut the tracks down and changed their speed slightly so that they mix, which `scripts/deck-music.py` does.
 
@@ -136,7 +136,7 @@ It also has small parts that can snap off, so keep it away from children under t
 
 ## Print a Slidestick
 
-The model is [Slidestick.scad](Slidestick.scad) (the OpenSCAD source), and there are three files to print: [Slidestick-base.stl](Slidestick-base.stl), [Slidestick-cap.stl](Slidestick-cap.stl) and [Slidestick-pillars.stl](Slidestick-pillars.stl).
+The model is [Slidestick.scad](models/Slidestick/Slidestick.scad) (the OpenSCAD source), and there are three files to print: [Slidestick-base.stl](models/Slidestick/Slidestick-base.stl), [Slidestick-cap.stl](models/Slidestick/Slidestick-cap.stl) and [Slidestick-pillars.stl](models/Slidestick/Slidestick-pillars.stl).
 
 1. Print everything in **conductive PLA** without supports, the way up it loads, with the pillars at 100% infill because their weight is what holds them on the glass. There are three pillars, each slightly thinner than the last, and you only need the one that slides most freely without rattling.
 2. Drop the pillar into the flat side of the base, narrow end first. Guide the trigger foot through the hole in the nose and press the two parts together until all four clips click.
@@ -184,7 +184,7 @@ The **Piece identifier**, behind the gear on the games page, is for games that n
 
 ## Board game pieces
 
-I'm also designing the pieces for [Portal Clash](#portal-clash). I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad).
+I'm also designing the pieces for [Portal Clash](#portal-clash). I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](models/Slidestick/Slidestick-figures.scad).
 
 Each piece is a figure on a base, and it is the base that the screen recognises. There are only eight bases, and they fit every figure: four for the **A squad** and four for the **B squad**, with the squad and the job underneath. You choose which figures each squad is in the settings, behind the gear on the games page, so you only print the bases once and can then add as many figures as you like.
 
@@ -201,9 +201,9 @@ Each piece is a figure on a base, and it is the base that the screen recognises.
 
 Print these:
 
-- **Bases:** all eight in [figures/bases](figures/bases/), or just the A squad if you are playing against the computer.
-- **Figures:** four for each squad, from [figures/medieval](figures/medieval/), [figures/robots](figures/robots/), [figures/magic](figures/magic/) or [figures/military](figures/military/).
-- **The pillar and the ring** in [figures](figures/), one of each for every base. The game shows the A squad in teal and the B squad in orange, so those are the colours for the rings.
+- **Bases:** all eight in [models/figures/bases](models/figures/bases/), or just the A squad if you are playing against the computer.
+- **Figures:** four for each squad, from [models/figures/medieval](models/figures/medieval/), [models/figures/robots](models/figures/robots/), [models/figures/magic](models/figures/magic/) or [models/figures/military](models/figures/military/).
+- **The pillar and the ring** in [models/figures](models/figures/), one of each for every base. The game shows the A squad in teal and the B squad in orange, so those are the colours for the rings.
 
 Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
 
@@ -260,8 +260,9 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
 | `src/deck/` | Beat Deck: the notes, scoring, sound and drawing |
-| `deck/` | The DJ deck to print |
-| `figures/` | The board game figures and their bases to print |
+| `models/Slidestick/` | The Slidestick to print, and the OpenSCAD source for it and the figures |
+| `models/figures/` | The board game figures and their bases to print |
+| `models/deck/` | The DJ deck to print |
 | `old-models/` | Earlier Slidesticks and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |

@@ -248,7 +248,7 @@ Each piece is a **figure** twisted onto a **base**, with a coloured **ring** bet
 | Soldier | A lookout behind sandbags with binoculars and a radio on the back | 61 mm |
 | Tank | Low and heavy, with its gun raised | 48 mm |
 
-The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The figures to print are in [medieval](../figures/medieval/), [robots](../figures/robots/), [magic](../figures/magic/) and [military](../figures/military/), the eight bases are in [bases](../figures/bases/), and the pillar and ring are in [figures](../figures/).
+The model is [Slidestick-figures.scad](../models/Slidestick/Slidestick-figures.scad). The figures to print are in [medieval](../models/figures/medieval/), [robots](../models/figures/robots/), [magic](../models/figures/magic/) and [military](../models/figures/military/), the eight bases are in [bases](../models/figures/bases/), and the pillar and ring are in [figures](../models/figures/).
 
 **Every set uses the same eight bases.** The screen can't tell a Phoenix from a Dragon, so players choose which set each squad is in the settings. After that a piece is known by its job, and it belongs to whoever's box it is in, so a base from either squad works.
 

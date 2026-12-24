@@ -50,7 +50,7 @@ function modelFiles(): Plugin {
     name: 'model-files',
     apply: 'build',
     generateBundle() {
-      for (const fileName of MODEL) this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName) });
+      for (const fileName of MODEL) this.emitFile({ type: 'asset', fileName, source: readFileSync(`models/Slidestick/${fileName}`) });
     },
   };
 }

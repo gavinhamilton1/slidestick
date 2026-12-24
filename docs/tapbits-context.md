@@ -61,10 +61,10 @@ A teardrop, 36 mm wide and 41.5 mm long, with a pinched waist for your fingers a
 
 | File | What it is |
 |---|---|
-| `Slidestick-base.stl` | The body with its three fixed pads, and the chamber for the pillar |
-| `Slidestick-cap.stl` | The top, with the button on a thin hinge. It clips on with four catches |
-| `Slidestick-pillars.stl` | Three pillars, each slightly thinner than the last. Use the one that slides most freely without rattling |
-| `Slidestick.scad` | The OpenSCAD source for all three |
+| `models/Slidestick/Slidestick-base.stl` | The body with its three fixed pads, and the chamber for the pillar |
+| `models/Slidestick/Slidestick-cap.stl` | The top, with the button on a thin hinge. It clips on with four catches |
+| `models/Slidestick/Slidestick-pillars.stl` | Three pillars, each slightly thinner than the last. Use the one that slides most freely without rattling |
+| `models/Slidestick/Slidestick.scad` | The OpenSCAD source for all three |
 
 Print it in conductive PLA with the pillars at 100% infill, then rub the pads lightly on fine sandpaper laid flat and wipe off the dust.
 
@@ -98,7 +98,7 @@ In the code the jobs go by the first set's names: `dragon` is the flyer, `hero` 
 - Bases are up to 37 mm across, so **a square or box for one needs 38 mm**. Each has its squad, number and job underneath, such as A1 FLYER.
 - The pads are the same in every set, so the screen can't tell a Phoenix from a Dragon and goes by the settings. A new set only needs four figures and no new bases.
 - Eight different bases is about as many as this size can tell apart reliably. In simulations 8 were read correctly 94% of the time on each reading, 10 dropped to 92% and 14 to 83%.
-- The source is `Slidestick-figures.scad`, and the files to print are in `figures/`.
+- The source is `models/Slidestick/Slidestick-figures.scad`, and the files to print are in `models/figures/`.
 - **None of the figures or bases have been tried in a game on a real screen yet.**
 
 ## The games
@@ -205,7 +205,7 @@ TypeScript in strict mode, built with Vite. All four games are drawn with PixiJS
 | `index.html`, `safety/`, `site/` | The website |
 | `play/` | The pages the games run in |
 | `assets/`, `scripts/` | The artwork for the games, and the scripts that prepare it. `scripts/duel-art.mjs` draws everything in `assets/duel/`, and `scripts/rocket-art.mjs` everything in `assets/rocket/` |
-| `figures/`, `old-models/` | The pieces to print, and earlier designs |
+| `models/`, `old-models/` | The pieces to print, and earlier designs |
 | `tests/unit/`, `tests/smoke/` | Tests for the rules and the tracker, and tests in a real browser |
 
 **How a touch becomes a move:** `TouchSource` turns browser events into frames, a tracker turns frames into a position, a heading and events, and the game's world takes those as its input. `PieceSimulator` makes the same frames from a mouse, so everything after it runs exactly as it would with a real piece. For two pieces there is `PairTracker`, for the board game pieces `PieceSetTracker`, and for hands `FingerTracker`.

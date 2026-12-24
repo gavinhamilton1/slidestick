@@ -300,7 +300,7 @@ const pause = {
   edgePx: 10, // from the side of the screen, and to whatever is next to it
 };
 
-// The DJ deck, deck/Deck.scad. In mm from the middle of its frame, y towards the player.
+// The DJ deck, models/deck/Deck.scad. In mm from the middle of its frame, y towards the player.
 const deck = {
   frame: { w: 150, h: 102, corner: 7 },
   // Each turns a contact round its middle
