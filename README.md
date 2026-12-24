@@ -78,8 +78,8 @@ A 4 v 4 battle for two, or for one against the computer. Medieval champions, rob
 - After you play your Scout, Rover, Witch or Soldier one of the other side's boxes is blocked for the next round. They can't play there and you won't fire there, so your next shot has a 1 in 2 chance instead of 1 in 3. If your Scout was knocked out it never got back, so nothing is blocked.
 - Once each in a battle your flyer and your hero can go on the Time Crystal instead of in a box, if nobody else got there first. The crystal splits their shot across all three of the other side's boxes at half power, so it always hits, but they can still be hit while they're up there. A small crystal on the card shows who still has their go.
 - A game is the best of three battles, or a single battle if you're short of time.
-- Each side can be any of the four sets, or you can both have the same one, and every champion has its own attack. Against the computer you choose its figures as well as your own, and which colour you are.
-- The game knows a printed piece by its job, so a base for a dragon plays as a Jet if you've chosen the military. Two people need their own bases though, 1 to 4 for one and 5 to 8 for the other, because it can't tell two of the same base apart.
+- The A squad is teal and the B squad is orange. Either can be any of the four sets, or both can be the same one, and every champion has its own attack. It is the same choice as in the settings on the games page. Against the computer you choose which squad you play.
+- The game knows a printed piece by its base, so A1 is a Jet if you've set the A squad to the military, whichever figure is standing on it. Two people need a squad of bases each, because it can't tell two of the same base apart.
 - If you haven't printed the figures, choose **Fingers** in the menu, then tap one of your cards to pick who plays and hold a finger in a box. Each player has their own choice, so one of you can have the figures while the other uses fingers.
 - The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.
 - Two people sit at opposite ends of the tablet, and each of them has their cards, instructions and numbers facing them.
@@ -184,28 +184,30 @@ The **Piece identifier**, behind the gear on the games page, is for games that n
 
 ## Board game pieces
 
-I'm also designing the pieces for [Portal Clash](#portal-clash): a dragon, a hero, a guard and a scout for each player. I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad) and the files to print are in [figures/medieval](figures/medieval/), [figures/robots](figures/robots/), [figures/magic](figures/magic/) and [figures/military](figures/military/), with the pillar and ring that every set uses in [figures](figures/).
+I'm also designing the pieces for [Portal Clash](#portal-clash). I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](Slidestick-figures.scad).
 
-Each piece is a figure on a base, and it is the base that the screen recognises. There are eight in a set, and each has its number and the name of its figure underneath. Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA in each player's colour. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+Each piece is a figure on a base, and it is the base that the screen recognises. There are only eight bases, and they fit every figure: four for the **A squad** and four for the **B squad**, with the squad and the job underneath. You choose which figures each squad is in the settings, behind the gear on the games page, so you only print the bases once and can then add as many figures as you like.
 
-There are three more sets with the same four jobs and their own names under their bases: robots, sorcerers and witches, and the military. The pads are the same in every set, so the games see a drone, a phoenix or a jet as a dragon, and so on along each row of the table below, and the medieval names are the ones the **Piece identifier** shows. Set `theme` to `robots`, `magic` or `military` in the model to see a set together. [Portal Clash](#portal-clash) draws all four sets.
-
-This is the base to print for each figure, and the file names say the same:
-
-| Medieval | Robot | Magic | Military | Teal base | Orange base |
+| Base | Job | Medieval | Robots | Magic | Military |
 |---|---|---|---|---|---|
-| Dragon | Drone | Phoenix | Jet | 1 | 7 |
-| Hero | Runner | Sorcerer | Ranger | 3 | 8 |
-| Scout | Rover | Witch | Soldier | 4 | 5 |
-| Guard | Blocker | Dwarf | Tank | 2 | 6 |
+| A1 and B1 | Flyer | Dragon | Drone | Phoenix | Jet |
+| A2 and B2 | Attacker | Hero | Runner | Sorcerer | Ranger |
+| A3 and B3 | Scout | Scout | Rover | Witch | Soldier |
+| A4 and B4 | Defender | Guard | Blocker | Dwarf | Tank |
 
-![The military figures, each above its two bases](docs/images/bases-military.png)
+![The sixteen figures](docs/images/all-figures.png)
 
-![The magic figures, each above its two bases](docs/images/bases-magic.png)
+![The eight bases from underneath, with the figures that go on each](docs/images/bases.png)
 
-![The robot figures, each above its two bases](docs/images/bases-robots.png)
+Print these:
 
-![The medieval figures, each above its two bases](docs/images/bases-medieval.png)
+- **Bases:** all eight in [figures/bases](figures/bases/), or just the A squad if you are playing against the computer.
+- **Figures:** four for each squad, from [figures/medieval](figures/medieval/), [figures/robots](figures/robots/), [figures/magic](figures/magic/) or [figures/military](figures/military/).
+- **The pillar and the ring** in [figures](figures/), one of each for every base. The game shows the A squad in teal and the B squad in orange, so those are the colours for the rings.
+
+Print everything without supports, the way up it loads. The figures, bases and pillars are conductive PLA, with the bases and pillars at 100% infill, and the rings are ordinary PLA. Drop the pillar into the base narrow end first, put the ring over the cone, push the figure on and turn it clockwise until it is tight.
+
+If you have already printed a base with a figure's name on it, it still works, because the pads haven't changed. The old 1, 3, 4 and 2 are now A1 to A4, and 7, 8, 5 and 6 are B1 to B4.
 
 ## Build your own game
 
@@ -259,7 +261,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/ui/` | The games page, menus and the Touch Lab |
 | `src/deck/` | Beat Deck: the notes, scoring, sound and drawing |
 | `deck/` | The DJ deck to print |
-| `figures/` | The board game pieces to print |
+| `figures/` | The board game figures and their bases to print |
 | `old-models/` | Earlier Slidesticks and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |

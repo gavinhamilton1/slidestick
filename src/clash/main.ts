@@ -10,12 +10,13 @@ import { inputKind, loadScale } from '../ui/input';
 import { button, choice, line, options, pauseButton } from '../ui/menuParts';
 import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
+import { loadSquad, saveSquad, SET_NAMES, SETS, SQUAD_NAMES, type SetName } from '../ui/squads';
 import { HoldInput } from './input';
 import { save } from '../ui/storage';
 import '../ui/style.css';
 import { choose } from './bot';
 import { TeamCards } from './cards';
-import { FIGURES, SETS, type SetName } from './cast';
+import { FIGURES } from './cast';
 import { Charge } from './charge';
 import './clash.css';
 import { introCard, overText, type Hands } from './intro';
@@ -80,9 +81,8 @@ async function start(root: HTMLElement): Promise<void> {
   let length = choice('clash.length', ['one', 'three'] as const, 'three');
   // What each seat plays with on a touchscreen: printed pieces, or fingers and the cards.
   const hands: Pair<Hand> = [choice<Hand>('clash.hands0', HANDS, 'figures'), choice<Hand>('clash.hands1', HANDS, 'figures')];
-  // Against the computer the first set is yours, and with two people it is Teal's.
-  for (const side of SIDES) look.sets[side] = choice<SetName>(`clash.set${side}`, SETS, look.sets[side]);
-  let colour = choice<Side>('clash.colour', SIDES, 0); // yours, against the computer
+  for (const squad of SIDES) look.squads[squad] = loadSquad(squad);
+  let colour = choice<Side>('clash.colour', SIDES, 0); // which squad is yours, against the computer
   let wins: Pair<number> = [0, 0]; // battles in this match
   let rounds = 0; // in the whole match
   let chosen: Pair<number | null> = [null, null]; // from the cards, for a finger or the mouse
@@ -93,7 +93,7 @@ async function start(root: HTMLElement): Promise<void> {
   let mouse: { side: Side; box: number } | null = null; // what the mouse is holding
   let news: Pair<string> = ['', '']; // for each side
   const newsFor: Pair<number> = [0, 0];
-  // Whose each printed base is, for when it's on the crystal and not in anybody's box: 1 to 4 and 5 to 8, until one of them turns up in a box.
+  // Whose each printed base is, for when it's on the crystal and not in anybody's box: the A squad's and the B squad's, until one of them turns up in a box.
   const owners = ROSTER.map(({ side }) => side);
   let game = 0; // so an old round can't carry on into a new game
 
@@ -165,7 +165,7 @@ async function start(root: HTMLElement): Promise<void> {
   /** Brings on the chosen figures in their colours, once their pictures are here. */
   async function applyLook(): Promise<void> {
     const mine = ++dressing;
-    look.swapped = opponent === 'computer' && colour === 1; // two people can both have any figures, so Teal is always side 0
+    look.swapped = opponent === 'computer' && colour === 1; // with two people the A squad is always side 0
     await look.load();
     if (mine !== dressing) return; // something else has been chosen since
     sound.voices([look.figures(0).from === 'factory', look.figures(1).from === 'factory']);
@@ -240,24 +240,24 @@ async function start(root: HTMLElement): Promise<void> {
     const box = document.createElement('div');
     box.className = 'choices';
     const levels = options('Computer', ['easy', 'normal', 'hard'] as const, (v) => LEVEL_NAMES[v], () => level, (v) => { level = v; save('clash.level', v); });
-    const sets = SIDES.map((side) => {
-      const set = options<SetName>('Figures', SETS, (v) => FIGURES[v].name, () => look.sets[side], (v) => { look.sets[side] = v; save(`clash.set${side}`, v); void redress(); });
+    const sets = SIDES.map((squad) => {
+      const set = options<SetName>('Figures', SETS, (v) => SET_NAMES[v], () => look.squads[squad], (v) => { look.squads[squad] = v; saveSquad(squad, v); void redress(); });
       set.classList.add('sets');
       return set;
     });
-    const mine = options<Side>('Your colour', SIDES, (v) => SIDE_NAMES[v], () => colour, (v) => { colour = v; save('clash.colour', v); void redress(); });
+    const mine = options<Side>('You play', SIDES, (v) => SQUAD_NAMES[v], () => colour, (v) => { colour = v; save('clash.colour', v); void redress(); });
     const held = touch ? SIDES.map((seat) => options<Hand>('Play with', HANDS, (v) => (v === 'figures' ? 'Figures' : 'Fingers'), () => hands[seat]!,
       (v) => { hands[seat] = v; save(`clash.hands${seat}`, v); void redress(); })) : [];
     const only = () => {
       const alone = opponent === 'computer';
       levels.disabled = mine.disabled = !alone;
       const title = (set: HTMLElement, text: string) => { set.querySelector('legend')!.textContent = text; };
-      sets.forEach((set, side) => {
-        title(set, alone ? (side === 0 ? 'You play' : 'The computer plays') : `${SIDE_NAMES[side as Side]} plays`);
-        // The leader of each set, in the colour it would have.
-        const key = (alone ? colour === 1 : false) === (side === 0) ? 'orange' : 'teal';
+      sets.forEach((set, squad) => {
+        title(set, `${SQUAD_NAMES[squad]}, ${SIDE_NAMES[squad]}${alone ? (squad === colour ? ' (you)' : ' (the computer)') : ''}`);
+        // The leader of each set, in the squad's colour.
+        const key = squad === 1 ? 'orange' : 'teal';
         set.querySelectorAll('button').forEach((b, i) => {
-          const { name, cast } = FIGURES[SETS[i]!];
+          const name = SET_NAMES[SETS[i]!], { cast } = FIGURES[SETS[i]!];
           b.innerHTML = `<img data-colour="${key}" src="${pictures.url(`face-${cast.dragon.art}`, key)}" alt="" />${name}`;
         });
       });
@@ -279,7 +279,7 @@ async function start(root: HTMLElement): Promise<void> {
     settings.className = 'row';
     settings.append(...settingsButtons(applySettings));
     box.append(options('Opponent', ['person', 'computer'] as const, (v) => (v === 'person' ? 'Person' : 'Computer'), () => opponent,
-      (v) => { opponent = v; save('clash.opponent', v); void redress(); }), levels, ...sets, mine, ...held,
+      (v) => { opponent = v; save('clash.opponent', v); void redress(); }), levels, mine, ...sets, ...held,
       options('Length', ['one', 'three'] as const, (v) => (v === 'one' ? '1 battle' : 'Best of 3'), () => length, (v) => { length = v; save('clash.length', v); }), settings);
     menu.append(box, button(over ? 'Play again' : 'Start', () => { void begin(); }, true));
     if (over) menu.append(button('How to play', quit));

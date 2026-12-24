@@ -96,6 +96,8 @@
 .settings a:not(.button) { color: var(--lime); }
 .settings .row { gap: 10px; }
 .settings .row > * { padding-inline: 8px; }
+.settings [data-squads] { display: grid; gap: 14px; }
+@media (max-width: 480px) { .settings [data-squads] .row { display: grid; grid-template-columns: 1fr 1fr; } }
 .settings .button { display: grid; place-items: center; }
 .settings [data-install] > button { width: 100%; background: var(--lime); border-color: var(--lime); color: var(--deep); }
 .settings [data-install]:empty { display: none; }

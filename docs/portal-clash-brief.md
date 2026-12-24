@@ -23,7 +23,8 @@ Portal Clash has its own page at `/play/clash/`, with four sets of four champion
 
 | Word | Meaning |
 |---|---|
-| Teal, Orange | The two sides. Either can have any set of figures. With two people Teal is always on the left or at the bottom, and against the computer you choose which you are. The game starts with Teal as Medieval and Orange as Robots, and this brief uses those |
+| A squad, B squad | The two teams. The A squad is always Teal and the B squad is always Orange, and either can be any set of figures. The game starts with A as Medieval and B as Robots, and this brief uses those |
+| Teal, Orange | The two sides. With two people Teal is always on the left or at the bottom, and against the computer you choose which squad you play |
 | Set | Medieval, Robots, Magic or Military, each with a champion for all four jobs |
 | Champion, piece | One of the sixteen, listed below |
 | Box | One of the three places on each side where a piece is held |
@@ -82,7 +83,7 @@ Once each in a battle, a side's Dragon and its Hero (or the Drone, Phoenix, Jet,
 - It rests afterwards like any other turn, and a piece that is knocked out loses its go.
 - A small crystal on a piece's card shows that it still has its go. When a card like that is chosen, a ring turns round the Time Crystal.
 
-A printed piece on the crystal isn't in anybody's box, so the game goes by its base: 1 to 4 are Teal's and 5 to 8 are Orange's, until one turns up in the other side's box and then they swap. A finger there belongs to whoever has chosen a card that can use it.
+A printed piece on the crystal isn't in anybody's box, so the game goes by its base: the A squad is Teal's and the B squad is Orange's, until one turns up in the other side's box and then they swap. A finger there belongs to whoever has chosen a card that can use it.
 
 **Room on a small screen:** on an 11 inch tablet a piece on the crystal clears the ones in the boxes. On a folding phone with the players facing each other, it would touch a piece in the other side's box 2, so whoever is second has to use box 1 or 3. That comes from the sizes on the screen and hasn't been tried with real pieces.
 
@@ -224,7 +225,7 @@ Each piece is a **figure** twisted onto a **base**, with a coloured **ring** bet
 | Part | Printed in | Notes |
 |---|---|---|
 | Figure | Conductive PLA, which is black or dark grey | Any figure fits any base |
-| Base | Conductive PLA, solid | Up to 37 mm across. Has its number and the name of its figure underneath |
+| Base | Conductive PLA, solid | Up to 37 mm across. Has its squad, number and job underneath, such as A1 FLYER |
 | Pillar | Conductive PLA, solid | Slides up and down, and is the pad in the middle |
 | Ring | Ordinary PLA, teal or orange | 33 mm across, and the only part that shows whose piece it is |
 
@@ -247,26 +248,24 @@ Each piece is a **figure** twisted onto a **base**, with a coloured **ring** bet
 | Soldier | A lookout behind sandbags with binoculars and a radio on the back | 61 mm |
 | Tank | Low and heavy, with its gun raised | 48 mm |
 
-The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The files to print are in [figures/medieval/](../figures/medieval/), [figures/robots/](../figures/robots/), [figures/magic/](../figures/magic/) and [figures/military/](../figures/military/), and the pillar and ring in [figures/](../figures/) are the same for every set.
+The model is [Slidestick-figures.scad](../Slidestick-figures.scad). The figures to print are in [medieval](../figures/medieval/), [robots](../figures/robots/), [magic](../figures/magic/) and [military](../figures/military/), the eight bases are in [bases](../figures/bases/), and the pillar and ring are in [figures](../figures/).
 
-**All four sets are in the game, and the pads are the same in each.** The screen can't tell a Phoenix base from a Dragon base, so players choose their set in the menu. After that a piece is known by its job, and it belongs to whoever's box it is in, so a base from either colour works.
+**Every set uses the same eight bases.** The screen can't tell a Phoenix from a Dragon, so players choose which set each squad is in the settings. After that a piece is known by its job, and it belongs to whoever's box it is in, so a base from either squad works.
 
-**Print bases 1 to 4 with teal rings for one side and bases 5 to 8 with orange rings for the other, from any set.** Two people can't both use the same base number, because the screen can't tell two of the same base apart when both are down.
+**Print the A squad with teal rings for one side and the B squad with orange rings for the other.** Two people can't both use the same base, because the screen can't tell two of the same one apart when both are down.
 
 ### Which base is which
 
-| Base | Piece id in code | Side | Medieval name underneath | Robot name underneath | Magic name underneath | Military name underneath |
-|---|---|---|---|---|---|---|
-| 1 | 0 | Teal | Dragon | Drone | Phoenix | Jet |
-| 2 | 1 | Teal | Guard | Blocker | Dwarf | Tank |
-| 3 | 2 | Teal | Hero | Runner | Sorcerer | Ranger |
-| 4 | 3 | Teal | Scout | Rover | Witch | Soldier |
-| 5 | 4 | Orange | Scout | Rover | Witch | Soldier |
-| 6 | 5 | Orange | Guard | Blocker | Dwarf | Tank |
-| 7 | 6 | Orange | Dragon | Drone | Phoenix | Jet |
-| 8 | 7 | Orange | Hero | Runner | Sorcerer | Ranger |
+| Base | Job | Medieval | Robots | Magic | Military |
+|---|---|---|---|---|---|
+| A1 and B1 | Flyer | Dragon | Drone | Phoenix | Jet |
+| A2 and B2 | Attacker | Hero | Runner | Sorcerer | Ranger |
+| A3 and B3 | Scout | Scout | Rover | Witch | Soldier |
+| A4 and B4 | Defender | Guard | Blocker | Dwarf | Tank |
 
-The two sides are in a different order, so look pieces up in `ROSTER` and don't work it out from the number. These pictures show each figure above its bases: [medieval](images/bases-medieval.png), [robots](images/bases-robots.png), [magic](images/bases-magic.png) and [military](images/bases-military.png).
+In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROSTER`. The jobs there go by the first set's names, so the flyer is `dragon`, the attacker is `hero`, the scout is `scout` and the defender is `guard`.
+
+![The eight bases from underneath](images/bases.png)
 
 ### How the screen sees them
 
@@ -292,7 +291,7 @@ The two sides are in a different order, so look pieces up in `ROSTER` and don't 
 
 **The pause button** is in a bottom corner of the board. It stops everything, even in the middle of a shot, and has Resume, Change match, sound, reduced motion and Quit.
 
-**The menu** has the opponent, how good the computer is, a set of figures for each side, whether each player has printed figures or uses fingers, your colour against the computer, the length, sound and reduced motion. It remembers what you chose.
+**The menu** has the opponent, how good the computer is, a set of figures for each squad, which is shared with the settings on the games page, whether each player has printed figures or uses fingers, which squad you play against the computer, the length, sound and reduced motion. It remembers what you chose.
 
 | Playing with | How you pick |
 |---|---|

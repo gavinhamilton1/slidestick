@@ -36,10 +36,11 @@ test('the eight board game bases are named, and stay where they are left', async
   await page.goto('/play/?sim=1#lab');
   await page.getByRole('button', { name: 'Piece identifier' }).click();
   const row = (n: number) => page.locator('.pieces li').nth(n - 1);
-  await expect(row(1)).toContainText('DragonPlayer 1, base 1Held');
+  const names = ['A1 Flyer', 'A2 Attacker', 'A3 Scout', 'A4 Defender', 'B1 Flyer', 'B2 Attacker', 'B3 Scout', 'B4 Defender'];
+  await expect(row(1)).toContainText('A1 FlyerA squadHeld');
   for (let n = 2; n <= 8; n++) {
     await page.keyboard.press(String(n));
-    await expect(row(n)).toContainText(`base ${n}Held, 0.0 mm out`);
+    await expect(row(n)).toContainText(`${names[n - 1]}${n > 4 ? 'B' : 'A'} squadHeld, 0.0 mm out`);
     await expect(row(n - 1)).toContainText('Let go, left here');
   }
   await expect(page.locator('.pieces li[data-status="RELEASED"]')).toHaveCount(7);

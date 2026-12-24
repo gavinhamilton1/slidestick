@@ -42,7 +42,7 @@ export class TeamCards {
   dress(): void {
     this.el.dataset.colour = this.look.ink(this.side).key;
     this.el.querySelector('strong')!.textContent = this.look.name(this.side);
-    this.set.textContent = this.look.figures(this.side).name;
+    this.set.textContent = this.look.setName(this.side);
     for (const { id, el } of this.cards) {
       el.querySelector('img')!.src = this.look.face(id);
       el.querySelector('strong')!.textContent = this.look.champion(id).name;

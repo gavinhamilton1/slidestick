@@ -1,4 +1,5 @@
 import type { Texture } from 'pixi.js';
+import type { SetName } from '../ui/squads';
 import type { Kind } from './pieces';
 import type { Shapes } from './pictures';
 import { Blocker, Dragon, Drone, Dwarf, Guard, Hero, Jet, Phoenix, Ranger, Rover, Runner, Scout, Soldier, Sorcerer, Tank, Witch, type Puppet } from './puppet';
@@ -36,11 +37,7 @@ export interface Champion {
   weapon: Weapon;
 }
 
-export const SETS = ['medieval', 'robots', 'magic', 'military'] as const;
-export type SetName = (typeof SETS)[number];
-
 export interface FigureSet {
-  name: string;
   /** Robots recharge and run out of power. Everybody else rests and is out. */
   robot: boolean;
   /** Which half of the battlefield they come from, with its own kind of vault and sounds. */
@@ -58,7 +55,7 @@ export const ABOUT: Record<Kind, string> = {
 
 export const FIGURES: Record<SetName, FigureSet> = {
   medieval: {
-    name: 'Medieval', robot: false, from: 'castle',
+    robot: false, from: 'castle',
     cast: {
       dragon: { name: 'Dragon', art: 'dragon', make: (t) => new Dragon(t), face: 1, size: 1, weapon: { type: 'fire' } },
       hero: { name: 'Hero', art: 'hero', make: (t) => new Hero(t), face: 1, size: 1.02, weapon: { type: 'arrow', count: 1, size: 1.35 } },
@@ -67,7 +64,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     },
   },
   robots: {
-    name: 'Robots', robot: true, from: 'factory',
+    robot: true, from: 'factory',
     cast: {
       dragon: { name: 'Drone', art: 'drone', make: (t, s) => new Drone(t, s), face: 1, size: 1, weapon: { type: 'beam', width: 1 } },
       hero: { name: 'Runner', art: 'runner', make: (t) => new Runner(t), face: -1, size: 1.02, weapon: { type: 'bolt', count: 3, size: 0.95 } },
@@ -76,7 +73,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     },
   },
   magic: {
-    name: 'Magic', robot: false, from: 'castle',
+    robot: false, from: 'castle',
     cast: {
       dragon: { name: 'Phoenix', art: 'phoenix', make: (t) => new Phoenix(t), face: 1, size: 1.08, weapon: { type: 'fire' } },
       hero: { name: 'Sorcerer', art: 'sorcerer', make: (t) => new Sorcerer(t), face: 1, size: 1.1, weapon: { type: 'spell', count: 1, size: 1.4 } },
@@ -85,7 +82,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     },
   },
   military: {
-    name: 'Military', robot: false, from: 'factory',
+    robot: false, from: 'factory',
     cast: {
       dragon: { name: 'Jet', art: 'jet', make: (t) => new Jet(t), face: 1, size: 1.1, weapon: { type: 'missile', count: 2, size: 1.1 } },
       hero: { name: 'Ranger', art: 'ranger', make: (t) => new Ranger(t), face: 1, size: 1.02, weapon: { type: 'tracer', count: 4, size: 1.05 } },

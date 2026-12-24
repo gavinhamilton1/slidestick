@@ -48,6 +48,30 @@ test('the games page is a poster for each game, and a gear', async ({ page }) =>
   await expect(posters).toHaveCount(4);
 });
 
+test('settings say which figures each squad is, and Portal Clash uses them', async ({ page }) => {
+  await page.goto('/play/?sim=1');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const squad = (name: string, set: string) => page.getByRole('group', { name }).getByRole('button', { name: set });
+  await expect(squad('A squad', 'Medieval')).toHaveAttribute('aria-pressed', 'true');
+  await expect(squad('B squad', 'Robots')).toHaveAttribute('aria-pressed', 'true');
+  await squad('A squad', 'Military').click();
+  await squad('B squad', 'Magic').click();
+  for (const [width, height] of [[1180, 820], [390, 780]] as const) {
+    await page.setViewportSize({ width, height });
+    expect(await page.locator('.settings').evaluate((d) => d.scrollWidth - d.clientWidth), `${width} wide`).toBe(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settings-${width}.png` });
+  }
+  await page.goto('/play/clash/?sim=1');
+  await expect(page.locator('.cast')).toContainText('Jet and Phoenix');
+  // It is the same choice in both places.
+  await squad('A squad', 'Robots').click();
+  await expect(page.locator('.cast')).toContainText('Drone and Phoenix');
+  if (process.env.SHOTS) { await page.setViewportSize({ width: 1180, height: 820 }); await page.screenshot({ path: `${process.env.SHOTS}/clash-menu.png` }); await page.locator('.choices').screenshot({ path: `${process.env.SHOTS}/clash-choices.png` }); }
+  await page.goto('/play/?sim=1');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(squad('A squad', 'Robots')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('all of the posters fit without scrolling, and nothing is cut off sideways', async ({ page }) => {
   for (const [width, height] of [[1180, 820], [820, 1180], [768, 1024], [690, 760], [1280, 650], [390, 780]] as const) {
     await page.setViewportSize({ width, height });

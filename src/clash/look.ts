@@ -1,6 +1,7 @@
 import type { Texture } from 'pixi.js';
 import { other, ROSTER, SIDE_NAMES, type Side } from './pieces';
-import { FIGURES, type Champion, type FigureSet, type SetName, type Shot } from './cast';
+import { SET_NAMES, type SetName } from '../ui/squads';
+import { FIGURES, type Champion, type FigureSet, type Shot } from './cast';
 import type { Colour, Pictures } from './pictures';
 
 /** Which figures each side has, and which colour it wears. The rules know nothing of either. */
@@ -12,10 +13,11 @@ const INKS: readonly [Ink, Ink] = [
 ];
 const SIDES = [0, 1] as const;
 
+/** Side 0 is on the left or at the bottom. Against the computer, that is always you. */
 export class Look {
-  /** Side 0 is on the left or at the bottom. Against the computer, that is always you. */
-  readonly sets: [SetName, SetName] = ['medieval', 'robots'];
-  /** Side 0 in orange and side 1 in teal. */
+  /** What the A squad and the B squad are. A is always teal and B is always orange. */
+  readonly squads: [SetName, SetName] = ['medieval', 'robots'];
+  /** Side 0 has the B squad and side 1 has the A squad. */
   swapped = false;
 
   constructor(private readonly pictures: Pictures) {}
@@ -23,7 +25,9 @@ export class Look {
   private colour(side: Side): Side { return this.swapped ? other(side) : side; }
   ink(side: Side): Ink { return INKS[this.colour(side)]; }
   name(side: Side): string { return SIDE_NAMES[this.colour(side)]; }
-  figures(side: Side): FigureSet { return FIGURES[this.sets[side]]; }
+  private set(side: Side): SetName { return this.squads[this.colour(side)]; }
+  setName(side: Side): string { return SET_NAMES[this.set(side)]; }
+  figures(side: Side): FigureSet { return FIGURES[this.set(side)]; }
   /** Who a piece is, in the figures its side has. */
   champion(id: number): Champion {
     const { kind, side } = ROSTER[id]!;

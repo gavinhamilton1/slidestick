@@ -4,11 +4,12 @@ import { Charge } from '../../src/clash/charge';
 import { ClashWorld, CRYSTAL } from '../../src/clash/world';
 import { CONFIG } from '../../src/config';
 import type { Level } from '../../src/clash/bot';
-import { seeded, type Pick, type Side } from '../../src/clash/pieces';
+import { baseName, JOB_NAMES, ROSTER, seeded, type Pick, type Side } from '../../src/clash/pieces';
+import { boardSet } from '../../src/piece';
 
 const C = CONFIG.clash, CARDS = CONFIG.clash.cards;
-const DRAGON = 0, GUARD = 1, HERO = 2, SCOUT = 3; // Teal's
-const ROVER = 4, BLOCKER = 5, DRONE = 6, RUNNER = 7; // Orange's
+const DRAGON = 0, HERO = 1, SCOUT = 2, GUARD = 3; // the A squad
+const DRONE = 4, RUNNER = 5, ROVER = 6, BLOCKER = 7; // the B squad
 const picks = (a: number, b: number): [Pick, Pick] => [{ id: a, box: 0 }, { id: b, box: 0 }];
 const aim = (teal: boolean, orange: boolean): [number, number] => [teal ? 0 : 1, orange ? 0 : 1];
 const world = (seed = 1) => ClashWorld.seeded(seed);
@@ -20,13 +21,19 @@ function both(w: ClashWorld, a: Level, b: Level, random: () => number): [Pick, P
   return p;
 }
 
+it('has the same four jobs in each squad, in the order of the printed bases', () => {
+  expect(boardSet.map((b) => b.id)).toEqual(ROSTER.map((_, id) => `base${baseName(id)}`));
+  expect(ROSTER.map(({ kind, side }, id) => `${side} ${baseName(id)} ${JOB_NAMES[kind]}`)).toEqual([
+    '0 A1 Flyer', '0 A2 Attacker', '0 A3 Scout', '0 A4 Defender', '1 B1 Flyer', '1 B2 Attacker', '1 B3 Scout', '1 B4 Defender']);
+});
+
 describe('Portal Clash charge', () => {
   const hold = (c: Charge, s: number, held: [Pick | null, Pick | null]) => {
     let ready = false;
     for (let t = 0; t < s; t += 0.01) ready = c.hold(0.01, held);
     return ready;
   };
-  const one = { id: 0, box: 1 }, two = { id: 6, box: 2 };
+  const one = { id: 0, box: 1 }, two = { id: DRONE, box: 2 };
 
   it('fills while both hold, and waits for the slower side', () => {
     const c = new Charge();
@@ -69,17 +76,17 @@ describe('Portal Clash rules', () => {
   it('rests a piece for a round after it plays, and the Dragon and Drone for two', () => {
     const w = world();
     w.play(picks(DRAGON, DRONE), aim(false, false));
-    expect(w.choices(0)).toEqual([GUARD, HERO, SCOUT]);
-    expect(w.choices(1)).toEqual([ROVER, BLOCKER, RUNNER]);
+    expect(w.choices(0)).toEqual([HERO, SCOUT, GUARD]);
+    expect(w.choices(1)).toEqual([RUNNER, ROVER, BLOCKER]);
     expect(w.whyNot(DRAGON)).toBe('resting');
     expect(w.state.rest[DRAGON]).toBe(2);
     expect(() => w.play(picks(DRAGON, ROVER))).toThrow();
     w.play(picks(HERO, ROVER), aim(false, false));
-    expect(w.choices(0)).toEqual([GUARD, SCOUT]); // the Dragon has one more to go
-    expect(w.choices(1)).toEqual([BLOCKER, RUNNER]);
+    expect(w.choices(0)).toEqual([SCOUT, GUARD]); // the Dragon has one more to go
+    expect(w.choices(1)).toEqual([RUNNER, BLOCKER]);
     w.play(picks(SCOUT, RUNNER), aim(false, false));
-    expect(w.choices(0)).toEqual([DRAGON, GUARD, HERO]);
-    expect(w.choices(1)).toEqual([ROVER, BLOCKER, DRONE]);
+    expect(w.choices(0)).toEqual([DRAGON, HERO, GUARD]);
+    expect(w.choices(1)).toEqual([DRONE, ROVER, BLOCKER]);
   });
 
   it('never leaves a side with nothing to play', () => {
@@ -150,7 +157,7 @@ describe('Portal Clash rules', () => {
 
   it('fires at every box from the crystal with half the power, once each for the Dragon and the Hero', () => {
     const w = world(), on = (id: number, them: number): [Pick, Pick] => [{ id, box: CRYSTAL }, { id: them, box: 2 }];
-    expect(w.state.pieces.map((_, id) => w.hasCrystal(id))).toEqual([true, false, true, false, false, false, true, true]);
+    expect(w.state.pieces.map((_, id) => w.hasCrystal(id))).toEqual([true, true, false, false, true, true, false, false]);
     for (const id of [GUARD, SCOUT]) expect(() => w.play(on(id, RUNNER))).toThrow();
     expect(() => w.play([{ id: DRAGON, box: CRYSTAL }, { id: DRONE, box: CRYSTAL }])).toThrow(); // there's only room for one
     const r = w.play(on(DRAGON, RUNNER), [0, 1]); // wherever it was aimed

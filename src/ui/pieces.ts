@@ -1,5 +1,5 @@
 import { CONFIG } from '../config';
-import { KIND_NAMES, ROSTER, SIDE_COLOURS } from '../clash/pieces';
+import { baseName, JOB_NAMES, ROSTER, SIDE_COLOURS } from '../clash/pieces';
 import {
   bindSimulatorInput, boardSet, PairSimulator, PieceSetTracker, PieceSimulator, pieceSet, slidestick,
   TouchSource, type FrameSource, type PieceProfile, type TouchPoint, type TrackerConfig,
@@ -7,6 +7,7 @@ import {
 import { inputKind, loadScale, saveScale } from './input';
 import { Measurer } from './measure';
 import { drawPieces, type PieceLook } from './labDraw';
+import { SQUAD_NAMES } from './squads';
 import { load, save } from './storage';
 
 const HELP: Record<string, string> = {
@@ -26,10 +27,10 @@ const GROUPS = {
   board: {
     profiles: boardSet,
     looks: ROSTER.map(({ kind, side }, i) => ({
-      name: KIND_NAMES[kind], colour: SIDE_COLOURS[side], detail: `Player ${side + 1}, base ${i + 1}`,
+      name: `${baseName(i)} ${JOB_NAMES[kind]}`, colour: SIDE_COLOURS[side], detail: SQUAD_NAMES[side],
     })),
     config: CONFIG.piece.boardTracker,
-    about: 'The app recognises the base, so put each figure on the base shown here. Its name and number are underneath.',
+    about: 'The app recognises the base and not the figure on it. Its squad, number and job are underneath.',
     oneAtATime: true,
   },
   slidesticks: {
@@ -144,7 +145,7 @@ function mountGroup(
     return { li, what };
   });
   $('list').classList.toggle('two', looks.length > 4);
-  const label = (i: number) => (oneAtATime ? `base ${i + 1}` : `piece ${i + 1}`);
+  const label = (i: number) => (oneAtATime ? baseName(i) : `piece ${i + 1}`);
   setText($('scale'), scale.calibrated ? 'Using the size that was measured with your Slidestick.'
     : 'The screen size is a guess, so pieces may not be recognised. To measure it, choose Slidesticks and hold yours still for a second.');
   $('back').addEventListener('click', () => { location.hash = ''; });

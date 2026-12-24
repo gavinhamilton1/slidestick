@@ -7,7 +7,9 @@ import rocket from '../../site/img/poster-rocket-blaster.webp';
 import { CARE, SAFETY_PAGE } from './care';
 import { FINGER_HELP } from './fingerGuide';
 import { canTouch, hasMouse } from './input';
+import { options } from './menuParts';
 import { showInstall } from './pwa';
+import { loadSquad, saveSquad, SET_NAMES, SETS, SQUAD_NAMES, SQUADS } from './squads';
 import { loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
 
 const TEETH = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="-2.6" y="-11" width="5.2" height="6" rx="1.2" transform="rotate(${a})"/>`).join('');
@@ -48,6 +50,8 @@ export function mountTitle(root: HTMLElement): () => void {
           </div>
         </fieldset>
         <p data-help></p>
+        <div data-squads></div>
+        <p>The printed figures twist onto A and B bases, and this tells the games which figures are on them.</p>
         <div class="row" data-settings></div>
         <a class="button" href="#pieces">Piece identifier</a>
         <div data-install></div>
@@ -59,6 +63,8 @@ export function mountTitle(root: HTMLElement): () => void {
   // Anywhere outside the box counts as the dialog itself.
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   dialog.querySelector('[data-settings]')!.append(...settingsButtons());
+  dialog.querySelector('[data-squads]')!.append(...SQUADS.map((squad) =>
+    options(SQUAD_NAMES[squad], SETS, (v) => SET_NAMES[v], () => loadSquad(squad), (v) => saveSquad(squad, v))));
   showInstall(dialog.querySelector<HTMLElement>('[data-install]')!);
 
   const help = dialog.querySelector<HTMLElement>('[data-help]')!;

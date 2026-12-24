@@ -82,19 +82,21 @@ Print it in conductive PLA with the pillars at 100% infill, then rub the pads li
 
 Each piece is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The base is what the screen recognises and the figure is only for show. Figures, bases and pillars are conductive PLA, and rings are ordinary PLA in teal or orange.
 
-There are four sets, and the same four jobs in each:
+There are four sets of figures, and **the same eight bases for all of them**: A1 to A4 for the A squad and B1 to B4 for the B squad. The settings on the games page say which set each squad is, and every game should use them (`src/ui/squads.ts`).
 
-| Job in the code | Medieval | Robots | Magic | Military | Teal base | Orange base |
-|---|---|---|---|---|---|---|
-| `dragon` | Dragon | Drone | Phoenix | Jet | 1 | 7 |
-| `hero` | Hero | Runner | Sorcerer | Ranger | 3 | 8 |
-| `scout` | Scout | Rover | Witch | Soldier | 4 | 5 |
-| `guard` | Guard | Blocker | Dwarf | Tank | 2 | 6 |
+| Base | Job | Medieval | Robots | Magic | Military |
+|---|---|---|---|---|---|
+| A1 and B1 | Flyer | Dragon | Drone | Phoenix | Jet |
+| A2 and B2 | Attacker | Hero | Runner | Sorcerer | Ranger |
+| A3 and B3 | Scout | Scout | Rover | Witch | Soldier |
+| A4 and B4 | Defender | Guard | Blocker | Dwarf | Tank |
+
+In the code the jobs go by the first set's names: `dragon` is the flyer, `hero` the attacker, `scout` the scout and `guard` the defender.
 
 ![The sixteen figures](images/all-figures.png)
 
-- Bases are up to 37 mm across, so **a square or box for one needs 38 mm**. Each has its number and the name of its figure underneath.
-- The pads are the same in every set, so the screen can't tell a Phoenix from a Dragon. Players choose their set in the menu.
+- Bases are up to 37 mm across, so **a square or box for one needs 38 mm**. Each has its squad, number and job underneath, such as A1 FLYER.
+- The pads are the same in every set, so the screen can't tell a Phoenix from a Dragon and goes by the settings. A new set only needs four figures and no new bases.
 - Eight different bases is about as many as this size can tell apart reliably. In simulations 8 were read correctly 94% of the time on each reading, 10 dropped to 92% and 14 to 83%.
 - The source is `Slidestick-figures.scad`, and the files to print are in `figures/`.
 - **None of the figures or bases have been tried in a game on a real screen yet.**

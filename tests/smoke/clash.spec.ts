@@ -103,7 +103,7 @@ test('two people with a mouse: each charges in secret, and pieces rest afterward
   await press(page, 1, 2);
   await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
   await page.mouse.up();
-  expect((await state(page)).rest).toEqual([2, 0, 0, 0, 0, 0, 0, 1]);
+  expect((await state(page)).rest).toEqual([2, 0, 0, 0, 0, 1, 0, 0]);
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
   await card(page, 0, 'Dragon').click();
   await expect(says(page)).toHaveText('The Dragon is resting for 2 rounds.');
@@ -139,7 +139,7 @@ test('the Dragon and the Hero can each fire from the crystal once', async ({ pag
   await page.mouse.up();
   for (let i = 0; process.env.SHOTS && i < 8; i++) { await page.waitForTimeout(350); await shot(page, `crystal-${i}`); }
   const { pieces, energy } = await state(page);
-  expect([pieces[0]!.defence, pieces[6]!.defence]).toEqual([4, 6]); // half of its 4 for the Dragon, and all of the Drone's
+  expect([pieces[0]!.defence, pieces[4]!.defence]).toEqual([4, 6]); // half of its 4 for the Dragon, and all of the Drone's
   expect(energy).toEqual([1, 1]);
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
   await expect(gems(0)).toHaveCount(1);
@@ -190,22 +190,22 @@ test('against the computer, all the way to the end and into another game', async
 
 const pickSet = (page: Page, who: string, set: string) => page.getByRole('group', { name: who, exact: true }).getByRole('button', { name: set }).click();
 const NAMES = {
-  Medieval: ['Dragon', 'Guard', 'Hero', 'Scout'], Robots: ['Drone', 'Blocker', 'Runner', 'Rover'],
-  Magic: ['Phoenix', 'Dwarf', 'Sorcerer', 'Witch'], Military: ['Jet', 'Tank', 'Ranger', 'Soldier'],
+  Medieval: ['Dragon', 'Hero', 'Scout', 'Guard'], Robots: ['Drone', 'Runner', 'Rover', 'Blocker'],
+  Magic: ['Phoenix', 'Sorcerer', 'Witch', 'Dwarf'], Military: ['Jet', 'Ranger', 'Soldier', 'Tank'],
 };
 
-test('you can play any figures, in either colour, and you still sit on the left', async ({ page }) => {
+test('you can play either squad with any figures, and you still sit on the left', async ({ page }) => {
   await page.goto('/play/clash/?sim=1&debug=1&seed=5');
   await page.getByRole('button', { name: 'Computer' }).click();
-  await pickSet(page, 'You play', 'Magic');
-  await pickSet(page, 'The computer plays', 'Military');
-  await page.getByRole('group', { name: 'Your colour' }).getByRole('button', { name: 'Orange' }).click();
+  await pickSet(page, 'A squad, Teal (you)', 'Military');
+  await pickSet(page, 'B squad, Orange (the computer)', 'Magic');
+  await pickSet(page, 'You play', 'B squad');
   await expect(page.locator('.cast')).toContainText('Phoenix and Jet');
   await expect(page.locator('.rest-note')).toContainText('the Phoenix and the Jet need 2');
   await shot(page, 'menu-sets');
   // It is remembered.
   await page.reload();
-  await expect(page.getByRole('group', { name: 'You play' }).getByRole('button', { name: 'Magic' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'B squad, Orange (you)' }).getByRole('button', { name: 'Magic' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.team[data-side="0"] header strong')).toHaveText('Orange');
   await expect(page.locator('.team[data-side="1"] header')).toContainText('Military');
@@ -223,9 +223,9 @@ test('you can play any figures, in either colour, and you still sit on the left'
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Change match' }).click();
   await page.getByRole('button', { name: 'Person' }).click();
-  await expect(page.getByRole('group', { name: 'Your colour' }).getByRole('button', { name: 'Orange' })).toBeDisabled();
-  await pickSet(page, 'Teal plays', 'Robots');
-  await pickSet(page, 'Orange plays', 'Robots');
+  await expect(page.getByRole('group', { name: 'You play' }).getByRole('button', { name: 'B squad' })).toBeDisabled();
+  await pickSet(page, 'A squad, Teal', 'Robots');
+  await pickSet(page, 'B squad, Orange', 'Robots');
   await expect(page.locator('.cast h2').first()).toHaveText('Drone');
   await expect(page.locator('.rest-note')).toContainText('the Drone needs 2');
   await page.getByRole('button', { name: 'Start' }).click();
@@ -260,8 +260,8 @@ for (const [left, right] of [['Magic', 'Military'], ['Military', 'Magic'], ['Med
     test.setTimeout(60_000);
     await page.goto(`/play/clash/?sim=1&debug=1&seed=5${process.env.SHOTS ? '' : '&fast=1'}`);
     await page.getByRole('button', { name: 'Person' }).click();
-    await pickSet(page, 'Teal plays', left);
-    await pickSet(page, 'Orange plays', right);
+    await pickSet(page, 'A squad, Teal', left);
+    await pickSet(page, 'B squad, Orange', right);
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(says(page)).toHaveText('Teal: choose a card!');
     for (let job = 0; job < 4; job++) {
@@ -286,8 +286,8 @@ test('every name fits on its card, on any screen', async ({ page }) => {
   await page.goto('/play/clash/?sim=1&debug=1');
   await page.getByRole('button', { name: 'Person' }).click();
   for (const [left, right] of [['Magic', 'Military'], ['Medieval', 'Robots']] as const) {
-    await pickSet(page, 'Teal plays', left);
-    await pickSet(page, 'Orange plays', right);
+    await pickSet(page, 'A squad, Teal', left);
+    await pickSet(page, 'B squad, Orange', right);
     await expect(page.locator('.team[data-side="1"] header')).toContainText(right);
     for (const [width, height] of [[1180, 820], [820, 1180], [780, 690], [1000, 600], [920, 700]] as const) {
       await page.setViewportSize({ width, height });
@@ -336,17 +336,17 @@ test.describe('on a touchscreen with printed pieces', () => {
     for (const sel of ['.team[data-side="1"]', '.says-far']) {
       expect(await page.locator(sel).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a)).toBeCloseTo(-1);
     }
-    // Any base with the right job will do. The orange Drone's is base 7, and here it is Teal's Dragon.
-    const other = pads(6, await middle(page, 0, 0));
+    // Any base with the right job will do. The B squad's flyer is B1, and here it is Teal's Dragon.
+    const other = pads(4, await middle(page, 0, 0));
     await send('touchstart', other);
     await expect.poll(() => page.evaluate(() => window.clash.charge.who[0]?.id)).toBe(0);
     await lift(other);
     await expect.poll(() => page.evaluate(() => window.clash.charge.level[0])).toBe(0);
 
-    // The Hero is base 3 and the Rover is base 5.
-    const both = [...pads(2, await middle(page, 0, 0)), ...pads(4, await middle(page, 1, 2))];
+    // The Hero is on A2 and the Rover is on B3.
+    const both = [...pads(1, await middle(page, 0, 0)), ...pads(6, await middle(page, 1, 2))];
     await holdUntil(both, 'clash');
-    expect((await state(page)).rest).toEqual([0, 0, 1, 0, 1, 0, 0, 0]);
+    expect((await state(page)).rest).toEqual([0, 1, 0, 0, 0, 0, 1, 0]);
     // The pieces are there on the glass, so no champions are drawn, only their numbers and the shots.
     const drawn = () => page.evaluate(() => (window.clash.scene as unknown as { puppets: { visible: boolean }[] }).puppets.filter((c) => c.visible).length);
     for (const [i, ms] of [1300, 450, 700, 600].entries()) {
@@ -382,7 +382,7 @@ test.describe('on a touchscreen with printed pieces', () => {
     await page.waitForTimeout(300);
     expect(await drawn()).toBe(2);
     const after = await state(page);
-    expect(after.rest).toEqual([2, 0, 0, 0, 0, 0, 2, 0]);
+    expect(after.rest).toEqual([2, 0, 0, 0, 2, 0, 0, 0]);
     expect(after.pieces[0]!.defence).toBe(4);
     await page.waitForTimeout(500);
     await shot(page, 'blocked-fire');
@@ -420,26 +420,26 @@ test.describe('on an 11 inch tablet', () => {
     const { send, holdUntil, lift } = glass(page), who = () => page.evaluate(() => window.clash.charge.who);
     const pads = (base: number, { x, y }: { x: number; y: number }) => boardSet[base]!.pads.map((p) => [x + p.x * pxPerMm, y + p.y * pxPerMm]);
     const crystal = await middle(page, 0, 3);
-    // Bases 1 to 4 are Teal's until we see otherwise. The Runner is base 8, and Guards can't go there.
-    const runner = pads(7, crystal);
+    // The A squad is Teal's until we see otherwise. The Runner is on B2, and Guards can't go there.
+    const runner = pads(5, crystal);
     await send('touchstart', runner);
-    await expect.poll(who).toEqual([null, { id: 7, box: 3 }]);
+    await expect.poll(who).toEqual([null, { id: 5, box: 3 }]);
     await lift(runner);
     await expect.poll(who).toEqual([null, null]);
-    const guard = pads(1, crystal);
+    const guard = pads(3, crystal);
     await send('touchstart', guard);
     await expect(says(page)).toHaveText('Only the Dragon and the Hero can use the crystal!');
     await expect(saysFar(page)).toHaveText('Hold a piece in a box!');
     await lift(guard);
-    // Once Teal has used one of 5 to 8, the rest of those are Teal's too.
-    const swap = pads(5, await middle(page, 0, 0));
+    // Once Teal has used one of the B squad, the rest of those are Teal's too.
+    const swap = pads(7, await middle(page, 0, 0));
     await send('touchstart', swap);
-    await expect.poll(async () => (await who())[0]?.id).toBe(1);
+    await expect.poll(async () => (await who())[0]?.id).toBe(3);
     await lift(swap);
     await expect.poll(who).toEqual([null, null]);
-    const both = [...pads(7, crystal), ...pads(3, await middle(page, 1, 1))];
+    const both = [...pads(5, crystal), ...pads(2, await middle(page, 1, 1))];
     await holdUntil(both, 'clash');
-    expect((await state(page)).used).toEqual([false, false, true, false, false, false, false, false]);
+    expect((await state(page)).used).toEqual([false, true, false, false, false, false, false, false]);
     for (let i = 0; process.env.SHOTS && i < 7; i++) { await page.waitForTimeout(400); await shot(page, `crystal-piece-${i}`); }
     await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
     await expect(says(page)).toHaveText('Remove your pieces!');
@@ -448,7 +448,7 @@ test.describe('on an 11 inch tablet', () => {
     // A finger is for whoever has chosen somebody who can go there.
     await card(page, 1, 'Drone').tap();
     await send('touchstart', [[crystal.x, crystal.y]]);
-    await expect.poll(who).toEqual([null, { id: 6, box: 3 }]);
+    await expect.poll(who).toEqual([null, { id: 4, box: 3 }]);
   });
 });
 
@@ -481,7 +481,7 @@ test.describe('on a touchscreen without printed pieces', () => {
     // Two fingers side by side are as good as one.
     const two = [[m.x - 30, m.y], [m.x + 30, m.y]];
     await holdUntil(two, 'clash');
-    expect((await state(page)).rest[2]).toBe(1);
+    expect((await state(page)).rest[1]).toBe(1);
     await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
     await expect(says(page)).toHaveText('Lift your finger!');
     await lift(two);
@@ -504,9 +504,9 @@ test.describe('on a touchscreen without printed pieces', () => {
     await card(page, 1, 'Rover').tap();
     await expect(saysFar(page)).toHaveText('Hold a finger in a box!');
     const { holdUntil, lift } = glass(page), t = await middle(page, 0, 0), o = await middle(page, 1, 2);
-    const down = [...boardSet[2]!.pads.map((p) => [t.x + p.x * pxPerMm, t.y + p.y * pxPerMm]), [o.x, o.y]];
+    const down = [...boardSet[1]!.pads.map((p) => [t.x + p.x * pxPerMm, t.y + p.y * pxPerMm]), [o.x, o.y]];
     await holdUntil(down, 'clash');
-    expect((await state(page)).rest).toEqual([0, 0, 1, 0, 1, 0, 0, 0]);
+    expect((await state(page)).rest).toEqual([0, 1, 0, 0, 0, 0, 1, 0]);
     await expect(stage(page)).toHaveAttribute('data-phase', 'letgo', { timeout: 10_000 });
     await expect(says(page)).toHaveText('Remove your pieces!');
     await expect(saysFar(page)).toHaveText('Lift your finger!');
