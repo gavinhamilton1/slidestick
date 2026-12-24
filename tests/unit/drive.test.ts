@@ -367,7 +367,7 @@ describe('the city', () => {
       expect(Math.abs(w.z)).toBeLessThan(city.halfD);
       expect([w.x, w.z, w.heading].every(Number.isFinite)).toBe(true);
     }
-  });
+  }, 30000); // seven minutes of driving, which GitHub's computer takes a while over
   it('tells the camera when a building is in the way', () => {
     const box = [{ x0: 10, z0: -5, x1: 20, z1: 5 }];
     expect(clearTo(box, 0, 0, 40, 0, 0)).toBeCloseTo(0.25);
