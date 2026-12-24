@@ -44,9 +44,9 @@ function makePanel(name: string) {
       <button type="button" data-do="sync" aria-pressed="false">Sync</button>
       <button type="button" data-do="reset">Reset</button>
     </div>
-    <div class="whole"><canvas width="1000" height="60"></canvas><i></i></div>`;
+    <div class="scrub"><time>0:00</time><div class="whole" title="Drag to move through the track" data-empty><canvas width="1000" height="60"></canvas><i></i></div><time>0:00</time></div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => el.querySelector<T>(q)!;
-  return { el, letter: $('.letter'), name: $('.info p'), title: $('b'), about: $('span'), music: $('[data-do=music]'), sync: $<HTMLButtonElement>('[data-do=sync]'), reset: $('[data-do=reset]'), whole: $('.whole'), canvas: $<HTMLCanvasElement>('canvas'), here: $('.whole i') };
+  return { el, letter: $('.letter'), name: $('.info p'), title: $('b'), about: $('span'), music: $('[data-do=music]'), sync: $<HTMLButtonElement>('[data-do=sync]'), reset: $('[data-do=reset]'), whole: $('.whole'), canvas: $<HTMLCanvasElement>('canvas'), times: el.querySelectorAll('time') };
 }
 
 async function start(root: HTMLElement): Promise<void> {
@@ -410,7 +410,10 @@ async function start(root: HTMLElement): Promise<void> {
     p.el.toggleAttribute('data-wrong', wrong[d] !== '');
     p.sync.disabled = !canSync();
     p.sync.setAttribute('aria-pressed', String(s?.sync ?? false));
-    p.here.style.left = `${r && s ? (s.at / r.length) * 100 : 0}%`;
+    p.whole.toggleAttribute('data-empty', !r);
+    p.whole.style.setProperty('--at', `${r && s ? (s.at / r.length) * 100 : 0}%`);
+    show(p.times[0]!, clock(r && s ? s.at / r.rate : 0));
+    show(p.times[1]!, clock(r ? r.length / r.rate : 0));
   }
 
   /** One thing at a time to try, until they have tried them all. */

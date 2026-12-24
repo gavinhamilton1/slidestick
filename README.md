@@ -106,7 +106,7 @@ The deck has the twelve controls that you use most on a real one:
 - **Two effects buttons:** Echo and Stutter to begin with, and you can give them anything from the list below.
 - **Crossfader:** slides between A and B, and in the middle you hear all of both.
 
-You can also tap a record's wave, its name or its big **A** or **B** to choose it. Tapping the small wave under the name also jumps to that part of the track. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
+You can also tap a record's wave, its name or its big **A** or **B** to choose it. The bar with a handle next to each wave is the whole track, so drag it or tap anywhere along it to jump to that part. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
 
 To change what an effects button does, tap **Effects** at the top of the screen. The music carries on while you choose, so you can hear each one as you tap it. There are 30 of them:
 

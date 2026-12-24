@@ -430,6 +430,9 @@ test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
     expect(boxes.bottom).toBeLessThanOrEqual(await room());
     expect(boxes.waves).toBeGreaterThanOrEqual(80);
     expect(boxes.wide).toEqual([0, 0]);
+    // Both bars are right next to their own wave.
+    const near = await page.evaluate(() => { const box = (q: string) => document.querySelector(q)!.getBoundingClientRect(), w = box('.waves'); return [w.top - box('[data-side=A] .whole').bottom, box('[data-side=B] .whole').top - w.bottom]; });
+    for (const gap of near) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(12); }
     expect(boxes.title).toBeGreaterThan(110);
     const [effects, pause] = await Promise.all(['.to-effects', '.pause'].map((q) => page.locator(q).boundingBox()));
     expect(effects!.x + effects!.width).toBeLessThan(pause!.x);
