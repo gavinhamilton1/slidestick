@@ -5,7 +5,7 @@ import { build } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const GAMES = 'play/index.html';
-const OWN_PAGES = ['play/clash/index.html', 'play/deck/index.html'];
+const OWN_PAGES = ['play/clash/index.html', 'play/deck/index.html', 'play/drive/index.html'];
 const MODEL = ['-base.stl', '-cap.stl', '-pillars.stl', '.scad'];
 
 /**
@@ -81,7 +81,7 @@ function gamesPage(): Plugin {
 }
 
 /**
- * Portal Clash has lots of pictures and Beat Deck has its music, so each is a page of its own. They
+ * Portal Clash has lots of pictures, Beat Deck has its music and Street Shift has a 3D engine, so each is a page of its own. They
  * are built separately, so that they share no files with the games page, which has to be one file.
  */
 function ownPages(): Plugin {

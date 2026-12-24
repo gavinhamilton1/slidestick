@@ -169,6 +169,10 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 - `player.worklet.js` plays both records on one clock, `beats.ts` works out the speed of a track and `mixer.ts` has the settings.
 - The deck is drawn on the screen for fingers or a mouse, in the same places as the printed one will have them. The model still has the eight controls from before A/B, treble and the effects were added, so it needs updating to match `src/config.ts`. The printed deck is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
 
+### Street Shift
+
+A driving game that is still a first version, at `/play/drive/`, and the games page doesn't link to it yet. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for four gears and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. Holding the wheel is what makes the car go, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
+
 ### The games page and the test tools
 
 - **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidebit, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
@@ -202,7 +206,7 @@ There isn't one style for the whole project yet, so each game has its own:
 
 ## The code
 
-TypeScript in strict mode, built with Vite. All four games are drawn with PixiJS, and there is no framework or engine besides that. Portal Clash and Beat Deck each have a page of their own. The rest build into a single HTML file that runs straight from disk.
+TypeScript in strict mode, built with Vite. All four games are drawn with PixiJS, and there is no framework or engine besides that. Street Shift is the exception, and uses Three.js because it is in 3D. Portal Clash, Beat Deck and Street Shift each have a page of their own. The rest build into a single HTML file that runs straight from disk.
 
 | Folder | What is in it |
 |---|---|
@@ -235,7 +239,7 @@ Add to the address, before the `#`: `?sim=1` for a mouse, `?sim=0` for touch, or
 
 - **Ask Gavin before you commit, push or publish anything**, because a push goes live by itself.
 - Put every number you might want to tune in `src/config.ts`. Keep the rules out of the drawing code, and the screen out of the rules.
-- Don't add libraries, engines or files from elsewhere without asking. PixiJS is agreed for all of the games.
+- Don't add libraries, engines or files from elsewhere without asking. PixiJS is agreed for all of the games, and Three.js for Street Shift.
 - Never need more than two printed pieces on the screen.
 - If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
 - Every game needs unit tests for its rules, a bot, and a browser test, and has to fit an 11 inch tablet, an unfolded phone of about 129 x 143 mm and a laptop.

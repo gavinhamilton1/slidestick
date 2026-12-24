@@ -320,6 +320,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `models/Slidestick/` | The Slidebit to print, and the OpenSCAD source for it and the figures |
 | `models/figures/` | The board game figures and their bases to print |
 | `models/deck/` | The DJ deck to print |
+| `src/drive/`, `models/drive/` | Street Shift, a driving game that I have only just started, and the steering wheel to print for it. There is more in [its brief](docs/street-shift-brief.md) |
 | `old-models/` | Earlier Slidebits and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |
 | `play/` | The page the games run in |

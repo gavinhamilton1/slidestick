@@ -1,0 +1,52 @@
+.drive { --navy: #1a1433; --edge: #4a3b73; --sun: #ffc53d; --hot: #f5306f; --cream: #fff3dc; position: relative; height: 100%; overflow: hidden; background: var(--navy); color: var(--cream); font-family: Barlow, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+.drive .view { position: absolute; inset: 0 0 auto; }
+.drive .surface { position: absolute; inset: 0; width: 100%; touch-action: none; cursor: default; }
+.drive .controls { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.drive .pause { top: 10px; right: 10px; }
+.drive:not([data-phase='on']) :is(.pause, .hud) { visibility: hidden; }
+.drive button { border: 2px solid var(--edge); border-radius: 12px; background: var(--navy); color: #fff; font: 600 17px/1.2 Barlow, system-ui, sans-serif; }
+
+/* The wheel and sliders. Everything in here is in mm. */
+.controls .panel { fill: rgb(26 20 51 / 0.55); }
+.controls .well { fill: rgb(26 20 51 / 0.35); }
+.controls .slot { fill: #0d0a1c; stroke: var(--edge); stroke-width: 0.8; }
+.controls :is(.rim, .spokes) { fill: none; stroke: #33294f; }
+.controls .rim { stroke-width: 12; }
+.controls .spokes { stroke-width: 11; }
+.controls .hub { fill: #46396b; stroke: var(--cream); stroke-width: 0.8; }
+.controls .top { fill: var(--sun); }
+.controls .wheel[data-held] :is(.rim, .spokes) { stroke: #54447f; }
+.controls .cap rect { fill: var(--cream); stroke: var(--navy); stroke-width: 0.8; }
+.controls .cap path { stroke: var(--navy); stroke-width: 0.9; }
+.controls [data-part='brake'] rect { fill: #ff8aa9; }
+.controls [data-part='brake'][data-held] rect { fill: var(--hot); }
+.controls text { fill: #c5b8e6; font: 700 7px Barlow, system-ui, sans-serif; text-anchor: middle; }
+.controls text[data-on] { fill: var(--sun); }
+.controls .name { font-size: 4.4px; letter-spacing: 0.4px; }
+.controls[data-printed] :is(.wheel, .cap) { opacity: 0.35; }
+
+.drive .hud { position: absolute; inset: 0 0 auto; pointer-events: none; text-shadow: 0 2px 0 var(--navy), 0 0 10px var(--navy); }
+.drive .job { position: absolute; top: 10px; left: 14px; right: 66px; display: flex; align-items: center; gap: 12px; font: italic 800 clamp(20px, 3.2vw, 30px)/1.05 "Barlow Condensed", Impact, sans-serif; color: var(--sun); }
+.drive .job svg { flex: none; width: 44px; height: 44px; filter: drop-shadow(0 2px 0 var(--navy)); }
+.drive .job svg[hidden] { display: none; }
+.drive .speed { position: absolute; right: 14px; bottom: 8px; text-align: right; font: italic 800 clamp(34px, 6vw, 58px)/0.9 "Barlow Condensed", Impact, sans-serif; font-variant-numeric: tabular-nums; }
+.drive .speed small { font-size: 0.42em; }
+.drive .speed i { display: block; margin-top: 6px; width: 130px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--sun) var(--revs, 0%), rgb(26 20 51 / 0.7) 0); }
+.drive[data-over] .speed { right: 50%; transform: translateX(50%); bottom: 14px; text-align: center; }
+
+.drive .menu { z-index: 3; width: min(480px, 94%); max-height: 96%; padding: 20px; gap: 12px; border: 4px solid var(--edge); border-radius: 22px; background: rgb(26 20 51 / 0.94); text-align: center; overflow-y: auto; }
+.drive .menu h1 { font: italic 800 clamp(40px, 8vw, 60px)/1 "Barlow Condensed", Impact, sans-serif; color: var(--sun); }
+.drive .menu p { font-size: 17px; line-height: 1.35; color: #ece4ff; }
+.drive .menu p a { color: inherit; pointer-events: auto; }
+.drive .menu fieldset { min-width: 0; }
+.drive .menu legend { font-weight: 600; }
+.drive .menu :is(button, .button) { min-height: 50px; }
+.drive .menu button[aria-pressed='true'] { background: #fff; border-color: #fff; color: var(--navy); }
+.drive .menu button.primary { min-height: 58px; background: var(--sun); border-color: var(--sun); color: var(--navy); font: italic 800 28px/1 "Barlow Condensed", Impact, sans-serif; }
+.drive :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+/* A real piece stands at the bottom, so the menus fit above it. */
+.drive[data-printed] .menu { top: 6px; transform: translateX(-50%); max-height: calc(var(--room) - 12px); padding: 12px 18px; gap: 7px; }
+.drive[data-printed] .menu h1 { font-size: 38px; }
+.drive[data-printed] .menu p { font-size: 16px; }
+.drive[data-printed] .menu button { min-height: 44px; }
+@media (max-height: 560px) { .drive .menu { padding: 10px 18px; gap: 6px; } .drive .menu h1 { font-size: 34px; } .drive .menu :is(button, button.primary) { min-height: 44px; } }
