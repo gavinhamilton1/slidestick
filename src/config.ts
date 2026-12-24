@@ -302,7 +302,8 @@ const pause = {
 
 // The DJ deck, models/deck/Deck.scad. In mm from the middle of its frame, y towards the player.
 const deck = {
-  frame: { w: 150, h: 114, corner: 7 },
+  frame: { w: 150, h: 114, corner: 7, front: 13 /* the part that holds the clamps, which is only on the printed one */ },
+  needsMm: 140, // of screen from side to side, so that all of the contacts are on it
   // Each turns a contact round its middle
   platter: { x: -34, y: -15, r: 38, contactR: 28 },
   bass: { x: 19, y: -38, r: 12, contactR: 5.1 },
@@ -314,7 +315,7 @@ const deck = {
   play: { x: -58, y: 40, w: 22.5, h: 26 },
   cue: { x: -32, y: 40, w: 22.5, h: 26 },
   cap: { w: 18, l: 18 }, // of a slider
-  edgeMm: 6, // from the bottom of the screen
+  edgeMm: 15, // from the controls to the bottom of the screen, which leaves room for the front of the frame
   // How far from where it should be a contact can land, so the frame can be a little out of place
   reach: { turn: 6, slide: 7, pad: 10 },
   gapMs: 250, // a contact that comes back within this cut out, rather than being let go

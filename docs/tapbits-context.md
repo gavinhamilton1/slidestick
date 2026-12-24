@@ -164,7 +164,7 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 - **The music** comes from a record box of 20 tracks that are free to use, your own files, which never leave the device, or a search of Kevin MacLeod's music. A grown-up can also turn on the Internet Archive's netlabels and Audius in the settings. What gets played is kept on the device. Only use tracks that the artist or their label shared themselves, because the licences on other uploads are often wrong. It has to suit children.
 - **Spotify isn't possible.** Their developer rules don't allow mixing and there is no way to get at the sound.
 - `player.worklet.js` plays both records on one clock, `beats.ts` works out the speed of a track and `mixer.ts` has the settings.
-- The deck is drawn on the screen for fingers or a mouse, in the same places as on the printed one. The printed deck is 150 x 114 mm and hasn't been tested yet. It counts as one piece, but each control that is being held is a touch.
+- The deck is drawn on the screen for fingers or a mouse, in the same places as on the printed one. The printed deck is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
 
 ### The games page and the test tools
 

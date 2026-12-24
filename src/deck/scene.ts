@@ -74,7 +74,7 @@ export class DeckScene {
     for (const layer of [this.deck, this.lit]) { layer.position.set(origin.x, origin.y); layer.scale.set(s); }
     const body = this.deck.addChild(new Graphics());
     if (printed) {
-      body.roundRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2, corner + 1).fill({ color: DEEP, alpha: 0.9 }).stroke({ width: 0.8, color: LIME });
+      body.roundRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + D.frame.front + 2, corner + 1).fill({ color: DEEP, alpha: 0.9 }).stroke({ width: 0.8, color: LIME });
       return;
     }
     const text = (words: string, x: number, y: number, size: number, colour: number = 0xaab0f5, to: Container = this.deck) => {

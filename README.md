@@ -119,7 +119,31 @@ It doesn't work with Spotify, because their rules for developers don't allow mix
 
 With a keyboard, Space is play, C is the cue, A and B choose the record, S is sync, the arrow keys work the crossfader and volume, and comma and full stop nudge the record.
 
-There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
+#### Print the deck
+
+There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It clamps onto a tablet held upright. I haven't printed it yet, so treat it as a first draft.
+
+Only the parts that you touch are conductive. Everything else has to be normal PLA, or the screen will pick it up as well. None of it needs supports.
+
+| Print in | File | What is in it |
+|---|---|---|
+| Normal PLA | `Deck-normal-frame.stl` | The frame |
+| Normal PLA | `Deck-normal-clamps.stl` | Two clamp arms, two thumbscrews and the springs for the buttons. Add a brim, because the arms are tall and thin |
+| Conductive PLA | `Deck-conductive-platter.stl` | The jog wheel |
+| Conductive PLA, 100% infill | `Deck-conductive-controls.stl` | Two knobs, three sliders, two button tops and two button feet |
+| Conductive PLA, 100% infill | `Deck-conductive-pillars.stl` | The six contacts. They should drop through their holes, so if they stick print `Deck-conductive-pillars-loose.stl` instead |
+
+To put it together:
+
+1. Hold a button foot under the middle of a spring with its open end up, and push the peg on the button top down through the spring and into it. Do both, then drop them into the two wells at the front left.
+2. Drop in the jog wheel, knobs and sliders, and then a pillar into the hole in each one. The short pillar is for the jog wheel.
+3. Slide an arm into each side at the front, with the hook pointing down and running back along the side, and start the thumbscrews.
+4. Put the deck on the outline on the screen, hook an arm under each edge of the tablet and push both in by hand until the deck sits flat. The marks on the arms are 5 mm apart, so set both sides the same to keep it in the middle.
+5. Tighten the screws. They only need to be finger tight, and they hold the arms where they are rather than squeezing the tablet.
+
+The clamps should fit tablets from 160 to 218 mm wide and 5 to 12 mm thick, which covers the 11 and 13 inch iPads and leaves room for a thin case. The hooks slope, so they fit any thickness in between and pull the deck down as you push them in. They go underneath, so the front of the tablet sits about 7 mm higher than the back. If they slip or you are worried about scratches, stick some thin foam or felt on the slopes. Keep them off any buttons on the side. An iPad mini or an unfolded phone is narrower than the deck, so it won't fit those.
+
+[tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
 
 The credits for the music are in [assets/deck](assets/deck/).
 

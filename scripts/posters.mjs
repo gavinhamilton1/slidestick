@@ -68,7 +68,7 @@ const deckArt = (w, h, far, deck) => {
 };
 const letters = `<style>@font-face{font-family:L;src:url(data:font/woff2;base64,${readFileSync('site/fonts/barlow-condensed-latin-800-italic.woff2').toString('base64')})}
   b{position:absolute;left:0;width:100%;text-align:center;font:italic 800 210px/1 L;letter-spacing:-3px;color:#d3f531;-webkit-text-stroke:44px #0a0b2a;paint-order:stroke fill;transform:rotate(-5deg)}b+b{color:#fff}</style>`;
-POSTERS['beat-deck'] = `${deckArt(W, H, 170, [360, 455, 690, 7])}${foot('#0b0d2c')}`;
+POSTERS['beat-deck'] = `${deckArt(W, H, 170, [360, 455, 716, 7])}${foot('#0b0d2c')}`;
 const NAMES = {
   'beat-deck': `${letters}<b style="top:560px">BEAT</b><b style="top:732px">DECK</b>`,
   'rocket-blaster': words('rocket/logo', [-48, -34, 466, 176], 120, 655, 440) + words('rocket/logo', [417, -34, 525, 176], 80, 775, 580),
@@ -98,6 +98,6 @@ async function shoot(file, width, height, html) {
 const wanted = process.argv.slice(2), want = (name) => !wanted.length || wanted.includes(name);
 await Promise.all([
   ...Object.entries(POSTERS).filter(([name]) => want(name)).map(([name, scene]) => shoot(`poster-${name}`, W, H, scene + NAMES[name])),
-  ...(want('beat-deck') ? [shoot('beat-deck', 1200, 834, deckArt(1200, 834, 190, [600, 515, 700, 7]))] : []), // for the website
+  ...(want('beat-deck') ? [shoot('beat-deck', 1200, 834, deckArt(1200, 834, 190, [600, 520, 800, 7]))] : []), // for the website
 ]);
 await browser.close();

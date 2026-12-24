@@ -43,7 +43,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     origin = { x: w / 2, y: surface.clientHeight - (D.edgeMm + D.frame.h / 2) * s };
     reader = new DeckReader(origin, s);
     reader.onPad = (name, down) => { if (down) drums.hit(name, reader.slides.volume.level); };
-    setText($('scale'), w < D.frame.w * s ? 'The deck is wider than this screen. It needs a 10 to 11 inch iPad, held upright.'
+    setText($('scale'), w < D.needsMm * s ? 'This screen is too narrow for the deck. It needs a tablet of about 10.5 inches or more, held upright.'
       : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidestick still in Puck Duel first to measure it.');
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { deckTest: { reader, origin, scale: s, deck: D } });
   };
@@ -104,7 +104,7 @@ function draw(canvas: HTMLCanvasElement, o: Point, s: number, reader: DeckReader
   ctx.scale(s, s);
   ctx.lineWidth = 0.5;
   const { w, h, corner } = D.frame;
-  shape('#5a6a92', false, () => ctx.roundRect(-w / 2, -h / 2, w, h, corner));
+  shape('#5a6a92', false, () => ctx.roundRect(-w / 2, -h / 2, w, h + D.frame.front, corner));
   for (const id of TURNS) {
     const c = reader.turns[id], mid = c.measured ?? D[id];
     shape(COLOURS.turn, c.held, () => ctx.arc(mid.x, mid.y, D[id].r, 0, TAU));
