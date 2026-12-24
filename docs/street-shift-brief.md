@@ -2,7 +2,7 @@
 
 I like driving games, and my favourite was Driver, so this is a game about driving round a city and doing jobs rather than racing. It is a first version to test the steering and the handling, so there is one small city, a free drive and a single job. Street Shift is a working title.
 
-It runs at `/play/drive/`. The games page doesn't link to it yet, because it needs a poster and some time on a real tablet first.
+It runs at `/play/drive/`, and it has a poster on the games page. I haven't spent much time with it on a real tablet yet. The picture on the poster comes from the game, so if the car or the city changes, run `node scripts/drive-picture.mjs` and then `node scripts/posters.mjs street-shift`.
 
 ## How you drive
 

@@ -7,7 +7,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 The controller used to be called Slidestick, and so did the whole project when that was all there was, so the repo, the model files and a few other places still use the name.
 
-This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. There is also the first version of **Street Shift**, a driving game. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the Slidebit's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 

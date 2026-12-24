@@ -14,7 +14,7 @@ The project has three parts:
 
 1. **The Slidebit**, a controller that anyone can print at home.
 2. **The figures**, sixteen board game pieces in four sets that work in the same way.
-3. **Four games in a web browser**, which also play with bare fingers, or with a mouse and keyboard.
+3. **Four games in a web browser**, and the first version of a fifth, which also play with bare fingers, or with a mouse and keyboard.
 
 | | |
 |---|---|
@@ -171,7 +171,7 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 
 ### Street Shift
 
-A driving game that is still a first version, at `/play/drive/`, and the games page doesn't link to it yet. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
+A driving game that is still a first version, at `/play/drive/`. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
 
 ### The games page and the test tools
 

@@ -24,7 +24,7 @@ test('the games page is a poster for each game, and a gear', async ({ page }) =>
   await page.goto('/play/?sim=1');
   await expect(page.getByRole('img', { name: 'Tapbits' })).toBeVisible();
   const posters = page.locator('.posters a');
-  await expect(posters).toHaveCount(4);
+  await expect(posters).toHaveCount(5);
   for (const img of await posters.locator('img').all()) expect(await img.evaluate((i) => (i as HTMLImageElement).decode().then(() => (i as HTMLImageElement).naturalWidth))).toBe(720);
   await expect(page.getByText(/Setup|Touch Lab/)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Piece identifier' })).toBeHidden();
@@ -45,7 +45,9 @@ test('the games page is a poster for each game, and a gear', async ({ page }) =>
   await page.getByRole('link', { name: 'Piece identifier' }).click();
   await expect(page.getByRole('heading', { name: 'Piece identifier' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(posters).toHaveCount(4);
+  await expect(posters).toHaveCount(5);
+  await page.getByRole('link', { name: 'Play Street Shift' }).click();
+  await expect(page.getByRole('heading', { name: 'Street Shift' })).toBeVisible();
 });
 
 test('settings say which figures each squad is, and Portal Clash uses them', async ({ page }) => {
@@ -87,7 +89,7 @@ test('the posters show under the security rules that the website is served with'
   const problems: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
   await page.goto('http://localhost:5198/play/?sim=1');
-  await expect(page.locator('.posters a')).toHaveCount(4);
+  await expect(page.locator('.posters a')).toHaveCount(5);
   await page.evaluate(() => document.fonts.ready);
   expect(problems).toEqual([]);
 });

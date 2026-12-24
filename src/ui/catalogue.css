@@ -10,7 +10,7 @@
   --lime: #d3f531;
   --pink: #f5306f;
   --orange: #fb9a3c;
-  --side: max(20px, calc((100vw - 1160px) / 2));
+  --side: max(20px, calc((100vw - 1400px) / 2));
   position: relative;
   isolation: isolate;
   height: 100%;
@@ -51,17 +51,19 @@
 .catalogue .gear svg { width: 30px; }
 
 .posters {
-  /* Tall enough to fill the window, and never too wide for four. */
+  --gap: clamp(14px, 2vw, 34px);
+  /* Tall enough to fill the window, and never too wide for five. */
   --poster: max(210px, min(360px, calc((100dvh - clamp(84px, 15vh, 140px) - 150px) * 0.75)));
   list-style: none;
   margin: auto 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, var(--poster)));
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(14px, 2.6vw, 34px);
+  gap: var(--gap);
 }
-.posters:not(:has(li:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, var(--poster))); }
+.posters li { width: min(var(--poster), calc((100% - 4 * var(--gap)) / 5 - 0.1px)); }
+.posters:not(:has(li:nth-child(3))) li { width: min(var(--poster), calc((100% - var(--gap)) / 2)); }
 .posters a { display: block; color: inherit; text-decoration: none; border-radius: 20px; transition: transform 0.18s ease-out; }
 .posters img { display: block; width: 100%; height: auto; border: 4px solid var(--edge); border-radius: 20px; background: var(--deep); transition: border-color 0.18s; }
 .posters span { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; width: fit-content; margin: 12px auto 0; padding: 3px 14px; border-radius: 99px; background: var(--deep); }
@@ -70,11 +72,12 @@
 .posters a:active { transform: scale(0.98); }
 .posters a:active img { border-color: var(--lime); }
 @media (max-width: 600px) {
-  .posters, .posters:not(:has(li:nth-child(3))) { grid-template-columns: minmax(0, 340px); }
+  .posters li, .posters:not(:has(li:nth-child(3))) li { width: min(100%, 340px); }
 }
-/* An upright tablet or an unfolded phone has two rows. */
+/* An upright tablet or an unfolded phone has two rows, with three in the first. */
 @media (min-width: 601px) and (max-aspect-ratio: 1/1) {
-  .posters, .posters:not(:has(li:nth-child(3))) { grid-template-columns: repeat(2, min(46%, calc((100dvh - 350px) * 0.375))); }
+  .posters li { width: min(calc((100% - 2 * var(--gap)) / 3 - 0.1px), calc((100dvh - 350px) * 0.375)); }
+  .posters:not(:has(li:nth-child(3))) li { width: min(46%, calc((100dvh - 350px) * 0.375)); }
 }
 @media (prefers-reduced-motion: reduce) { .posters a { transition: none; } .posters a:hover, .posters a:active { transform: none; } }
 
