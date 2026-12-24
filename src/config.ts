@@ -123,7 +123,7 @@ const duel = {
   bot: { moveSpeed: 80, turnSpeed: 4.5, reactS: 0.7, lapse: 0.3, fireMinS: 0.6, fireMaxS: 1.8, aimError: 0.16 },
 };
 
-/** The 4 v 4 game for the printed figures. */
+/** The 4 v 4 game for Squadbits, the printed figures. */
 const clash = {
   boxes: 3, // on each side
   pieceMm: 38, // the box a printed piece needs

@@ -8,13 +8,16 @@ It was written on 22 December 2026. Where it disagrees with the code, the code i
 
 Touchscreens give you nothing to hold on to, so Tapbits are 3D printed pieces that you play with on the glass. The first was the **Slidebit**, a 3D printed controller that sits on the glass of a tablet: slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics, and the screen sees its pads as fingertips.
 
-**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidestick until 22 December 2026, when it had grown to cover more than the controller. The controller kept that name until 24 December 2026 and is now the **Slidebit**. **Slidebit only means the controller**, so don't use it for the project, and don't call the figures Slidebits. The repo, the model files and the code still use `slidestick`.
+**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidestick until 22 December 2026, when it had grown to cover more than the controller. The controller kept that name until 24 December 2026 and is now the **Slidebit**. **Slidebit only means the controller**, so don't use it for the project, and don't call the other pieces Slidebits. The repo, the model files and the code still use `slidestick`.
 
-The project has three parts:
+Every printed piece has a name that ends in "bit", and the logo of each one is made from the Tapbits logo by `scripts/piece-logos.mjs`, apart from the Slidebit's. The games keep their own names, so you play Beat Deck with the Deckbit.
+
+The project has four parts:
 
 1. **The Slidebit**, a controller that anyone can print at home.
-2. **The figures**, sixteen board game pieces in four sets that work in the same way.
-3. **Four games in a web browser**, and the first version of a fifth, which also play with bare fingers, or with a mouse and keyboard.
+2. **Squadbits**, sixteen board game figures in four sets that work in the same way.
+3. **The Deckbit and the Drivebit**, a DJ deck for Beat Deck and a steering wheel for Street Shift. I haven't printed either of them yet.
+4. **Four games in a web browser**, and the first version of a fifth, which also play with bare fingers, or with a mouse and keyboard.
 
 | | |
 |---|---|
@@ -78,9 +81,9 @@ Print it in conductive PLA with the pillars at 100% infill, then rub the pads li
 - It has small parts, so keep it away from children under three and from pets.
 - The full notes are at <https://tapbits.fun/safety/>. Any page that invites people to use a Slidebit should link to them.
 
-## The board game pieces
+## Squadbits
 
-Each piece is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The base is what the screen recognises and the figure is only for show. Figures, bases and pillars are conductive PLA, and rings are ordinary PLA in teal or orange.
+Each Squadbit is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The base is what the screen recognises and the figure is only for show. Figures, bases and pillars are conductive PLA, and rings are ordinary PLA in teal or orange.
 
 There are four sets of figures, and **the same eight bases for all of them**: A1 to A4 for the A squad and B1 to B4 for the B squad. The settings on the games page say which set each squad is, and every game should use them (`src/ui/squads.ts`).
 
@@ -109,8 +112,8 @@ Every game can be played with fingers or a mouse, and all but Rocket Blaster can
 |---|---|---|---|
 | Rocket Blaster | 1 | `/play/#play` | Slidebit, fingers, mouse |
 | Puck Duel | 2, or 1 | `/play/#duel` | Two Slidebits, fingers, mouse and keyboard |
-| Portal Clash | 2, or 1 | `/play/clash/` | Printed figures, fingers, mouse |
-| Beat Deck | 1 | `/play/deck/` | Fingers, mouse, or the printed DJ deck |
+| Portal Clash | 2, or 1 | `/play/clash/` | Squadbits, fingers, mouse |
+| Beat Deck | 1 | `/play/deck/` | Fingers, mouse, or the Deckbit |
 
 **Every game has a pause button**, or Escape on a keyboard, with Resume, Start again or Change match, the sound and motion settings, and Quit. The other hand is often holding a piece, and browsers don't make a click out of a tap while something else is touching the screen, so use `button` or `onTap` from `src/ui/menuParts.ts` for anything that can be pressed during a game.
 
@@ -142,7 +145,7 @@ Air hockey where the Slidebit is both the goal and the shooter. A brief for its 
 
 ### Portal Clash
 
-The game for the figures, and the most finished of the three. Everything about it, including the story, artwork, odds and code, is in [portal-clash-brief.md](portal-clash-brief.md).
+The game for Squadbits, and the most finished of the three. Everything about it, including the story, artwork, odds and code, is in [portal-clash-brief.md](portal-clash-brief.md).
 
 - **Story:** crystals have torn open portals between eras. Two teams of four want the one **Time Crystal**.
 - Every round, each player holds one piece in one of their three boxes until its ring is charged, which takes 0.8 seconds. Then each champion fires through the crystal at one of the other side's boxes, picked by luck.
@@ -167,11 +170,11 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 - **The music** comes from a record box of 20 tracks that are free to use, your own files, which never leave the device, or a search of Kevin MacLeod's music. A grown-up can also turn on the Internet Archive's netlabels and Audius in the settings. What gets played is kept on the device. Only use tracks that the artist or their label shared themselves, because the licences on other uploads are often wrong. It has to suit children.
 - **Spotify isn't possible.** Their developer rules don't allow mixing and there is no way to get at the sound.
 - `player.worklet.js` plays both records on one clock, `beats.ts` works out the speed of a track and `mixer.ts` has the settings.
-- The deck is drawn on the screen for fingers or a mouse, in the same places as the printed one will have them. The model still has the eight controls from before A/B, treble and the effects were added, so it needs updating to match `src/config.ts`. The printed deck is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
+- The deck is drawn on the screen for fingers or a mouse, in the same places as the Deckbit, the printed one, will have them. Its model still has the eight controls from before A/B, treble and the effects were added, so it needs updating to match `src/config.ts`. The Deckbit is 150 x 127 mm and hasn't been tested yet. Only the parts you touch are conductive, and the frame, springs and clamps are normal PLA. The clamps fit tablets from 160 to 218 mm wide. It counts as one piece, but each control that is being held is a touch.
 
 ### Street Shift
 
-A driving game that is still a first version, at `/play/drive/`. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
+A driving game that is still a first version, at `/play/drive/`. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, the Drivebit, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
 
 ### Boot Camp
 
@@ -258,7 +261,7 @@ Add to the address, before the `#`: `?sim=1` for a mouse, `?sim=0` for touch, or
 
 ## What is settled and what isn't
 
-**Settled:** the four games, the pillar for the centre pad, one Slidebit with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
+**Settled:** the four games, the pillar for the centre pad, one Slidebit with no versions, fingers and mouse as the other ways to play, two pieces at most on the screen, both licences, Tapbits as the name, Slidebit, Squadbits, Deckbit and Drivebit for the pieces, tapbits.fun as the address, the four sets of figures and their jobs, and Rocket Blaster and Puck Duel being upright only.
 
 **Not tried on real hardware yet**
 - The stronger hinge and the extra room for the button.

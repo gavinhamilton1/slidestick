@@ -3,11 +3,11 @@
 Touchscreens are great for tapping and swiping but they give you nothing to hold on to, so I make 3D printed pieces that you play with on the glass of a tablet, and games to go with them. They are printed in conductive PLA with no electronics at all, and the screen sees their pads as fingertips. There are two kinds:
 
 - **The Slidebit** is a controller. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause.
-- **The figures** are sixteen board game pieces in four sets: medieval, robots, magic and the military. Each one stands on a base that the screen can recognise.
+- **Squadbits** are sixteen board game figures in four sets: medieval, robots, magic and the military. Each one stands on a base that the screen can recognise.
 
 The controller used to be called Slidestick, and so did the whole project when that was all there was, so the repo, the model files and a few other places still use the name.
 
-This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. There is also the first version of **Street Shift**, a driving game. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses Squadbits, and **Beat Deck**, which is a DJ playpen with a printed deck called the Deckbit. There is also the first version of **Street Shift**, a driving game with a steering wheel called the Drivebit. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the Slidebit's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -84,7 +84,7 @@ A 4 v 4 battle for two, or for one against the computer. Medieval champions, rob
 - A game is the best of three battles, or a single battle if you're short of time.
 - The A squad is teal and the B squad is orange. Either can be any of the four sets, or both can be the same one, and every champion has its own attack. It is the same choice as in the settings on the games page. Against the computer you choose which squad you play.
 - The game knows a printed piece by its base, so A1 is a Jet if you've set the A squad to the military, whichever figure is standing on it. Two people need a squad of bases each, because it can't tell two of the same base apart.
-- If you haven't printed the figures, choose **Fingers** in the menu, then tap one of your cards to pick who plays and hold a finger in a box. Each player has their own choice, so one of you can have the figures while the other uses fingers.
+- If you haven't printed any Squadbits, choose **Fingers** in the menu, then tap one of your cards to pick who plays and hold a finger in a box. Each player has their own choice, so one of you can have the Squadbits while the other uses fingers.
 - The champions stand on their boxes, but if you're holding a printed piece there the game doesn't draw one, and the shots and hits land on your piece instead.
 - Two people sit at opposite ends of the tablet, and each of them has their cards, instructions and numbers facing them.
 - When somebody fills their vault the crystal floats over to them and their whole team gathers round it to celebrate.
@@ -133,9 +133,9 @@ It doesn't work with Spotify, because their rules for developers don't allow mix
 
 With a keyboard, Space is play, C is the cue, E and R are the effects buttons, A and B choose the record, S is sync, the arrow keys work the crossfader and volume, and comma and full stop nudge the record.
 
-#### Print the deck
+#### Print a Deckbit
 
-There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It clamps onto a tablet held upright. I haven't printed it yet, so treat it as a first draft. **It doesn't have the A/B button, the treble knob or the two effects yet, and it won't line up with the deck in the app until I've updated it, so hold off printing the frame and the controls for now.**
+The Deckbit is the deck to print for it, and the files are in [models/deck](models/deck/). It has a jog wheel and knobs that turn, three sliders and two buttons on springs. It clamps onto a tablet held upright. I haven't printed it yet, so treat it as a first draft. **It doesn't have the A/B button, the treble knob or the two effects yet, and it won't line up with the deck in the app until I've updated it, so hold off printing the frame and the controls for now.**
 
 Only the parts that you touch are conductive. Everything else has to be normal PLA, or the screen will pick it up as well. None of it needs supports.
 
@@ -152,7 +152,7 @@ To put it together:
 1. Hold a button foot under the middle of a spring with its open end up, and push the peg on the button top down through the spring and into it. Do both, then drop them into the two wells at the front left.
 2. Drop in the jog wheel, knobs and sliders, and then a pillar into the hole in each one. The short pillar is for the jog wheel.
 3. Slide an arm into each side at the front, with the hook pointing down and running back along the side, and start the thumbscrews.
-4. Put the deck on the outline on the screen, hook an arm under each edge of the tablet and push both in by hand until the deck sits flat. The marks on the arms are 5 mm apart, so set both sides the same to keep it in the middle.
+4. Put the Deckbit on the outline on the screen, hook an arm under each edge of the tablet and push both in by hand until the deck sits flat. The marks on the arms are 5 mm apart, so set both sides the same to keep it in the middle.
 5. Tighten the screws. They only need to be finger tight, and they hold the arms where they are rather than squeezing the tablet.
 
 The clamps should fit tablets from 160 to 218 mm wide and 5 to 12 mm thick, which covers the 11 and 13 inch iPads and leaves room for a thin case. The hooks slope, so they fit any thickness in between and pull the deck down as you push them in. They go underneath, so the front of the tablet sits about 7 mm higher than the back. If they slip or you are worried about scratches, stick some thin foam or felt on the slopes. Keep them off any buttons on the side. An iPad mini or an unfolded phone is narrower than the deck, so it won't fit those.
@@ -239,11 +239,11 @@ The **Piece identifier**, behind the gear on the games page, is for games that n
 
 **If you print one, I'd really like to see your data.** Please open an issue with your tablet model, your filament and the file from **Export JSON**, which includes your browser and device type along with the touches you recorded.
 
-## Board game pieces
+## Squadbits
 
-I'm also designing the pieces for [Portal Clash](#portal-clash). I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](models/Slidestick/Slidestick-figures.scad).
+Squadbits are the board game pieces, and they are for [Portal Clash](#portal-clash). I haven't printed them yet, so please treat them as a work in progress. The model is [Slidestick-figures.scad](models/Slidestick/Slidestick-figures.scad).
 
-Each piece is a figure on a base, and it is the base that the screen recognises. There are only eight bases, and they fit every figure: four for the **A squad** and four for the **B squad**, with the squad and the job underneath. You choose which figures each squad is in the settings, behind the gear on the games page, so you only print the bases once and can then add as many figures as you like.
+Each Squadbit is a figure on a base, and it is the base that the screen recognises. There are only eight bases, and they fit every figure: four for the **A squad** and four for the **B squad**, with the squad and the job underneath. You choose which figures each squad is in the settings, behind the gear on the games page, so you only print the bases once and can then add as many figures as you like.
 
 | Base | Job | Medieval | Robots | Magic | Military |
 |---|---|---|---|---|---|
@@ -317,10 +317,10 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
 | `src/deck/` | Beat Deck: reading the deck, the player and mixer, finding the beat, the music and the drawing |
-| `models/Slidestick/` | The Slidebit to print, and the OpenSCAD source for it and the figures |
-| `models/figures/` | The board game figures and their bases to print |
-| `models/deck/` | The DJ deck to print |
-| `src/drive/`, `models/drive/` | Street Shift, a driving game that I have only just started, and the steering wheel to print for it. There is more in [its brief](docs/street-shift-brief.md) |
+| `models/Slidestick/` | The Slidebit to print, and the OpenSCAD source for it and Squadbits |
+| `models/figures/` | Squadbits to print, which are the figures and their bases |
+| `models/deck/` | The Deckbit to print |
+| `src/drive/`, `models/drive/` | Street Shift, a driving game that I have only just started, and the Drivebit to print for it. There is more in [its brief](docs/street-shift-brief.md) |
 | `src/camp/`, `models/camp/` | Boot Camp, a running game on an assault course that I have only just started, and the rocker to print for it. There is more in [its brief](docs/boot-camp-brief.md) |
 | `old-models/` | Earlier Slidebits and test prints |
 | `index.html`, `safety/`, `site/` | The website, with its styles, pictures and fonts |

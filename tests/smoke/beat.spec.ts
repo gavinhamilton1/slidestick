@@ -415,7 +415,7 @@ test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
     };
     await fits('start');
     await shot(page, `start-${width}`);
-    if (printed) { await page.getByRole('button', { name: 'Printed deck' }).click(); await fits('printed'); }
+    if (printed) { await page.getByRole('button', { name: 'Deckbit' }).click(); await fits('printed'); }
     await ready(page);
     const boxes = await page.evaluate(() => ({
       bottom: document.querySelector('[data-side=B]')!.getBoundingClientRect().bottom, waves: document.querySelector('.waves')!.clientHeight,

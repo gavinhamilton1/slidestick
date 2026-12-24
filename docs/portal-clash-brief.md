@@ -220,7 +220,7 @@ The Runner's guns also deserve a thought with 6 year olds playing. Glowing hands
 
 ![The sixteen figures, rendered from the print files](images/all-figures.png)
 
-Each piece is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The figure is only for show. The base is what the screen recognises.
+The printed pieces are called **Squadbits**. Each one is a **figure** twisted onto a **base**, with a coloured **ring** between them and a loose **pillar** inside. The figure is only for show. The base is what the screen recognises.
 
 | Part | Printed in | Notes |
 |---|---|---|
@@ -275,7 +275,7 @@ In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROS
 - **Boxes should be 38 mm**, so that a base fits with a little to spare.
 - Sizes in mm are a guess until the screen has been measured, which Rocket Blaster and Puck Duel do by themselves the first time a Slidebit is held still on it.
 
-**Nobody has tried these figures and bases with Portal Clash on a real screen yet.** The tests imitate their touches.
+**Nobody has tried Squadbits with Portal Clash on a real screen yet.** The tests imitate their touches.
 
 ## The screen
 
@@ -291,7 +291,7 @@ In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROS
 
 **The pause button** is in a bottom corner of the board. It stops everything, even in the middle of a shot, and has Resume, Change match, sound, reduced motion and Quit.
 
-**The menu** has the opponent, how good the computer is, a set of figures for each squad, which is shared with the settings on the games page, whether each player has printed figures or uses fingers, which squad you play against the computer, the length, sound and reduced motion. It remembers what you chose.
+**The menu** has the opponent, how good the computer is, a set of figures for each squad, which is shared with the settings on the games page, whether each player has Squadbits or uses fingers, which squad you play against the computer, the length, sound and reduced motion. It remembers what you chose.
 
 | Playing with | How you pick |
 |---|---|

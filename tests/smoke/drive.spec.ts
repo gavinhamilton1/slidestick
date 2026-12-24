@@ -222,7 +222,7 @@ test.describe('on a tablet', () => {
   test('the printed wheel is read at its real size, and everything keeps clear of it', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await open(page, 0);
-    await press(page, 'Printed wheel');
+    await press(page, 'Drivebit');
     await expect(page.getByRole('link', { name: 'Safety notes' })).toBeVisible();
     const clear = () => page.evaluate(() => {
       const m = document.querySelector('.menu')!, { places, pxPerMm: s } = window.drive.layout;

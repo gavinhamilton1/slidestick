@@ -246,7 +246,7 @@ async function start(root: HTMLElement): Promise<void> {
       return set;
     });
     const mine = options<Side>('You play', SIDES, (v) => SQUAD_NAMES[v], () => colour, (v) => { colour = v; save('clash.colour', v); void redress(); });
-    const held = touch ? SIDES.map((seat) => options<Hand>('Play with', HANDS, (v) => (v === 'figures' ? 'Figures' : 'Fingers'), () => hands[seat]!,
+    const held = touch ? SIDES.map((seat) => options<Hand>('Play with', HANDS, (v) => (v === 'figures' ? 'Squadbits' : 'Fingers'), () => hands[seat]!,
       (v) => { hands[seat] = v; save(`clash.hands${seat}`, v); void redress(); })) : [];
     const only = () => {
       const alone = opponent === 'computer';

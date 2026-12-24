@@ -6,7 +6,7 @@ It runs at `/play/drive/`, and it has a poster on the games page. I haven't spen
 
 ## How you drive
 
-| | Printed wheel or fingers | Keyboard |
+| | Drivebit or fingers | Keyboard |
 |---|---|---|
 | Steer | Turn the wheel | Left and right, or A and D |
 | Forward, neutral and reverse | The slider, with forward furthest from you | Up or W, N, and down or S |
@@ -26,9 +26,9 @@ Hard knocks add up, and the meter under the speed shows how much. The metal bend
 
 Buildings, trees, lamp posts and parked cars are all solid. The parked cars don't move when you hit them.
 
-## The printed wheel
+## The Drivebit
 
-The source is [Drive.scad](../models/drive/Drive.scad), which shares its clamps, sliders and pillars with the DJ deck and needs `models/deck/Deck.scad` next to it. **I haven't printed it yet**, so treat it as a work in progress.
+The Drivebit is the printed wheel and sliders. The source is [Drive.scad](../models/drive/Drive.scad), which shares its clamps, sliders and pillars with the Deckbit and needs `models/deck/Deck.scad` next to it. **I haven't printed it yet**, so treat it as a work in progress.
 
 | File | Plastic | What it is |
 |---|---|---|

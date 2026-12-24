@@ -52,7 +52,7 @@ export function mountTitle(root: HTMLElement): () => void {
         </fieldset>
         <p data-help></p>
         <div data-squads></div>
-        <p>The printed figures twist onto A and B bases, and this tells the games which figures are on them.</p>
+        <p>Squadbits are figures that twist onto A and B bases, and this tells the games which figures are on yours.</p>
         <div class="row" data-settings></div>
         <div data-libraries></div>
         <p>This is one for a grown-up. It adds Audius and the netlabels on the Internet Archive to the music in Beat Deck, so what you type goes to audius.co or archive.org and the music comes from there. I leave out tracks that say they are explicit, but not all of them do.</p>

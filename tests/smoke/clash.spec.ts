@@ -496,7 +496,7 @@ test.describe('on a touchscreen without printed pieces', () => {
     await page.goto('/play/clash/?sim=0&debug=1&seed=5');
     await page.getByRole('button', { name: 'Person' }).click();
     await using(page, 'Orange plays with', 'Fingers').click();
-    await expect(using(page, 'Teal plays with', 'Figures')).toHaveAttribute('aria-pressed', 'true');
+    await expect(using(page, 'Teal plays with', 'Squadbits')).toHaveAttribute('aria-pressed', 'true');
     await shot(page, 'mixed-menu');
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(says(page)).toHaveText('Hold a piece in a box!');

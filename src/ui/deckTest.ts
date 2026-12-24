@@ -19,7 +19,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     <div class="lab decktest">
       <canvas class="surface" aria-label="Touch surface"></canvas>
       <aside class="panel">
-        <header><button data-id="back">Back</button><h1>Deck test</h1><button data-id="reset">Start again</button></header>
+        <header><button data-id="back">Back</button><h1>Deckbit test</h1><button data-id="reset">Start again</button></header>
         <p class="hint">${kind === 'sim' ? 'Drag the jog wheel, knobs and sliders with the mouse, and click the buttons.'
     : 'Stand the deck on the outline. The screen only sees a control while you are touching it.'}
           A cut-out is when the screen loses a control that you are still holding, so we want none.</p>

@@ -1,7 +1,7 @@
 {
   "name": "Tapbits",
   "short_name": "Tapbits",
-  "description": "Games to play with a Slidebit, printed figures, your fingers or a mouse.",
+  "description": "Games to play with a Slidebit, Squadbits, your fingers or a mouse.",
   "lang": "en-GB",
   "start_url": "./play/",
   "scope": "./",

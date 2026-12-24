@@ -336,10 +336,10 @@ async function start(root: HTMLElement): Promise<void> {
       resize();
       size.textContent = kind === 'sim' ? 'Drag everything with the mouse. Space plays, C is the cue, A and B choose the record, S is sync, and the arrow keys work the crossfader and volume.'
         : !wantsPrinted() ? 'Touch the deck on the screen with your fingers.'
-          : surface.clientWidth < D.needsMm * scale.pxPerMm ? 'This screen is too narrow for the printed deck. It needs a tablet of about 10.5 inches or more, held upright.' : 'Line your deck up with the outline at the bottom, push both clamps in and tighten the screws.';
+          : surface.clientWidth < D.needsMm * scale.pxPerMm ? 'This screen is too narrow for the Deckbit. It needs a tablet of about 10.5 inches or more, held upright.' : 'Line your Deckbit up with the outline at the bottom, push both clamps in and tighten the screws.';
     };
     check();
-    return [...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'deck' ? 'Printed deck' : 'Fingers'), () => hands, (h) => { hands = h; save('deck.hands', h); check(); })] : []), size];
+    return [...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'deck' ? 'Deckbit' : 'Fingers'), () => hands, (h) => { hands = h; save('deck.hands', h); check(); })] : []), size];
   }
 
   /** Browsers only allow sound after a tap, so this is called from one. */

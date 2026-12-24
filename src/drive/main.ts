@@ -106,14 +106,14 @@ async function start(root: HTMLElement): Promise<void> {
       resize();
       if (kind === 'sim') how.textContent = 'Steer with the left and right arrows. Up is forward, down is reverse, N is neutral and Space is the handbrake. You can drag the wheel and sliders with the mouse as well.';
       else if (!printed()) how.textContent = 'One hand steers, and the other works the gears and the handbrake.';
-      else if (stage.clientWidth < P.needsMm * scale.pxPerMm || stage.clientHeight < stage.clientWidth) how.textContent = 'The printed wheel needs a tablet of about 10.5 inches or more, held upright.';
+      else if (stage.clientWidth < P.needsMm * scale.pxPerMm || stage.clientHeight < stage.clientWidth) how.textContent = 'The Drivebit needs a tablet of about 10.5 inches or more, held upright.';
       else {
         const more = Object.assign(document.createElement('a'), { href: '../../safety/', textContent: 'Safety notes' });
         how.replaceChildren('Line it up with the outline at the bottom, push both clamps in and tighten the screws. It can scratch your screen, so fit a screen protector first. ', more);
       }
     };
     check();
-    return [...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'printed' ? 'Printed wheel' : 'Fingers'), () => hands, (h) => { hands = h; save('drive.hands', h); check(); })] : []), how];
+    return [...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'printed' ? 'Drivebit' : 'Fingers'), () => hands, (h) => { hands = h; save('drive.hands', h); check(); })] : []), how];
   }
 
   function setPaused(on: boolean): void {
