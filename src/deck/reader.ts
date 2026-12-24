@@ -2,9 +2,9 @@ import { CONFIG } from '../config';
 import type { TouchFrame, TouchPoint } from '../piece';
 
 const D = CONFIG.deck;
-export const TURNS = ['platter', 'bass', 'filter'] as const;
+export const TURNS = ['platter', 'treble', 'bass', 'filter'] as const;
 export const SLIDES = ['tempo', 'volume', 'cross'] as const;
-export const PADS = ['play', 'cue'] as const;
+export const PADS = ['play', 'cue', 'ab'] as const;
 export type TurnName = (typeof TURNS)[number];
 export type SlideName = (typeof SLIDES)[number];
 export type PadName = (typeof PADS)[number];
@@ -138,7 +138,7 @@ export class Slide extends Control {
   }
 }
 
-/** The play or cue button. */
+/** The play, cue or A/B button. */
 export class Pad extends Control {
   constructor(private readonly where: Point & { w: number; h: number }, private readonly fingers: boolean) { super(); }
   covers(p: Point): boolean {
@@ -163,14 +163,14 @@ export class DeckReader {
 
   /** `origin` is the middle of the frame, in px. With `fingers`, the deck is only drawn on the screen. */
   constructor(private readonly origin: Point, private readonly pxPerMm: number, fingers = false) {
-    this.turns = { platter: new Turn(D.platter, fingers), bass: new Turn(D.bass, fingers), filter: new Turn(D.filter, fingers) };
+    this.turns = { platter: new Turn(D.platter, fingers), treble: new Turn(D.treble, fingers), bass: new Turn(D.bass, fingers), filter: new Turn(D.filter, fingers) };
     this.slides = { tempo: new Slide(D.tempo, fingers), cross: new Slide(D.cross, fingers), volume: new Slide(D.volume, fingers) };
-    this.pads = { play: new Pad(D.play, fingers), cue: new Pad(D.cue, fingers) };
+    this.pads = { play: new Pad(D.play, fingers), cue: new Pad(D.cue, fingers), ab: new Pad(D.ab, fingers) };
     // Buttons first, because they are the ones that are hit in a hurry.
     this.all = [...Object.values(this.pads), ...Object.values(this.turns), ...Object.values(this.slides)];
   }
 
-  private nameOf(p: Pad): PadName { return p === this.pads.play ? 'play' : 'cue'; }
+  private nameOf(p: Pad): PadName { return PADS.find((k) => this.pads[k] === p)!; }
 
   handleFrame(f: TouchFrame): void {
     const now = new Set(f.touches.map((p) => p.id));

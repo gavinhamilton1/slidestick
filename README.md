@@ -91,16 +91,17 @@ It has a page of its own at [tapbits.fun/play/clash](https://tapbits.fun/play/cl
 
 Beat Deck is a playpen for mixing music rather than a game, so there is no score and nothing to get wrong. There are two records, A and B, and you play them together and mix from one to the other. It is played upright, like Rocket Blaster.
 
-The deck has the eight controls that you use most on a real one:
+The deck has the ten controls that you use most on a real one:
 
 - **Jog wheel:** hold it to stop the record, turn it back and forth to scratch, or nudge it along.
 - **Play:** starts and stops the record.
 - **Cue:** while the record is playing it goes back to the marked spot and stops. While it is stopped it marks the spot, or if you are already there it plays for as long as you hold it.
 - **Tempo:** up is faster and down is slower, by up to 16%, and the mark in the middle is the normal speed.
-- **Volume, bass and filter:** the filter takes away the high notes when you turn it left and the low notes when you turn it right.
+- **A/B:** changes which record the rest of the deck works.
+- **Volume, treble, bass and filter:** treble and bass turn the high or low notes up and down. The filter takes away the high notes when you turn it left and the low notes when you turn it right.
 - **Crossfader:** slides between A and B, and in the middle you hear all of both.
 
-Tap the big **A** or **B** on the screen to choose which record the deck works. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
+You can also tap a record's wave, its name or its big **A** or **B** to choose it. Tapping the small wave under the name also jumps to that part of the track. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
 
 The music comes from three places:
 
@@ -121,7 +122,7 @@ With a keyboard, Space is play, C is the cue, A and B choose the record, S is sy
 
 #### Print the deck
 
-There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It clamps onto a tablet held upright. I haven't printed it yet, so treat it as a first draft.
+There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It clamps onto a tablet held upright. I haven't printed it yet, so treat it as a first draft. **It doesn't have the A/B button or the treble knob yet, and it won't line up with the deck in the app until I've updated it, so hold off printing the frame and the controls for now.**
 
 Only the parts that you touch are conductive. Everything else has to be normal PLA, or the screen will pick it up as well. None of it needs supports.
 

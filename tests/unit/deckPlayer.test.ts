@@ -118,7 +118,7 @@ describe('the player', () => {
 });
 
 describe('the mixer', () => {
-  const where = (k: Partial<Where>): Where => ({ tempo: { held: false, at: 0.5 }, volume: { held: false, at: 1 }, bass: { held: false, at: 0 }, filter: { held: false, at: 0 }, ...k });
+  const where = (k: Partial<Where>): Where => ({ tempo: { held: false, at: 0.5 }, volume: { held: false, at: 1 }, treble: { held: false, at: 0 }, bass: { held: false, at: 0 }, filter: { held: false, at: 0 }, ...k });
 
   it('never jumps when the control is somewhere else, and still reaches both ends', () => {
     const m = new Mixer();

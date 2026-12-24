@@ -44,14 +44,14 @@ function makePanel(name: string) {
     </div>
     <div class="whole"><canvas width="1000" height="60"></canvas><i></i></div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => el.querySelector<T>(q)!;
-  return { el, letter: $('.letter'), title: $('b'), about: $('span'), music: $('[data-do=music]'), sync: $<HTMLButtonElement>('[data-do=sync]'), reset: $('[data-do=reset]'), whole: $('.whole'), canvas: $<HTMLCanvasElement>('canvas'), here: $('.whole i') };
+  return { el, letter: $('.letter'), name: $('.info p'), title: $('b'), about: $('span'), music: $('[data-do=music]'), sync: $<HTMLButtonElement>('[data-do=sync]'), reset: $('[data-do=reset]'), whole: $('.whole'), canvas: $<HTMLCanvasElement>('canvas'), here: $('.whole i') };
 }
 
 async function start(root: HTMLElement): Promise<void> {
   root.innerHTML = `
     <div class="beat" data-phase="start">
       <div class="surface" aria-label="Beat Deck"></div>
-      <div class="above-deck"><p class="tip" role="status"></p><div class="waves"></div></div>
+      <div class="above-deck"><p class="tip" role="status"></p><div class="waves" aria-hidden="true"><i></i><i></i></div></div>
       <section class="menu center"></section>
     </div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
@@ -130,6 +130,7 @@ async function start(root: HTMLElement): Promise<void> {
   const cueing: Side[] = []; // so that letting go always reaches the deck it was pressed for
 
   function press(pad: PadName, down: boolean): void {
+    if (pad === 'ab') { if (down && phase === 'on') choose((1 - mixer.active) as Side); return; }
     const d = mixer.active;
     if (!down) { if (pad === 'cue') for (const c of cueing.splice(0)) sound?.tell(c, 'cueUp'); return; }
     if (phase !== 'on' || !sound || !sound.records[d]) return;
@@ -176,7 +177,7 @@ async function start(root: HTMLElement): Promise<void> {
     const s = sound!, d = mixer.active, { turns, slides } = reader, wheel = turns.platter;
     const where: Where = {
       tempo: { held: slides.tempo.held, at: slides.tempo.level }, volume: { held: slides.volume.held, at: slides.volume.level },
-      bass: { held: turns.bass.held, at: turns.bass.turned }, filter: { held: turns.filter.held, at: turns.filter.turned },
+      treble: { held: turns.treble.held, at: turns.treble.turned }, bass: { held: turns.bass.held, at: turns.bass.turned }, filter: { held: turns.filter.held, at: turns.filter.turned },
     };
     if (mixer.update(where).includes('tempo')) {
       if (state(d).sync) s.tell(d, 'sync', false);
@@ -243,7 +244,8 @@ async function start(root: HTMLElement): Promise<void> {
 
   panels.forEach((p, i) => {
     const d = i as Side;
-    onTap(p.letter, () => choose(d));
+    // Its letter, its name and its half of the waves all choose it.
+    for (const part of [p.letter, p.name, waves.children[d] as HTMLElement]) onTap(part, () => { if (phase === 'on') choose(d); });
     onTap(p.music, () => chooseMusic(d));
     onTap(p.sync, () => setSync(d, !state(d).sync));
     onTap(p.reset, () => reset(d));
@@ -251,7 +253,7 @@ async function start(root: HTMLElement): Promise<void> {
       const r = sound?.records[d], box = p.whole.getBoundingClientRect();
       if (phase === 'on' && r) sound!.tell(d, 'seek', Math.min(0.999, Math.max(0, (e.clientX - box.left) / box.width)) * r.length);
     };
-    p.whole.addEventListener('pointerdown', (e) => { p.whole.setPointerCapture(e.pointerId); seek(e); });
+    p.whole.addEventListener('pointerdown', (e) => { p.whole.setPointerCapture(e.pointerId); if (phase === 'on') choose(d); seek(e); });
     p.whole.addEventListener('pointermove', (e) => { if (e.buttons) seek(e); });
   });
   // Space is for playing, so a button that was clicked doesn't keep it.
@@ -370,7 +372,7 @@ async function start(root: HTMLElement): Promise<void> {
   function tipNow(playing: readonly boolean[]): string {
     if (phase !== 'on' || BOTH.some((d) => loading[d])) return '';
     if (!done.play) return 'Press play on the deck';
-    if (!done.choose) return 'Now tap the big B, and the deck works the other record';
+    if (!done.choose) return 'Press A/B, and the deck works the other record';
     if (!playing[0] || !playing[1]) return done.cross ? '' : 'Play both records together';
     if (!done.sync) return 'Tap Sync to line up the beats';
     if (!done.cross) return 'Slide the crossfader from one to the other';

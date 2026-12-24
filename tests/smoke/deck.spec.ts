@@ -17,7 +17,7 @@ test('the deck test follows every control', async ({ page }) => {
   // The whole deck is on the screen, below the results.
   expect(o.y - 57 * s).toBeGreaterThan(0);
   expect(at(0, 57)[1]).toBeLessThanOrEqual(1180);
-  for (const name of ['platter', 'bass', 'filter']) {
+  for (const name of ['platter', 'treble', 'bass', 'filter']) {
     const { x, y, contactR: r } = deck[name]!;
     const spot = (a: number) => at(x + r * Math.cos(a), y + r * Math.sin(a));
     await page.mouse.move(...spot(0));
@@ -29,7 +29,7 @@ test('the deck test follows every control', async ({ page }) => {
   const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
     await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 6 }); await page.mouse.up();
   };
-  const { cross, volume, tempo, play, cue } = deck as Record<'cross' | 'volume' | 'tempo' | 'play' | 'cue', Spot>;
+  const { cross, volume, tempo, play, cue, ab } = deck as Record<'cross' | 'volume' | 'tempo' | 'play' | 'cue' | 'ab', Spot>;
   await drag(at(cross.x, cross.y), at(cross.x - cross.travel / 2, cross.y));
   await expect(page.locator('[data-id="cross"] span')).toHaveText('0%, no cut-outs');
   await drag(at(volume.x, volume.y), at(volume.x, volume.y - volume.travel / 2));
@@ -38,6 +38,8 @@ test('the deck test follows every control', async ({ page }) => {
   await expect(page.locator('[data-id="tempo"] span')).toHaveText('0%, no cut-outs');
   for (let i = 0; i < 3; i++) await page.mouse.click(...at(play.x, play.y));
   await page.mouse.click(...at(cue.x, cue.y));
+  await page.mouse.click(...at(ab.x, ab.y));
+  await expect(page.locator('[data-id="ab"] span')).toHaveText('1 press');
   await expect(page.locator('[data-id="play"] span')).toHaveText('3 presses');
   await expect(page.locator('[data-id="cue"] span')).toHaveText('1 press');
   await expect(page.locator('[data-id="stray"]')).toContainText('No touches away');

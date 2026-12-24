@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../../src/config';
-import { DeckReader, fitCircle, SLIDES, TURNS, type TurnName } from '../../src/deck/reader';
+import { DeckReader, fitCircle, PADS, SLIDES, TURNS, type TurnName } from '../../src/deck/reader';
 import { DEG, SCALE, seeded } from './helpers';
 
 const D = CONFIG.deck, ORIGIN = { x: 400, y: 500 };
@@ -88,13 +88,13 @@ describe('deck reader', () => {
         const s = D[name], by = k * s.travel;
         check({ id: next(), x: s.x + (s.across ? by : 0), y: s.y + (s.across ? 0 : by) }, name);
       }
-      for (const name of ['play', 'cue'] as const) check({ id: next(), x: D[name].x, y: D[name].y }, name);
+      for (const name of PADS) check({ id: next(), x: D[name].x, y: D[name].y }, name);
     }
   });
 
   it('counts touches that are not on a control', () => {
     const { reader, send } = rig();
-    send([{ id: 5, x: -8, y: 40 }]); send([{ id: 5, x: -7, y: 40 }]);
+    send([{ id: 5, x: -47, y: 40 }]); send([{ id: 5, x: -47.5, y: 40 }]);
     expect(reader.strays).toBe(1);
   });
 

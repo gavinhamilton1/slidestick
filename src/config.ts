@@ -306,14 +306,16 @@ const deck = {
   needsMm: 140, // of screen from side to side, so that all of the contacts are on it
   // Each turns a contact round its middle
   platter: { x: -34, y: -15, r: 38, contactR: 28 },
-  bass: { x: 19, y: -38, r: 12, contactR: 5.1 },
-  filter: { x: 19, y: -3, r: 12, contactR: 5.1 },
+  treble: { x: 19, y: -41.5, r: 11, contactR: 4.25 },
+  bass: { x: 19, y: -14.5, r: 11, contactR: 4.25 },
+  filter: { x: 19, y: 12.5, r: 11, contactR: 4.25 },
   // Each slides a contact along a line
   tempo: { x: 42.5, y: -15.5, travel: 50, across: false },
   volume: { x: 63.5, y: -15.5, travel: 50, across: false },
-  cross: { x: 29, y: 40, travel: 50, across: true },
-  play: { x: -58, y: 40, w: 22.5, h: 26 },
-  cue: { x: -32, y: 40, w: 22.5, h: 26 },
+  cross: { x: 37.5, y: 40, travel: 50, across: true },
+  play: { x: -59.5, y: 40, w: 22.5, h: 26 },
+  cue: { x: -35, y: 40, w: 22.5, h: 26 },
+  ab: { x: -10.5, y: 40, w: 22.5, h: 26 }, // chooses which record the deck works
   cap: { w: 18, l: 18 }, // of a slider
   edgeMm: 15, // from the controls to the bottom of the screen, which leaves room for the front of the frame
   // How far from where it should be a contact can land, so the frame can be a little out of place
@@ -336,6 +338,7 @@ const deck = {
     openHz: 20000, shutHz: 20, // filters that do nothing
     lowHz: 250, highHz: 3500, // the filter knob turned all the way each way
     bassHz: 180, bassCutDb: -30, bassBoostDb: 7,
+    trebleHz: 3500, trebleCutDb: -30, trebleBoostDb: 7,
     jumpS: 0.08, lean: 0.05, // how the screen's clock follows the sound's
   },
   beats: {

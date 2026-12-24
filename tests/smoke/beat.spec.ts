@@ -63,6 +63,57 @@ test('two records play together, and sync lines up their beats', async ({ page }
   await shot(page, 'playing');
 });
 
+test('tapping any part of a wave chooses that record', async ({ page }) => {
+  await open(page, '&sim=0');
+  await ready(page);
+  const using = () => page.evaluate(() => window.beat.mixer.active), waves = (await page.locator('.waves').boundingBox())!;
+  const x = waves.x + waves.width * 0.8;
+  await page.mouse.click(x, waves.y + waves.height * 0.9);
+  expect(await using()).toBe(1);
+  await expect(page.getByRole('button', { name: 'Use deck B' })).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.click(x, waves.y + waves.height * 0.1);
+  expect(await using()).toBe(0);
+  await page.locator('[data-side=B] .info p').click();
+  expect(await using()).toBe(1);
+  const before = (await state(page, 0)).at;
+  await page.locator('[data-side=A] .whole').click(); // which also goes to that part of it
+  expect(await using()).toBe(0);
+  await expect.poll(async () => (await state(page, 0)).at).toBeGreaterThan(before + 100_000);
+  // A finger works while others hold the deck, and the buttons next to the name don't choose it.
+  await page.evaluate(() => {
+    const half = document.querySelectorAll('.waves i')[1]!, b = half.getBoundingClientRect(), deck = document.querySelector('.surface')!;
+    const held = new Touch({ identifier: 7, target: deck, clientX: 200, clientY: 900 }), t = new Touch({ identifier: 8, target: half, clientX: b.x + 50, clientY: b.y + 20 });
+    for (const type of ['touchstart', 'touchend']) half.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [held] : [held, t], changedTouches: [t] }));
+  });
+  expect(await using()).toBe(1);
+  await page.locator('[data-side=A] [data-do=reset]').click();
+  expect(await using()).toBe(1);
+});
+
+test('the A/B button changes record, and the treble knob takes away the high notes of that one', async ({ page }) => {
+  await open(page, '&sim=0');
+  await ready(page);
+  await fingers(page);
+  const d = await page.evaluate(() => window.beat.deck);
+  const press = async () => { await finger(page, 'touchstart', 1, d.ab.x, d.ab.y); await finger(page, 'touchend', 1, d.ab.x, d.ab.y); };
+  await press();
+  expect(await page.evaluate(() => window.beat.mixer.active)).toBe(1);
+  await shot(page, 'ab');
+  await finger(page, 'touchstart', 2, d.treble.x, d.treble.y - 8);
+  await page.waitForTimeout(60);
+  for (let i = 1; i <= 9; i++) { const a = -Math.PI / 2 - (i * Math.PI) / 12; await finger(page, 'touchmove', 2, d.treble.x + 8 * Math.cos(a), d.treble.y + 8 * Math.sin(a)); }
+  await page.waitForTimeout(250);
+  const { set, gains } = await page.evaluate(() => ({
+    set: window.beat.mixer.decks.map((m) => m.treble),
+    gains: (window.beat.sound as unknown as { strips: { treble: BiquadFilterNode }[] }).strips.map((s) => s.treble.gain.value),
+  }));
+  expect(set[0]).toBe(0); expect(set[1]).toBeCloseTo(-1, 1);
+  expect(gains[0]).toBeCloseTo(0, 1); expect(gains[1]).toBeLessThan(-25);
+  await finger(page, 'touchend', 2, 0, 0);
+  await press();
+  expect(await page.evaluate(() => window.beat.mixer.active)).toBe(0);
+});
+
 test('the built in tracks are the speed that they say', async ({ page }) => {
   await open(page, '&sim=1');
   await ready(page);

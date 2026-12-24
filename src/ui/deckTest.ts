@@ -8,7 +8,7 @@ import { loadSettings } from './settings';
 const D = CONFIG.deck;
 const TAU = Math.PI * 2;
 const NAMES: Record<ControlName, string> = {
-  platter: 'Jog wheel', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue',
+  platter: 'Jog wheel', treble: 'Treble', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue', ab: 'A/B',
 };
 const COLOURS = { turn: '#7ee0a1', slide: '#ffd166', pad: '#c792ff' };
 
@@ -127,7 +127,7 @@ function draw(canvas: HTMLCanvasElement, o: Point, s: number, reader: DeckReader
   for (const t of touches) { ctx.beginPath(); ctx.arc(t.x, t.y, 6, 0, TAU); ctx.fill(); }
 }
 
-/** A kick for play and a snare for cue, as loud as the volume slider. */
+/** A kick for play and a snare for the others, as loud as the volume slider. */
 class Drums {
   private ctx: AudioContext | null = null;
 

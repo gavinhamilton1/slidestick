@@ -20,7 +20,7 @@ export interface LoadedRecord extends Omit<Analysis, 'first'> {
 
 const IDLE: DeckState = { at: 0, v: 0, playing: false, preview: false, rate: 1, cue: 0, sync: false };
 
-interface Strip { trim: GainNode; bass: BiquadFilterNode; low: BiquadFilterNode; high: BiquadFilterNode; volume: GainNode; side: GainNode }
+interface Strip { trim: GainNode; treble: BiquadFilterNode; bass: BiquadFilterNode; low: BiquadFilterNode; high: BiquadFilterNode; volume: GainNode; side: GainNode }
 
 /** Everything there is to hear: the two decks, the mixer that they go through, and where each has got to. */
 export class DeckSound {
@@ -50,8 +50,8 @@ export class DeckSound {
     this.bins = new Uint8Array(this.analyser.frequencyBinCount);
     this.analyser.connect(this.master).connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
     const strip = (): Strip => {
-      const s = { trim: gain(), bass: filter('lowshelf', S.bassHz), low: filter('lowpass', S.openHz), high: filter('highpass', S.shutHz), volume: gain(), side: gain() };
-      s.trim.connect(s.bass).connect(s.low).connect(s.high).connect(s.volume).connect(s.side).connect(this.analyser);
+      const s = { trim: gain(), treble: filter('highshelf', S.trebleHz), bass: filter('lowshelf', S.bassHz), low: filter('lowpass', S.openHz), high: filter('highpass', S.shutHz), volume: gain(), side: gain() };
+      s.trim.connect(s.treble).connect(s.bass).connect(s.low).connect(s.high).connect(s.volume).connect(s.side).connect(this.analyser);
       return s;
     };
     this.strips = [strip(), strip()];
@@ -115,7 +115,8 @@ export class DeckSound {
   mix(decks: readonly [Settings, Settings], cross: number): void {
     const t = this.ctx.currentTime, set = (p: AudioParam, v: number, s = 0.02) => p.setTargetAtTime(v, t, s);
     this.strips.forEach((s, i) => {
-      const d = decks[i]!, bass = knob(d.bass), filter = knob(d.filter);
+      const d = decks[i]!, treble = knob(d.treble), bass = knob(d.bass), filter = knob(d.filter);
+      set(s.treble.gain, treble * (treble < 0 ? -S.trebleCutDb : S.trebleBoostDb));
       set(s.bass.gain, bass * (bass < 0 ? -S.bassCutDb : S.bassBoostDb));
       set(s.low.frequency, S.openHz * (S.lowHz / S.openHz) ** Math.max(0, -filter));
       set(s.high.frequency, S.shutHz * (S.highHz / S.shutHz) ** Math.max(0, filter));

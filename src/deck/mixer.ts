@@ -3,10 +3,10 @@ import { CONFIG } from '../config';
 const M = CONFIG.deck.mix;
 
 /** What a deck's own controls are set to. The sliders go from 0 to 1 and the knobs from -1 to 1. */
-export interface Settings { tempo: number; volume: number; bass: number; filter: number }
+export interface Settings { tempo: number; volume: number; treble: number; bass: number; filter: number }
 export type Setting = keyof Settings;
-export const KNOBS: readonly Setting[] = ['bass', 'filter'];
-export const fresh = (): Settings => ({ tempo: 0.5, volume: 1, bass: 0, filter: 0 });
+export const KNOBS = ['treble', 'bass', 'filter'] as const satisfies readonly Setting[];
+export const fresh = (): Settings => ({ tempo: 0.5, volume: 1, treble: 0, bass: 0, filter: 0 });
 
 /** Where a control is, in degrees for a knob or from 0 to 1 for a slider, and whether it's being held. */
 export type Where = Record<Setting, { held: boolean; at: number }>;
@@ -33,7 +33,7 @@ export class Mixer {
       this.grips.set(k, grip);
       const by = at - grip.at;
       let v: number;
-      if (KNOBS.includes(k)) {
+      if ((KNOBS as readonly Setting[]).includes(k)) {
         v = Math.max(-1, Math.min(1, grip.value + by / M.knobDeg));
         // Turning back works straight away, however far past the end it went.
         if (Math.abs(grip.value + by / M.knobDeg) > 1) { grip.at = at; grip.value = v; }

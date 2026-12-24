@@ -1,8 +1,8 @@
 import { Container, Graphics, Text, type Application } from 'pixi.js';
 import { CONFIG } from '../config';
-import type { Settings } from './mixer';
+import { KNOBS, type Settings } from './mixer';
 import type { DeckState } from './player.worklet';
-import { PADS, SLIDES, type DeckReader, type Point } from './reader';
+import { PADS, SLIDES, type DeckReader, type PadName, type Point } from './reader';
 import type { LoadedRecord } from './sound';
 
 const D = CONFIG.deck, S = D.screen;
@@ -43,9 +43,10 @@ export class DeckScene {
   private readonly deck = new Container();
   private readonly lit = new Graphics();
   private disc: [Container, Container] | null = null; // a record for each side
-  private knobs: Partial<Record<'bass' | 'filter', Container>> = {};
+  private knobs: Partial<Record<(typeof KNOBS)[number], Container>> = {};
   private caps: Partial<Record<'tempo' | 'volume' | 'cross', Container>> = {};
-  private buttons: Partial<Record<'play' | 'cue', Container>> = {};
+  private buttons: Partial<Record<PadName, Container>> = {};
+  private halves: Graphics[] = []; // of the A/B button
   private view: View = { origin: { x: 0, y: 0 }, pxPerMm: 1, printed: false, clubH: 0, waves: { top: 0, height: 0 } };
   private w = 1;
   still = false; // reduced motion
@@ -100,15 +101,15 @@ export class DeckScene {
       return c;
     };
     this.disc = [disc(0), disc(1)];
-    for (const k of ['bass', 'filter'] as const) {
+    for (const k of KNOBS) {
       const { x, y, r } = D[k], c = (this.knobs[k] = this.deck.addChild(new Container())), g = c.addChild(new Graphics());
-      for (let i = 0; i <= 10; i++) { const a = -Math.PI * 1.25 + (i / 10) * Math.PI * 1.5; body.moveTo(x + Math.cos(a) * (r + 0.6), y + Math.sin(a) * (r + 0.6)).lineTo(x + Math.cos(a) * (r + 1.9), y + Math.sin(a) * (r + 1.9)).stroke({ width: 0.5, color: i === 5 ? 0xffffff : VIOLET }); }
+      for (let i = 0; i <= 10; i++) { const a = -Math.PI * 1.25 + (i / 10) * Math.PI * 1.5, out = r + (i === 5 ? 1 : 1.5); body.moveTo(x + Math.cos(a) * (r + 0.2), y + Math.sin(a) * (r + 0.2)).lineTo(x + Math.cos(a) * out, y + Math.sin(a) * out).stroke({ width: 0.5, color: i === 5 ? 0xffffff : VIOLET }); }
       c.position.set(x, y);
       g.circle(0, 0, r).fill(INK);
       for (let i = 0; i < 16; i++) g.circle(Math.cos((i / 16) * TAU) * (r - 1.2), Math.sin((i / 16) * TAU) * (r - 1.2), 1.2).fill(0x3a3e85);
       g.circle(0, 0, r - 2).fill(0x34387c).stroke({ width: 0.5, color: 0x6c72d8 });
       g.roundRect(-0.9, -r + 1.5, 1.8, r - 4, 0.9).fill(VIOLET);
-      text(k.toUpperCase(), x, y + r + 3.4, 4.4);
+      text(k.toUpperCase(), x, y + r + 2.3, 3.7);
     }
     for (const k of SLIDES) {
       const { x, y, travel, across } = D[k], half = travel / 2, cw = across ? 9 : 16, ch = across ? 16 : 9;
@@ -123,14 +124,24 @@ export class DeckScene {
       g.roundRect(-cw / 2, -ch / 2 + 0.8, cw, ch, 1.6).fill(INK).roundRect(-cw / 2, -ch / 2, cw, ch, 1.6).fill(0xe9ebff).stroke({ width: 0.4, color: 0xffffff });
       if (across) g.roundRect(-0.7, -ch / 2 + 1.2, 1.4, ch - 2.4, 0.6).fill(ORANGE); else g.roundRect(-cw / 2 + 1.2, -0.7, cw - 2.4, 1.4, 0.6).fill(ORANGE);
     }
-    text('A', D.cross.x - D.cross.travel / 2 - 9, D.cross.y, 8, CYAN);
-    text('B', D.cross.x + D.cross.travel / 2 + 9, D.cross.y, 8, PINK);
+    text('A', D.cross.x - D.cross.travel / 2 - 7, D.cross.y, 6, CYAN);
+    text('B', D.cross.x + D.cross.travel / 2 + 7, D.cross.y, 6, PINK);
     text('TEMPO', D.tempo.x, D.tempo.y + D.tempo.travel / 2 + 8.5, 4.4);
     text('VOL', D.volume.x, D.volume.y + D.volume.travel / 2 + 8.5, 4.4);
     for (const k of PADS) {
       const { x, y, w: pw, h: ph } = D[k], c = (this.buttons[k] = this.deck.addChild(new Container())), g = c.addChild(new Graphics());
       body.roundRect(x - pw / 2 - 0.4, y - ph / 2 - 0.4, pw + 0.8, ph + 2.2, 3.4).fill(INK);
       c.position.set(x, y);
+      if (k === 'ab') {
+        // Half each, and the one that the deck is working is lit.
+        this.halves = SIDES.map((colour, i) => {
+          const half = c.addChild(new Graphics()), out = pw / 2 - 0.6, tall = ph / 2 - 0.6, d = i ? 1 : -1;
+          half.moveTo(d * 0.5, -tall).lineTo(d * (out - 3), -tall).quadraticCurveTo(d * out, -tall, d * out, -tall + 3).lineTo(d * out, tall - 3).quadraticCurveTo(d * out, tall, d * (out - 3), tall).lineTo(d * 0.5, tall).closePath().fill(colour);
+          text(i ? 'B' : 'A', d * out / 2, 0, 11, DEEP, half);
+          return half;
+        });
+        continue;
+      }
       g.roundRect(-pw / 2 + 0.6, -ph / 2 + 0.6, pw - 1.2, ph - 1.2, 3).fill(k === 'play' ? LIME : ORANGE);
       if (k === 'play') g.poly([-6.5, -5, 1, 0, -6.5, 5]).rect(2.4, -5, 1.8, 10).rect(5.6, -5, 1.8, 10).fill(DEEP);
       else text('CUE', 0, 0, 10, DEEP, c);
@@ -144,12 +155,13 @@ export class DeckScene {
     if (r) this.disc![active].angle = ((now.at / r.rate) * D.mix.degPerS) % 360;
     const { platter: p } = D;
     g.circle(p.x, p.y, p.r + 1.4).stroke({ width: reader.turns.platter.held ? 1.6 : 0.8, color: SIDES[active] });
-    for (const k of ['bass', 'filter'] as const) this.knobs[k]!.angle = settings[k] * D.mix.knobDeg;
+    for (const k of KNOBS) this.knobs[k]!.angle = settings[k] * D.mix.knobDeg;
     for (const k of ['tempo', 'volume'] as const) this.caps[k]!.position.set(D[k].x, D[k].y - (settings[k] - 0.5) * D[k].travel);
     this.caps.cross!.position.set(D.cross.x + (cross - 0.5) * D.cross.travel, D.cross.y);
     for (const k of PADS) {
       const { x, y, w, h } = D[k], on = k === 'play' ? now.playing && !now.preview : now.preview;
       this.buttons[k]!.scale.set(reader.pads[k].held ? 0.94 : 1);
+      if (k === 'ab') { this.halves.forEach((half, i) => { half.alpha = i === active ? 1 : 0.35; }); continue; }
       this.buttons[k]!.alpha = r ? 1 : 0.45;
       if (on) g.roundRect(x - w / 2, y - h / 2, w, h, 3.4).stroke({ width: 1.4, color: 0xffffff });
     }

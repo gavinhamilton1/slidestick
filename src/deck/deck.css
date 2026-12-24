@@ -12,6 +12,8 @@
 .beat .record[data-side='B'] { --own: var(--b); }
 .beat .info { display: flex; align-items: center; gap: 8px; }
 .beat .info p { flex: 1; min-width: 0; margin: 0; }
+.beat .waves { display: grid; grid-template-rows: 1fr 1fr; }
+.beat :is(.waves i, .info p) { pointer-events: auto; touch-action: none; cursor: pointer; }
 .beat .info :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .beat .info b { font-size: 18px; }
 .beat .info span { font-size: 15px; color: #c9cdf7; font-variant-numeric: tabular-nums; }
