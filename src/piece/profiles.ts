@@ -1,7 +1,7 @@
 import type { PadDef, PieceProfile } from './types';
 
 /**
- * The Slidestick, as modelled in Slidestick.scad. Not yet tested on a screen,
+ * The Slidebit, as modelled in Slidestick.scad. Not yet tested on a screen,
  * so these coordinates may change. FIRE is where the foot lands when pressed.
  * At rest it is at 19.7 (fire_x in the model) and swings back on its lever.
  */
@@ -47,7 +47,7 @@ export const piece3: PieceProfile = {
   ],
 };
 
-/** Every piece we can tell apart. The first is the Slidestick used by the games. */
+/** Every piece we can tell apart. The first is the Slidebit used by the games. */
 export const pieceSet: readonly PieceProfile[] = [slidestick, piece2, piece3];
 
 /**

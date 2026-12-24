@@ -184,7 +184,7 @@ export function mountPlay(root: HTMLElement): () => void {
       const help = kind === 'sim' ? 'Press L to put it back and carry on.'
         : fingers ? `${FINGER_HELP} Lift your hand to pause, or to get a better angle.`
           : 'Put it anywhere on the screen to carry on.';
-      showMenu('paused', fingers ? 'Place your fingers' : 'Place your Slidestick', [help, ...(measurer ? [CARE] : [])], [...(kind === 'touch' ? [otherControls()] : []), ...settings(), quit()]);
+      showMenu('paused', fingers ? 'Place your fingers' : 'Place your Slidebit', [help, ...(measurer ? [CARE] : [])], [...(kind === 'touch' ? [otherControls()] : []), ...settings(), quit()]);
     } else hideMenu();
   }
 

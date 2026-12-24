@@ -4,7 +4,7 @@ const PADS = [[-13, 0], [4.4, -13.1], [4.4, 13.1], [0, 0]];
 /** Not what any tablet is guessed to be, so it has to be measured. */
 const REAL = 7.4;
 
-/** Put a Slidestick down at each spot, pointing up or down, or take them all off. */
+/** Put a Slidebit down at each spot, pointing up or down, or take them all off. */
 async function place(page: Page, spots: { x: number; y: number; up: 1 | -1 }[]): Promise<void> {
   await page.evaluate(({ spots, PADS, REAL }) => {
     const target = document.querySelector('.surface')!;
@@ -95,10 +95,10 @@ test('the posters show under the security rules that the website is served with'
 test.describe('on a touchscreen', () => {
   test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
 
-  test('settings offer a Slidestick, fingers or a mouse, and no versions', async ({ page }) => {
+  test('settings offer a Slidebit, fingers or a mouse, and no versions', async ({ page }) => {
     await page.goto('/play/?sim=0');
     const choices = page.locator('[data-controls]');
-    await expect(choices).toHaveText(['Slidestick', 'Fingers']); // there is no mouse
+    await expect(choices).toHaveText(['Slidebit', 'Fingers']); // there is no mouse
     // The test browser reports no mouse while it has touch, unlike a touchscreen laptop.
     await page.addInitScript(() => {
       const real = window.matchMedia.bind(window);
@@ -106,7 +106,7 @@ test.describe('on a touchscreen', () => {
     });
     await page.reload();
     await page.getByRole('button', { name: 'Settings' }).click();
-    await expect(choices).toHaveText(['Slidestick', 'Fingers', 'Mouse']);
+    await expect(choices).toHaveText(['Slidebit', 'Fingers', 'Mouse']);
     await expect(page.getByText('can scratch your screen')).toBeVisible();
     await expect(page.locator('body')).not.toContainText(/\bv\d\b/);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/games-settings.png` });
@@ -121,7 +121,7 @@ test.describe('on a touchscreen', () => {
   test('Rocket Blaster opens straight away, and measures the screen from the piece', async ({ page }) => {
     await page.goto('/play/?sim=0&debug=1');
     await page.getByRole('link', { name: 'Play Rocket Blaster' }).click();
-    await expect(page.getByRole('heading', { name: 'Place your Slidestick' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Place your Slidebit' })).toBeVisible();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/waiting-rocket.png` });
     await place(page, [{ x: 410, y: 800, up: 1 }]);
     await expect(page.locator('.play')).toHaveAttribute('data-phase', 'playing', { timeout: 9000 });
@@ -142,7 +142,7 @@ test.describe('on a touchscreen', () => {
 
   test('a hand resting on the glass is not taken for a piece', async ({ page }) => {
     await page.goto('/play/?sim=0#play');
-    await expect(page.getByRole('heading', { name: 'Place your Slidestick' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Place your Slidebit' })).toBeVisible();
     await page.evaluate(() => {
       const target = document.querySelector('.surface')!;
       const touches = [[200, 700], [290, 590], [390, 560], [480, 600], [560, 720]].map(([clientX, clientY], identifier) => new Touch({ identifier, target, clientX: clientX!, clientY: clientY! }));
@@ -152,11 +152,11 @@ test.describe('on a touchscreen', () => {
     expect(await measured(page)).toBe(0);
   });
 
-  test('without a Slidestick you can change to fingers from inside the game', async ({ page }) => {
+  test('without a Slidebit you can change to fingers from inside the game', async ({ page }) => {
     await page.goto('/play/?sim=0#play');
     await page.getByRole('button', { name: 'Use my fingers' }).click();
     await expect(page.getByRole('heading', { name: 'Place your fingers' })).toBeVisible();
-    await page.getByRole('button', { name: 'Use a Slidestick' }).click();
-    await expect(page.getByRole('heading', { name: 'Place your Slidestick' })).toBeVisible();
+    await page.getByRole('button', { name: 'Use a Slidebit' }).click();
+    await expect(page.getByRole('heading', { name: 'Place your Slidebit' })).toBeVisible();
   });
 });

@@ -46,7 +46,7 @@ test('straight from the poster: play, destroy a target, lift and place', async (
   await phase(page, 'playing');
   await page.keyboard.press('l');
   await phase(page, 'paused');
-  await expect(page.getByRole('heading', { name: 'Place your Slidestick' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Place your Slidebit' })).toBeVisible();
   const frozen = await page.evaluate(() => window.rocketWorld.time);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.rocketWorld.time)).toBe(frozen);

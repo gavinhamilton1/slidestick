@@ -44,7 +44,7 @@ export function mountTitle(root: HTMLElement): () => void {
         <fieldset ${touch ? '' : 'hidden'}>
           <legend>Play with</legend>
           <div class="row">
-            <button type="button" data-controls="slidestick">Slidestick</button>
+            <button type="button" data-controls="slidestick">Slidebit</button>
             <button type="button" data-controls="fingers">Fingers</button>
             ${hasMouse() ? '<button type="button" data-controls="mouse">Mouse</button>' : ''}
           </div>
@@ -79,7 +79,7 @@ export function mountTitle(root: HTMLElement): () => void {
     const gestures = /iPad|Macintosh/.test(navigator.userAgent)
       ? ' Turn off Four & Five Finger Gestures in your iPad settings too, or it can take your touches for one.' : '';
     if (now === 'mouse') {
-      help.textContent = `Play with your mouse and keyboard.${touch ? '' : ' To use a Slidestick or your fingers, open this page on a tablet.'}`;
+      help.textContent = `Play with your mouse and keyboard.${touch ? '' : ' To use a Slidebit or your fingers, open this page on a tablet.'}`;
     } else if (now === 'fingers') {
       help.textContent = FINGER_HELP + gestures;
     } else {

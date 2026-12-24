@@ -26,7 +26,7 @@ export class LabelledTest {
     const count = `${n} of ${CONFIG.lab.trialsPerKind}`;
     if (!this.ready) {
       const next = this.label === 'release' ? 'release' : 'lift';
-      return `Hold the Slidestick on the screen. Next: ${next} ${count}`;
+      return `Hold the Slidebit on the screen. Next: ${next} ${count}`;
     }
     return this.label === 'release'
       ? `RELEASE ${count}: let go, leave it on the glass`
@@ -67,7 +67,7 @@ export class GuessTest {
   }
 
   get prompt(): string {
-    if (!this.waiting) return 'Hold the Slidestick on the screen, then lift it or let go';
+    if (!this.waiting) return 'Hold the Slidebit on the screen, then lift it or let go';
     const did = this.waiting.guess === 'lift' ? 'LIFTED it' : 'LET GO';
     return `I think you ${did}. Tap Right or Wrong`;
   }

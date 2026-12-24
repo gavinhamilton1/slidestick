@@ -122,7 +122,7 @@ test('the arena is drawn under the security rules that the website is served wit
 
 test.describe('touch', () => {
   test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
-  test('two Slidesticks are tracked at once, with ten touches down', async ({ page }) => {
+  test('two Slidebits are tracked at once, with ten touches down', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('rocket-blaster.scale.touch.slidestick', '5'));
     await page.goto('/play/?debug=1#duel');
     await page.getByRole('button', { name: 'Start' }).click();

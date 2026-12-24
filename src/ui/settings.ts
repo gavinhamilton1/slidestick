@@ -48,7 +48,7 @@ export const saveControls = (c: Controls): void => save('controls', c);
 /** For when a game is waiting for the wrong one. It opens the game again. */
 export function otherControls(): HTMLButtonElement {
   const next = loadControls() === 'fingers' ? 'slidestick' : 'fingers';
-  return button(next === 'fingers' ? 'Use my fingers' : 'Use a Slidestick', () => {
+  return button(next === 'fingers' ? 'Use my fingers' : 'Use a Slidebit', () => {
     saveControls(next);
     dispatchEvent(new HashChangeEvent('hashchange'));
   });

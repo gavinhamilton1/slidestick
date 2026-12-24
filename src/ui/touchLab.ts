@@ -13,8 +13,8 @@ import { TouchCounter } from './touchCounter';
 const LAB = CONFIG.lab;
 
 const CALIBRATION_HELP = {
-  place: 'Place the Slidestick and hold it still',
-  'poor-fit': 'Those touches do not match the Slidestick. Try again',
+  place: 'Place the Slidebit and hold it still',
+  'poor-fit': 'Those touches do not match the Slidebit. Try again',
   ambiguous: 'The layout was unclear. Try again',
 };
 
@@ -51,7 +51,7 @@ export function mountTouchLab(root: HTMLElement): () => void {
 
         <section>
           <h2>Lift or release</h2>
-          <p class="verdict" data-id="verdict" role="status">Hold the Slidestick on the screen, then lift it or let go</p>
+          <p class="verdict" data-id="verdict" role="status">Hold the Slidebit on the screen, then lift it or let go</p>
           <p data-id="verdictWhy"></p>
           <div class="row" data-id="mark" hidden>
             <button data-id="right">Right</button>

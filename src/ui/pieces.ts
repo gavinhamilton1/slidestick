@@ -68,7 +68,7 @@ function mountGroup(
         <header><button data-id="back">Back</button><h1>Piece identifier</h1></header>
         <div class="row">
           <button data-group="board">Board game</button>
-          <button data-group="slidesticks">Slidesticks</button>
+          <button data-group="slidesticks">Slidebits</button>
         </div>
         <p class="hint">${about}</p>
         <ol class="pieces" data-id="list"></ol>
@@ -146,8 +146,8 @@ function mountGroup(
   });
   $('list').classList.toggle('two', looks.length > 4);
   const label = (i: number) => (oneAtATime ? baseName(i) : `piece ${i + 1}`);
-  setText($('scale'), scale.calibrated ? 'Using the size that was measured with your Slidestick.'
-    : 'The screen size is a guess, so pieces may not be recognised. To measure it, choose Slidesticks and hold yours still for a second.');
+  setText($('scale'), scale.calibrated ? 'Using the size that was measured with your Slidebit.'
+    : 'The screen size is a guess, so pieces may not be recognised. To measure it, choose Slidebits and hold yours still for a second.');
   $('back').addEventListener('click', () => { location.hash = ''; });
 
   let raf = 0;

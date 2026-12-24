@@ -32,7 +32,7 @@ export interface DuelView {
   menu: boolean;
   /** The match is being played, not waiting for somebody or over. */
   live: boolean;
-  /** The hands being tracked, when playing without a Slidestick. */
+  /** The hands being tracked, when playing without a Slidebit. */
   fingers: readonly [FingerTracker, FingerTracker] | null;
   /** Is each piece on the screen? */
   held: readonly [boolean, boolean];
@@ -430,7 +430,7 @@ export class DuelScene {
       if (p.locked) {
         const size = Math.min(6.5, w * 0.038);
         if (p.penalty > 0) set('Frozen', String(Math.ceil(p.penalty)), size, size, ICE, ICE);
-        else set('Put your', view.fingers ? 'fingers back' : 'Slidestick back', size, size, ICE, ICE);
+        else set('Put your', view.fingers ? 'fingers back' : 'Slidebit back', size, size, ICE, ICE);
       } else t.top.text = t.bottom.text = '';
       t.seconds.text = `${p.exposure.toFixed(0)}s`;
       t.dot.visible = !p.locked && world.facesOpponent(side);

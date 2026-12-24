@@ -44,7 +44,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     reader = new DeckReader(origin, s);
     reader.onPad = (name, down) => { if (down) drums.hit(name, reader.slides.volume.level); };
     setText($('scale'), w < D.needsMm * s ? 'This screen is too narrow for the deck. It needs a tablet of about 10.5 inches or more, held upright.'
-      : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidestick still in Puck Duel first to measure it.');
+      : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidebit still in Puck Duel first to measure it.');
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { deckTest: { reader, origin, scale: s, deck: D } });
   };
   reset();

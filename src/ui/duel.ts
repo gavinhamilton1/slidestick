@@ -174,7 +174,7 @@ export function mountDuel(root: HTMLElement): () => void {
       const missing = SIDES.filter((s) => !isHeld(s)).map((s) => SIDE_NAMES[s]);
       if (missing.length === 0) return;
       const left = kind === 'sim' ? 'Blue presses L. Orange presses P.' : 'Blue plays at the bottom, Orange at the top.';
-      showMenu(`waiting ${missing.join()}`, fingers ? 'Place your fingers' : 'Place your Slidesticks', () => [
+      showMenu(`waiting ${missing.join()}`, fingers ? 'Place your fingers' : 'Place your Slidebits', () => [
         line(`Waiting for ${missing.join(' and ')}. ${left}`), ...(measurer ? [line(CARE)] : []), ...(kind === 'touch' ? [otherControls()] : []), ...settingsButtons((s) => {
           if (scene) scene.calm = s.reducedMotion;
         }), quit(),

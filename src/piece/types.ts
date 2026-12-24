@@ -12,7 +12,7 @@ export interface PadDef {
 export interface PieceProfile {
   id: string;
   pads: PadDef[];
-  symmetryDeg: number; // 360 when only one way round fits, as with the Slidestick
+  symmetryDeg: number; // 360 when only one way round fits, as with the Slidebit
 }
 
 export type PieceStatus = 'ABSENT' | 'TRACKING' | 'RELEASED' | 'LIFTED';

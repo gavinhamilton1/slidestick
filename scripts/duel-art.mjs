@@ -138,7 +138,7 @@ const dome = (x, y, r, c, id) => `<circle cx="${x}" cy="${y}" r="${n(r + 0.8)}" 
   + `<ellipse cx="${x}" cy="${n(y - r * 0.45)}" rx="${n(r * 0.55)}" ry="${n(r * 0.28)}" fill="#fff" opacity=".35"/>`;
 for (const [name, c] of Object.entries(TEAMS)) {
   const shade = [[0, c.light], [0.35, c.main], [1, c.mid]];
-  save(`piece-${name}`, `${name} Slidestick`, [-20, -26, 40, 46],
+  save(`piece-${name}`, `${name} Slidebit`, [-20, -26, 40, 46],
     linear('r', [0, -23.5, 0, 18], [[0, c.light], [0.3, c.main], [1, c.mid]]) + linear('b', [0, -21, 0, 16], [[0, '#3a4763'], [1, '#1b2437']])
       + radial('d', 7, shade, 0, -2) + radial('t', 3.6, shade, 0, -BODY.trigger - 1),
     path(teardrop(0), `fill="${c.dark}"`) + path(teardrop(-0.3), 'fill="url(#r)"') + path(teardrop(-2.2), `fill="url(#b)" stroke="${c.dark}" stroke-width=".5"`)

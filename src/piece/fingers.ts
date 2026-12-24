@@ -14,7 +14,7 @@ export interface FingerConfig {
   rejoinMm: number;
   /** The trigger finger lands no further than this from the middle of the hand. */
   reachMm: number;
-  /** A wrist turns less far than a Slidestick, so each turn counts for more. */
+  /** A wrist turns less far than a Slidebit, so each turn counts for more. */
   turnGain: number;
   triggerDebounceMs: number;
   idleRefeedMs: number;

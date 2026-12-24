@@ -34,7 +34,7 @@ export interface GameView {
   phase: Phase;
   progress: number;
   clock: number; // real seconds, for things that move while time is stopped
-  /** The hand being tracked, when playing without a Slidestick. */
+  /** The hand being tracked, when playing without a Slidebit. */
   fingers: FingerTracker | null;
 }
 
@@ -170,7 +170,7 @@ export class RocketScene {
     const shots = new Container();
     shots.addChild(...this.enemyShots, ...this.shots);
 
-    // The rocket. A Slidestick hides most of it, so the ring, the pointer and the end of the flame are outside.
+    // The rocket. A Slidebit hides most of it, so the ring, the pointer and the end of the flame are outside.
     this.glare = glowOf(this.shapes, 90, ICE, this.rocket);
     this.aim = new Sprite(this.shapes.spark); // bright at its right end, so it goes on backwards
     this.aim.anchor.set(1, 0.5);
@@ -794,7 +794,7 @@ export class RocketScene {
     this.muzzle.height = (38 + world.power * 3) * this.flash;
     this.muzzle.visible = this.flash > 0.03 && !calm;
 
-    // The flame reaches past the ring, or a Slidestick would hide it.
+    // The flame reaches past the ring, or a Slidebit would hide it.
     const boost = Math.min(1, speed / 200) + (this.flight > 60 ? Math.min(1, this.flight / WARP) * 0.9 : 0);
     const flicker = calm ? 1 : 0.92 + 0.08 * Math.sin(clock * 50) + 0.05 * Math.sin(clock * 83);
     const frame = calm ? 1 : 1 + (Math.floor(clock * 18) % 4);

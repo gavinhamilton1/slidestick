@@ -4,7 +4,7 @@ test('three pieces are told apart, and a released one stays where it was', async
   page.on('pageerror', (e) => { throw e; });
   await page.goto('/play/?sim=1#lab');
   await page.getByRole('button', { name: 'Piece identifier' }).click();
-  await page.getByRole('button', { name: 'Slidesticks' }).click();
+  await page.getByRole('button', { name: 'Slidebits' }).click();
   const row = (n: number) => page.locator('.pieces li').nth(n - 1);
   for (const n of [1, 2, 3]) await expect(row(n)).toContainText(`Piece ${n}Held, facing 0°`);
 

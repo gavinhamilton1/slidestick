@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 
 const GAMES = 'play/index.html';
 const OWN_PAGES = ['play/clash/index.html', 'play/deck/index.html'];
-const MODEL = ['Slidestick-base.stl', 'Slidestick-cap.stl', 'Slidestick-pillars.stl', 'Slidestick.scad'];
+const MODEL = ['-base.stl', '-cap.stl', '-pillars.stl', '.scad'];
 
 /**
  * Puts the games' script and styles inside their page. Browsers refuse to load
@@ -44,13 +44,13 @@ function singleFile(): Plugin {
   };
 }
 
-/** Offers the 3D model for download next to the website. */
+/** Offers the 3D model for download next to the website. The files in models/ still have the Slidebit's old name. */
 function modelFiles(): Plugin {
   return {
     name: 'model-files',
     apply: 'build',
     generateBundle() {
-      for (const fileName of MODEL) this.emitFile({ type: 'asset', fileName, source: readFileSync(`models/Slidestick/${fileName}`) });
+      for (const part of MODEL) this.emitFile({ type: 'asset', fileName: `Slidebit${part}`, source: readFileSync(`models/Slidestick/Slidestick${part}`) });
     },
   };
 }
@@ -109,7 +109,7 @@ function offline(): Plugin {
       order: 'post',
       sequential: true, // the games have to be built first
       handler() {
-        const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidestick.*)$|\.DS_Store$/;
+        const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidebit.*)$|\.DS_Store$/;
         // The record box is too big to save, so its tracks are fetched when somebody picks them.
         const box = readdirSync('assets/deck/box').map((f) => `assets/${f.replace('.m4a', '-')}`);
         const names = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())

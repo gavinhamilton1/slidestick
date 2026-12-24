@@ -35,17 +35,17 @@ test('every link inside the website works, and the model can be downloaded', asy
     }
   }
   for (const part of ['base', 'cap', 'pillars']) {
-    expect((await (await request.get(`/Slidestick-${part}.stl`)).body()).length).toBeGreaterThan(200_000);
+    expect((await (await request.get(`/Slidebit-${part}.stl`)).body()).length).toBeGreaterThan(200_000);
   }
 });
 
 test.describe('touch', () => {
   test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
-  test('the scratch warning comes before a Slidestick is used', async ({ page }) => {
+  test('the scratch warning comes before a Slidebit is used', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('It can scratch your screen')).toBeVisible();
     await page.getByRole('link', { name: 'Play now' }).click();
-    const warning = page.locator('.menu').getByText('A Slidestick can scratch your screen');
+    const warning = page.locator('.menu').getByText('A Slidebit can scratch your screen');
     await page.getByRole('link', { name: 'Play Rocket Blaster' }).click();
     await expect(warning).toBeVisible();
     await page.goto('/play/#duel');
