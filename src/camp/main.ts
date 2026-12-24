@@ -73,8 +73,8 @@ async function start(root: HTMLElement): Promise<void> {
       const mm = w / s, y = tall / s - P.edgeMm, mid = mm / 2;
       strip.setAttribute('viewBox', `0 0 ${mm} ${tall / s}`);
       strip.innerHTML = [0, 1, 2].map((l) => `<rect data-lane="${l}" x="${mid + (l - 1.5) * P.laneMm + 1}" y="2" width="${P.laneMm - 2}" height="${tall / s - 4}" rx="4"/>`).join('')
-        + `<rect class="piece" x="${mid - P.w / 2}" y="${y - P.l / 2}" width="${P.w}" height="${P.l}" rx="4"/>`
-        + `<text x="${mid - P.laneMm * 1.5 - 4}" y="${y}" transform="rotate(-90 ${mid - P.laneMm * 1.5 - 4} ${y})">Forward: jump · Back: duck</text>`;
+        + `<path class="piece" d="M${mid - P.cornerMm} ${y}l${P.cornerMm} ${-P.cornerMm} ${P.cornerMm} ${P.cornerMm} ${-P.cornerMm} ${P.cornerMm}z"/>`
+        + `<text x="${mid - P.laneMm * 1.5 - 4}" y="${y}" transform="rotate(-90 ${mid - P.laneMm * 1.5 - 4} ${y})">Tilt or slide</text>`;
     }
     if (debug) Object.assign(window, { camp: { get world() { return world; }, get reader() { return reader; }, scene, step: (t: number) => tick(t), pxPerMm: s } });
   }
@@ -114,10 +114,10 @@ async function start(root: HTMLElement): Promise<void> {
       resize();
       if (kind === 'sim') how.textContent = 'Left and right change lane, up jumps and down ducks, so hold it down to stay low. You can swipe with the mouse as well.';
       else if (!printed()) how.textContent = 'Swipe left and right to change lane, up to jump and down to duck. Keep your finger down to stay low.';
-      else if (stage.clientWidth < (P.laneMm * 2 + P.w) * scale.pxPerMm) how.textContent = 'This screen is too narrow for the rocker, so play with your fingers.';
+      else if (stage.clientWidth < P.screenMm * scale.pxPerMm) how.textContent = 'This screen is too narrow for the rocker, so play with your fingers.';
       else {
         const more = Object.assign(document.createElement('a'), { href: '../../safety/', textContent: 'Safety notes' });
-        how.replaceChildren('Stand the rocker on the middle lane at the bottom. Slide it to change lane, roll it forward to jump and roll it back to duck. It can scratch your screen, so fit a screen protector first. ', more);
+        how.replaceChildren('Stand the rocker on the middle lane at the bottom. Tilt it left or right to change lane, forward to jump and back to duck, or slide it from lane to lane. It can scratch your screen, so fit a screen protector first. ', more);
       }
     };
     check();
@@ -190,7 +190,7 @@ async function start(root: HTMLElement): Promise<void> {
     if (reader instanceof RockerReader && reader.away) return 'Put the rocker down';
     if (!row || world.z > 110 || row.z - world.z > 24) return '';
     const t = world.course.things.find((k) => k.z >= world.z - 1);
-    const [round, over, under] = kind === 'sim' ? ['Left or right to go round', 'Up to jump', 'Hold down to duck'] : printed() ? ['Slide it to go round', 'Roll forward to jump', 'Roll back to duck'] : ['Swipe sideways to go round', 'Swipe up to jump', 'Swipe down to duck'];
+    const [round, over, under] = kind === 'sim' ? ['Left or right to go round', 'Up to jump', 'Hold down to duck'] : printed() ? ['Tilt or slide to go round', 'Tilt forward to jump', 'Tilt back to duck'] : ['Swipe sideways to go round', 'Swipe up to jump', 'Swipe down to duck'];
     return t?.kind === 'log' ? over! : t?.kind === 'tank' ? under! : t?.kind === 'wall' ? round! : '';
   }
 

@@ -90,11 +90,13 @@ test.describe('on a tablet', () => {
     const touches = points.map(([x, y], identifier) => new Touch({ identifier, target, clientX: innerWidth / 2 + x * s, clientY: innerHeight - (44 - y) * s }));
     target.dispatchEvent(new TouchEvent(points.length ? 'touchmove' : 'touchend', { cancelable: true, bubbles: true, touches, targetTouches: touches, changedTouches: touches }));
   }, points);
-  const level = (x = 0): [number, number][] => [[x - 13.5, -7.5], [x + 13.5, -7.5], [x - 13.5, 7.5], [x + 13.5, 7.5]];
-  const forward = (x = 0): [number, number][] => [[x - 13.5, -12], [x + 13.5, -12], [x, -29.5]];
-  const back = (x = 0): [number, number][] => [[x - 13.5, 12], [x + 13.5, 12], [x, 29.5]];
+  const level = (x = 0): [number, number][] => [[x - 11, -11], [x + 11, -11], [x - 11, 11], [x + 11, 11]];
+  const forward = (x = 0): [number, number][] => [[x - 11.65, -17.6], [x + 11.65, -17.6], [x, -30]];
+  const back = (x = 0): [number, number][] => [[x - 11.65, 17.6], [x + 11.65, 17.6], [x, 30]];
+  const right = (x = 0): [number, number][] => [[x + 17.6, -11.65], [x + 17.6, 11.65], [x + 30, 0]];
+  const left = (x = 0): [number, number][] => [[x - 17.6, -11.65], [x - 17.6, 11.65], [x - 30, 0]];
 
-  test('the rocker slides to change lane, and rolls to jump and duck', async ({ page }) => {
+  test('the rocker slides or tilts to change lane, and tilts to jump and duck', async ({ page }) => {
     await open(page, 0);
     await press(page, 'Rocker');
     await shot(page, 'printed-menu');
@@ -104,6 +106,12 @@ test.describe('on a tablet', () => {
     await empty(page);
     await touch(page, level());
     await page.waitForFunction(() => window.camp.world.z > 1);
+    await touch(page, right());
+    await lane(page, 2);
+    await touch(page, level());
+    await touch(page, left());
+    await lane(page, 1);
+    await touch(page, level());
     await touch(page, level(34));
     await lane(page, 2);
     await touch(page, forward(34));

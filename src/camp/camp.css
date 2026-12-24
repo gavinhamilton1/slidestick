@@ -5,7 +5,7 @@
 .camp:not([data-printed]) .strip { display: none; }
 .strip rect { fill: #b98d5c; opacity: 0.45; }
 .strip rect[data-on] { opacity: 1; }
-.strip .piece { fill: none; opacity: 0.8; stroke: var(--cream); stroke-width: 0.7; stroke-dasharray: 3 2; }
+.strip .piece { fill: none; opacity: 0.8; stroke: var(--cream); stroke-width: 0.7; stroke-dasharray: 3 2; stroke-linejoin: round; }
 .strip text { fill: var(--cream); font: 600 4px Barlow, system-ui, sans-serif; text-anchor: middle; }
 .camp .pause { top: 10px; right: 10px; }
 .camp:not([data-phase='on']) :is(.pause, .hud) { visibility: hidden; }

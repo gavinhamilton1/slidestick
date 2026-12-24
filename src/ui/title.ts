@@ -1,5 +1,6 @@
 import './catalogue.css';
 import logo from '../../site/img/logo.webp';
+import camp from '../../site/img/poster-boot-camp.webp';
 import deck from '../../site/img/poster-beat-deck.webp';
 import clash from '../../site/img/poster-portal-clash.webp';
 import duel from '../../site/img/poster-puck-duel.webp';
@@ -35,7 +36,7 @@ export function mountTitle(root: HTMLElement): () => void {
         ${card('Rocket Blaster', rocket, '#play', '1 player', best > 0 ? `Best score ${best.toLocaleString('en')}` : '')}
         ${card('Puck Duel', duel, '#duel', '1 or 2 players')}
         ${location.protocol === 'file:' ? '' /* they are pages of their own, which need a web address */
-    : card('Portal Clash', clash, './clash/', '1 or 2 players') + card('Beat Deck', deck, './deck/', '1 player') + card('Street Shift', street, './drive/', '1 player')}
+    : card('Portal Clash', clash, './clash/', '1 or 2 players') + card('Beat Deck', deck, './deck/', '1 player') + card('Street Shift', street, './drive/', '1 player') + card('Boot Camp', camp, './camp/', '1 player')}
       </ul>
       <dialog class="settings" aria-labelledby="settings-title">
         <header>

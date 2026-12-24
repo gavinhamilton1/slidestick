@@ -69,12 +69,16 @@ const deckArt = (w, h, far, deck) => {
 /** Street Shift has a picture from the game itself, from scripts/drive-picture.mjs, tilted to make it look faster. */
 POSTERS['street-shift'] = `<img src="data:image/webp;base64,${readFileSync('assets/drive/slide.webp').toString('base64')}" style="left:360px;top:480px;width:${W}px;transform:translate(-50%,-50%) rotate(-5deg) scale(1.13)">
   <i style="inset:0;background:linear-gradient(rgba(74,44,140,.45),transparent 34%)"></i>${glow(330, 150, 620, 'rgba(255,170,90,.55)', 'mix-blend-mode:screen')}${foot('#0b0d2c')}`;
+/** Boot Camp has one as well, from scripts/camp-picture.mjs. */
+POSTERS['boot-camp'] = `<img src="data:image/webp;base64,${readFileSync('assets/camp/jump.webp').toString('base64')}" style="left:360px;top:480px;width:${W}px;transform:translate(-50%,-50%) rotate(4deg) scale(1.1)">
+  <i style="inset:0;background:linear-gradient(rgba(30,60,120,.35),transparent 30%)"></i>${glow(520, 120, 620, 'rgba(255,214,140,.5)', 'mix-blend-mode:screen')}${foot('#0b0d2c')}`;
 const letters = `<style>@font-face{font-family:L;src:url(data:font/woff2;base64,${readFileSync('site/fonts/barlow-condensed-latin-800-italic.woff2').toString('base64')})}
   b{position:absolute;left:0;width:100%;text-align:center;font:italic 800 210px/1 L;letter-spacing:-3px;color:#d3f531;-webkit-text-stroke:44px #0a0b2a;paint-order:stroke fill;transform:rotate(-5deg)}b+b{color:#fff}</style>`;
 POSTERS['beat-deck'] = `${deckArt(W, H, 170, [360, 455, 716, 7])}${foot('#0b0d2c')}`;
 const NAMES = {
   'beat-deck': `${letters}<b style="top:560px">BEAT</b><b style="top:732px">DECK</b>`,
   'street-shift': `${letters}<b style="top:580px;font-size:200px;color:#ffc93c">STREET</b><b style="top:742px;font-size:200px">SHIFT</b>`,
+  'boot-camp': `${letters}<b style="top:590px">BOOT</b><b style="top:752px">CAMP</b>`,
   'rocket-blaster': words('rocket/logo', [-48, -34, 466, 176], 120, 655, 440) + words('rocket/logo', [417, -34, 525, 176], 80, 775, 580),
   'puck-duel': img('duel/logo', 360, 850, 690),
   'portal-clash': img('clash/logo/logo', 360, 790, 620),

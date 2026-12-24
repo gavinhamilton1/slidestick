@@ -1,13 +1,14 @@
 /** Every number for Boot Camp. Distances on the piece are in mm, and on the course they are in metres. */
 const DEG = Math.PI / 180;
 
-/** The rocker, models/camp/Rocker.scad. It stands on four pads, and on three when it is rolled. */
+/** The rocker, models/camp/Rocker.scad. It stands on four pads in a square, and on three when it is tilted. */
 const piece = {
-  pairMm: 27, // between the two pads side by side
-  levelMm: 15, // between the front two and the back two, when it stands level
-  rolledMm: 17.5, // from the two that stay down to the one in the middle, when it is rolled
-  w: 38, l: 70,
-  pairSlack: 5.5, slack: 5, // how far out a touch can be. The screen's size is often a guess
+  pairMm: 22, // between two pads next to each other, when it stands level
+  tiltPairMm: 23.3, tiltMm: 12.4, // tilted, between the two that stay down, and from them to the single one
+  pivotMm: 17.6, // from the middle of the piece to those two
+  cornerMm: 35, // from the middle to each corner of the base
+  screenMm: 104, // the narrowest screen that has room for the pads in all three lanes
+  pairSlack: 6, slack: 5, // how far out a touch can be. The screen's size is often a guess
   mostTurn: 20 * DEG, // how crooked it can be held
   laneMm: 34, // between the middles of the lanes on the screen
   stickMm: 4, // past halfway before it changes lane, which stops it flickering

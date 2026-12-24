@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CAMP } from '../../src/camp/config';
 import { laneX, type Thing } from '../../src/camp/course';
-import { readRocker, RockerReader, SwipeReader, type Orders, type Point, type Roll } from '../../src/camp/reader';
+import { readRocker, RockerReader, SwipeReader, type Orders, type Point, type Tilt } from '../../src/camp/reader';
 import { CampWorld } from '../../src/camp/world';
 
 const P = CAMP.piece, T = CAMP.things, STEP = CAMP.screen.stepS;
 
+const TILTS = { forward: 0, right: 1, back: 2, left: 3 } as const, WAYS = ['level', 'forward', 'back', 'left', 'right'] as const;
 /** The rocker's touches, in mm, with its middle at x, y. */
-function rocker(roll: Roll, x: number, y: number, turn = 0): Point[] {
-  const w = P.pairMm / 2, l = P.levelMm / 2;
-  const at: [number, number][] = roll === 'level' ? [[-w, -l], [w, -l], [-w, l], [w, l]] : roll === 'forward' ? [[-w, -10], [w, -10], [0, -10 - P.rolledMm]] : [[-w, 10], [w, 10], [0, 10 + P.rolledMm]];
-  const c = Math.cos(turn), s = Math.sin(turn);
+function rocker(tilt: Tilt, x: number, y: number, turn = 0): Point[] {
+  const w = P.pairMm / 2, t = P.tiltPairMm / 2;
+  const at: [number, number][] = tilt === 'level' ? [[-w, -w], [w, -w], [-w, w], [w, w]] : [[-t, -P.pivotMm], [t, -P.pivotMm], [0, -P.pivotMm - P.tiltMm]];
+  const all = turn + (tilt === 'level' ? 0 : (TILTS[tilt] * Math.PI) / 2), c = Math.cos(all), s = Math.sin(all);
   return at.map(([a, b]) => ({ x: x + a * c - b * s, y: y + a * s + b * c }));
 }
 const orders = () => {
@@ -20,22 +21,22 @@ const orders = () => {
 };
 
 describe('the rocker', () => {
-  it('is read level, forward and back, wherever it is, crooked or on a screen whose size is a bad guess', () => {
+  it('is read level and tilted each way, wherever it is, crooked or on a screen whose size is a bad guess', () => {
     let n = 7;
     const noise = () => { n = (n * 48271) % 2147483647; return (n / 2147483647 - 0.5) * 2; };
-    for (const roll of ['level', 'forward', 'back'] as const) for (const scale of [0.9, 1, 1.12]) for (const turn of [-0.26, 0, 0.26]) for (let i = 0; i < 40; i++) {
-      const points = rocker(roll, 80, 40, turn).map((p) => ({ x: p.x * scale + noise() * 0.8, y: p.y * scale + noise() * 0.8 }));
+    for (const tilt of WAYS) for (const scale of [0.9, 1, 1.12]) for (const turn of [-0.26, 0, 0.26]) for (let i = 0; i < 40; i++) {
+      const points = rocker(tilt, 80, 40, turn).map((p) => ({ x: p.x * scale + noise() * 0.8, y: p.y * scale + noise() * 0.8 }));
       const r = readRocker(points.sort(() => noise()));
-      expect(r?.roll, `${roll} ${scale} ${turn}`).toBe(roll);
-      expect(Math.abs(r!.x / scale - 80)).toBeLessThan(7);
+      expect(r?.tilt, `${tilt} ${scale} ${turn}`).toBe(tilt);
+      expect(Math.abs(r!.x / scale - 80)).toBeLessThan(4);
     }
   });
 
   it('still reads level with any one pad missing, and never guesses from two', () => {
     const all = rocker('level', 80, 40);
-    all.forEach((_, i) => expect(readRocker(all.filter((_, j) => j !== i))?.roll).toBe('level'));
-    for (const roll of ['level', 'forward', 'back'] as const) {
-      const p = rocker(roll, 80, 40);
+    all.forEach((_, i) => expect(readRocker(all.filter((_, j) => j !== i))?.tilt).toBe('level'));
+    for (const tilt of WAYS) {
+      const p = rocker(tilt, 80, 40);
       for (const a of p) for (const b of p) if (a !== b) expect(readRocker([a, b])).toBeNull();
     }
   });
@@ -48,13 +49,20 @@ describe('the rocker', () => {
     expect([said, r.away]).toEqual([[], false]);
     const pair = rocker('forward', 80, 40).slice(0, 2);
     show(pair); show(rocker('forward', 80, 40)); show(rocker('forward', 81, 41)); show(pair); show(rocker('level', 80, 40));
-    expect(said.splice(0)).toEqual(['up', 'jump', 'up']);
+    expect(said.splice(0)).toEqual(['jump']);
     show(rocker('back', 80, 40)); show(rocker('back', 82, 40));
     expect(said.splice(0)).toEqual(['duck']);
     show(rocker('level', 80 + P.laneMm / 2 + 2, 40)); // only just over the line
     expect(said.splice(0)).toEqual(['up']);
     show(rocker('level', 80 + P.laneMm, 40)); show(rocker('level', 80 - P.laneMm, 40));
     expect(said.splice(0)).toEqual(['lane 2', 'lane 0']);
+    // Tilting is one lane at a time, however long it is held, and the rocker doesn't have to move.
+    show(rocker('level', 80, 40)); said.length = 0;
+    show(rocker('left', 80, 40)); show(rocker('left', 79, 41)); show(rocker('left', 80, 40).slice(0, 2)); show(rocker('level', 80, 40)); show(rocker('right', 80, 40)); show(rocker('level', 80, 40));
+    expect(said.splice(0)).toEqual(['side -1', 'side 1']);
+    // Tilting by accident on the way to the next lane still ends up in that lane.
+    show(rocker('right', 88, 40)); show(rocker('level', 80 + P.laneMm, 40));
+    expect(said.splice(0)).toEqual(['side 1', 'lane 2']);
     show([]);
     r.update(t + P.gapMs - 1);
     expect(r.away).toBe(false);

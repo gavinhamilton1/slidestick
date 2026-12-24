@@ -124,8 +124,9 @@ function body(): Shape {
   hang('head').rod('plain', SKIN, 0.054, 0.12, [0, 1.545, 0.012], [-0.12, 0, 0], 0.052, 16);
   s.add('plain', bend(new SphereGeometry(1, 28, 22), (x, y, z) => { const jaw = Math.max(0, -y); return [x * 0.077 * (1 - jaw * 0.24), y * 0.122, z * 0.1 * (1 - jaw * 0.2) - jaw * 0.014 + (z > 0 ? -jaw * 0.02 : 0)]; }), SKIN, [0, 1.665, -0.006]);
   s.add('plain', bend(new SphereGeometry(1, 20, 14, 0, Math.PI * 2, 0, 2.05), (x, y, z) => [x * 0.081, y * 0.118, z * 0.1 + 0.006]), '#3a281c', [0, 1.673, 0.002]);
-  s.add('plain', new SphereGeometry(1, 10, 8), SKIN, [0, 1.655, -0.108], [0.3, 0, 0], [0.013, 0.024, 0.018]).box('plain', '#8d4f40', 0.044, 0.008, 0.01, [0, 1.6, -0.1], undefined, 0.003);
-  for (const side of [-1, 1]) s.add('plain', new SphereGeometry(1, 10, 8), SKIN, [side * 0.079, 1.655, 0.006], [0, side * 0.3, 0], [0.011, 0.033, 0.021]).add('plain', new SphereGeometry(0.0125, 10, 8), '#f1ece4', [side * 0.031, 1.68, -0.095]).add('plain', new SphereGeometry(0.0065, 8, 6), '#2b1d14', [side * 0.031, 1.68, -0.106]).box('plain', '#3a281c', 0.032, 0.007, 0.01, [side * 0.031, 1.701, -0.101], [0, 0, side * -0.12], 0.002);
+  s.add('plain', new SphereGeometry(1, 10, 8), SKIN, [0, 1.655, -0.108], [0.3, 0, 0], [0.013, 0.024, 0.018]).pipe('plain', '#7d4034', 0.0042, [[-0.029, 1.61, -0.082], [-0.014, 1.601, -0.0935], [0, 1.599, -0.097], [0.014, 1.601, -0.0935], [0.029, 1.61, -0.082]], 6, 12);
+  for (const side of [-1, 1]) s.add('plain', new SphereGeometry(1, 10, 8), SKIN, [side * 0.079, 1.655, 0.006], [0, side * 0.3, 0], [0.011, 0.033, 0.021]).add('plain', new SphereGeometry(0.0125, 14, 10), '#e4ddd2', [side * 0.031, 1.68, -0.087], undefined, [1.15, 0.8, 1]).add('plain', new SphereGeometry(0.0068, 12, 8), '#3a2616', [side * 0.0305, 1.6795, -0.0945], undefined, [1, 1, 0.8])
+    .add('plain', new SphereGeometry(0.0142, 14, 8, 0, Math.PI * 2, 0, 1.25), '#b87d5b', [side * 0.031, 1.6795, -0.087], [-0.25, 0, 0], [1.15, 0.85, 1]).box('plain', '#3a281c', 0.032, 0.007, 0.01, [side * 0.031, 1.701, -0.101], [0, 0, side * -0.12], 0.002);
   // The helmet comes down lower at the back and over the ears.
   const shell = (grow: number) => bend(new SphereGeometry(1, 36, 20, 0, Math.PI * 2, 0, 1.72), (x, y, z) => {
     const low = Math.max(0, 0.35 - y), front = Math.max(0, -z), side = Math.abs(x) * low;
