@@ -3,41 +3,12 @@ import { CONFIG } from '../../src/config';
 import { sweep } from '../../src/game/collision';
 import type { Enemy, EnemyKind } from '../../src/game/entities';
 import { Flow } from '../../src/game/flow';
-import { level1, LEVELS, type Level, type Spawn } from '../../src/game/levels';
-import { weaponsAt, World, type Carry, type GameEventType, type Pose2 } from '../../src/game/world';
+import { level1, LEVELS, type Level } from '../../src/game/levels';
+import { weaponsAt, World } from '../../src/game/world';
 import { seeded } from './helpers';
+import { DOWN, FRAME, game, H, one, pin, plain, W } from './rocketPlayers';
 
 const G = CONFIG.game;
-const W = 158, H = 227; // an 11 inch tablet, held upright
-const DOWN = Math.PI / 2;
-const FRAME = 1 / 60;
-
-function game(level: Level = level1, seed = 1, carry?: Carry) {
-  const log: { type: GameEventType; t: number }[] = [];
-  const world: World = new World(level, W, H, (type) => log.push({ type, t: world.time }), seeded(seed), carry);
-  const pose: Pose2 = { x: 40, y: H / 2, heading: 0 };
-  world.teleport(pose);
-  return {
-    world, pose, log,
-    count: (type: GameEventType) => log.filter((e) => e.type === type).length,
-    run(seconds: number) {
-      for (let t = 0; t < seconds - 1e-9; t += FRAME) world.advance(FRAME, pose);
-    },
-    press() { world.pullTrigger(); },
-  };
-}
-
-const plain = { name: 'test', boss: 'nothing', power: 0, shotSpeed: 1 };
-const one = (kind: EnemyKind, extra: Partial<Spawn> = {}): Level => ({
-  ...plain,
-  waves: [{ name: 'w', latestStart: 0, spawns: [{ kind, edge: 'right', at: 0.5, delay: 0, ...extra }] }],
-});
-
-/** Put the only enemy somewhere and hold it there. */
-function pin(e: Enemy, x: number, y: number): Enemy {
-  Object.assign(e, { x, y, px: x, py: y, vx: 0, vy: 0, entered: true, target: null });
-  return e;
-}
 
 describe('sweep', () => {
   it('finds a hit that a fast mover would step over', () => {
@@ -49,15 +20,15 @@ describe('sweep', () => {
 });
 
 describe('level data', () => {
-  it('matches the spec and is in order', () => {
+  it('is as it was planned, and in order', () => {
     const contents = level1.waves.map((w) => {
       const n: Partial<Record<EnemyKind, number>> = {};
       for (const s of w.spawns) n[s.kind] = (n[s.kind] ?? 0) + 1;
       return n;
     });
     expect(contents).toEqual([
-      { small: 4 }, { small: 6 }, { large: 3 }, { drone: 6 }, { turret: 2, small: 4 },
-      { large: 2, drone: 6, turret: 1 }, { boss: 1 },
+      { small: 4 }, { small: 6 }, { large: 3, drone: 2 }, { drone: 6, turret: 1, small: 2 }, { turret: 2, small: 4, large: 1, drone: 2 },
+      { large: 2, drone: 6, turret: 3 }, { boss: 1 },
     ]);
     expect(level1.waves.map((w) => w.latestStart)).toEqual([3, 18, 38, 60, 82, 108, 135]);
     expect(level1.waves.map((w) => !!w.restoreShield))
@@ -80,10 +51,28 @@ describe('shooting', () => {
     expect(g.count('fire')).toBe(2);
   });
 
-  it('gives 50 shots for 50 presses', () => {
+  it('gives 50 shots for 50 presses, when there is time to cool down between them', () => {
     const g = game();
-    for (let i = 0; i < 50; i++) { g.press(); g.run(0.13); }
+    for (let i = 0; i < 50; i++) { g.press(); g.run(0.4); }
     expect(g.count('fire')).toBe(50);
+    expect(g.count('overheat')).toBe(0);
+  });
+
+  it('gets too hot to fire when the button is hammered, and sooner with more power ups', () => {
+    const hammer = (power: number) => {
+      const g = game(level1, 1, { score: 0, power });
+      while (!g.world.overheated) { g.press(); g.run(0.13); }
+      const shots = g.count('fire');
+      g.press(); g.run(1);
+      expect(g.count('fire')).toBe(shots); // locked
+      g.run(4);
+      expect(g.count('fire')).toBe(shots); // and that press isn't saved up
+      expect(g.count('cooled')).toBe(1);
+      g.press(); g.run(0.1);
+      expect(g.count('fire')).toBe(shots + 1);
+      return shots;
+    };
+    expect(hammer(G.weapons.order.length)).toBeLessThan(hammer(0));
   });
 
   it('hits something between the hull and the muzzle', () => {
@@ -135,6 +124,43 @@ describe('being hit', () => {
     expect(g.world.shields).toBe(3);
     g.run(10);
     expect(g.world.outcome).toBe('lost');
+  });
+});
+
+describe('staying in one place', () => {
+  const quiet = () => {
+    const g = game({ ...one('turret'), stayS: 3 });
+    g.run(1);
+    pin(g.world.enemies[0]!, 150, 20).fireTimer = 1e9;
+    return g;
+  };
+
+  it('gets you aimed at, and costs a shield if you ignore it', () => {
+    const g = quiet();
+    g.run(3);
+    expect(g.world.strike).toMatchObject({ x: g.pose.x, y: g.pose.y });
+    g.run(G.strike.aimS);
+    expect(g.count('strike')).toBe(1);
+    expect(g.world.shields).toBe(4);
+  });
+
+  it('is safe if you move out of the target in time, and never happens if you keep moving', () => {
+    const g = quiet();
+    g.run(3);
+    g.pose.x += G.strike.radius + 4;
+    g.run(G.strike.aimS);
+    expect(g.count('strike')).toBe(1);
+    expect(g.world.shields).toBe(5);
+
+    const m = quiet();
+    for (let i = 0; i < 10; i++) { m.pose.x = i % 2 ? 40 : 90; m.run(1.5); }
+    expect(m.count('target')).toBe(0);
+  });
+
+  it('is fine when there is nobody about', () => {
+    const g = game({ ...level1, waves: [{ name: 'later', latestStart: 60, spawns: [] }] });
+    g.run(20);
+    expect(g.count('target')).toBe(0);
   });
 });
 
@@ -465,107 +491,4 @@ describe('power ups', () => {
     g.run(0.1);
     expect(g.world.shields).toBe(4);
   });
-});
-
-type Spot = { x: number; y: number; vx: number; vy: number };
-/** A simple player with a shaky aim: shoots at the nearest threat, moves round bosses, picks things up and dodges some of what's coming. */
-const GOOD = { reactS: 0.3, pressS: 0.3, wobble: 0.4, hand: 120, sees: 45 };
-const BEGINNER = { reactS: 0.7, pressS: 0.45, wobble: 0.8, hand: 70, sees: 28 };
-function play(seed: number, immortal: boolean, level: Level = level1, skill = GOOD, carry?: Carry) {
-  const g = game(level, seed, carry);
-  const { world, pose } = g;
-  const home = { x: W * G.start.x, y: H * G.start.y }, random = seeded(seed + 1000);
-  Object.assign(pose, home);
-  world.teleport(pose);
-  let shaky = 0, next = 0, hits = 0, bossHits = 0, before = world.shields, looked = -1, goal = home, target: Spot | undefined;
-  const causes: string[] = [];
-  const cause = () => {
-    const b = world.boss?.boss?.beam, near = world.enemies.filter((e) => !e.hidden && Math.hypot(e.x - pose.x, e.y - pose.y) < e.radius + 17)[0];
-    return near ? near.kind : b && b.age > 1.5 ? 'beam' : 'shot';
-  };
-  // The real piece has to stay on the glass, so there is little room above a boss.
-  const inside = (v: number, size: number) => Math.max(18, Math.min(size - 18, v));
-  while (world.outcome === 'playing' && world.time < 600) {
-    if (world.shields < before) { hits++; if (world.boss) bossHits++; causes.push(cause()); }
-    if (immortal) world.shields = 5;
-    before = world.shields;
-    const boss = world.boss;
-    goal = home;
-    const look = world.time - looked > skill.reactS; // nobody changes what they're aiming at straight away
-    if (look) { looked = world.time; target = undefined; }
-    if (boss && !boss.target && boss.entered) {
-      const b = boss.boss!;
-      let a = DOWN;
-      if (boss.kind === 'boss') a = b.ringAngle;
-      if (boss.kind === 'dread' && b.phase < 3) a = Math.sin(b.ringAngle) > 0 ? b.ringAngle : b.ringAngle + Math.PI;
-      // It stays below, where there's room, and waits there for a way in to come round.
-      a = DOWN + Math.max(-1.2, Math.min(1.2, a - DOWN - 2 * Math.PI * Math.round((a - DOWN) / (2 * Math.PI))));
-      const reach = boss.kind === 'boss' ? 50 : 75;
-      // The long way round, so that it doesn't fly into it.
-      const here = Math.atan2(pose.y - boss.y, pose.x - boss.x), off = a - here - 2 * Math.PI * Math.round((a - here) / (2 * Math.PI));
-      const way = here + Math.max(-0.5, Math.min(0.5, off));
-      goal = { x: inside(boss.x + Math.cos(way) * reach, W), y: inside(boss.y + Math.sin(way) * reach, H) };
-      if (look) target = boss;
-    }
-    const gift = world.pickups[0];
-    if (gift && gift.y > 40 && !(boss && Math.hypot(gift.x - boss.x, gift.y - boss.y) < 65)) goal = { x: inside(gift.x, W), y: inside(gift.y, H) };
-    const threats = [...world.enemies.filter((e) => !e.boss && !e.hidden && e.health > 0), ...world.enemyShots.filter((s) => s.active)]
-      .map((e) => ({ e, d: Math.hypot(e.x - pose.x, e.y - pose.y) })).sort((a, b) => a.d - b.d);
-    if (look && threats[0] && (!boss || threats[0].d < 45 || (boss.kind === 'hive' && boss.boss!.open <= 0))) target = threats[0].e;
-    const beam = boss?.boss?.beam;
-    if (beam && beam.age > G.dread.beam.followS) {
-      const side = pose.x < W / 2 ? 1 : -1;
-      goal = { x: inside(pose.x + side * 60, W), y: pose.y };
-    }
-    const near = world.enemyShots.filter((s) => s.active).map((s) => {
-      const x = pose.x - s.x, y = pose.y - s.y, v = Math.hypot(s.vx, s.vy), along = (x * s.vx + y * s.vy) / v;
-      return { along, across: (y * s.vx - x * s.vy) / v, nx: -s.vy / v, ny: s.vx / v };
-    }).filter((s) => s.along > 0 && s.along < skill.sees && Math.abs(s.across) < 18).sort((a, b) => a.along - b.along)[0];
-    if (near && !(beam && beam.age > G.dread.beam.followS)) {
-      const way = near.across < 0 ? -1 : 1;
-      goal = { x: inside(pose.x + near.nx * way * 20, W), y: inside(pose.y + near.ny * way * 20, H) };
-    }
-    const dx = goal.x - pose.x, dy = goal.y - pose.y, d = Math.hypot(dx, dy);
-    const stride = Math.min(d, skill.hand * FRAME); // mm/s
-    if (d > 0) { pose.x += (dx / d) * stride; pose.y += (dy / d) * stride; }
-    if (target) {
-      const lead = Math.hypot(target.x - pose.x, target.y - pose.y) / G.shot.speed;
-      pose.heading = Math.atan2(target.y + target.vy * lead - pose.y, target.x + target.vx * lead - pose.x) + shaky;
-      if (world.time >= next) { g.press(); next = world.time + skill.pressS; shaky = (random() + random() - 1) * skill.wobble; }
-    }
-    g.run(FRAME);
-  }
-  return Object.assign(g, { hits, bossHits, causes });
-}
-
-describe('whole levels', () => {
-  it.each(LEVELS.map((l) => [l.name, l] as const))('every wave of %s can be completed', (_, level) => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const { world, count } = play(seed, true, level);
-      expect(world.outcome).toBe('won');
-      expect(count('wave')).toBe(level.waves.length);
-    }
-  });
-
-  it.each(LEVELS.map((l) => [l.name, l] as const))('%s can be won within the five shields', (_, level) => {
-    const won = Array.from({ length: 20 }, (_, i) => play(i + 1, false, level).world).filter((w) => w.outcome === 'won');
-    console.log(`${level.name}: a good player won ${won.length} of 20`);
-    expect(won.length).toBeGreaterThan(10);
-  }, 30_000);
-
-  it('get harder, for a beginner', () => {
-    const hits = LEVELS.map((level) => {
-      const runs = Array.from({ length: 20 }, (_, i) => play(i + 1, true, level, BEGINNER));
-      const won = Array.from({ length: 20 }, (_, i) => play(i + 1, false, level, BEGINNER)).filter((g) => g.world.outcome === 'won');
-      const avg = (f: (g: (typeof runs)[number]) => number) => runs.reduce((a, g) => a + f(g), 0) / runs.length;
-      const boss = avg((g) => g.world.time - g.log.filter((e) => e.type === 'wave').at(-1)!.t), causes: Record<string, number> = {};
-      for (const c of runs.flatMap((g) => g.causes)) causes[c] = (causes[c] ?? 0) + 1;
-      console.log(`${level.name}: a beginner won ${won.length} of 20; ${avg((g) => g.world.time).toFixed(0)} s (boss ${boss.toFixed(0)} s), `
-        + `${avg((g) => g.hits).toFixed(1)} hits (${avg((g) => g.bossHits).toFixed(1)} from the boss), ${avg((g) => g.world.power).toFixed(1)} power ups, ${JSON.stringify(causes)}`);
-      console.log(`   hits in each game: ${runs.map((g) => g.hits).sort((a, b) => a - b).join(' ')}`);
-      return runs.map((g) => g.hits).sort((a, b) => a - b)[10]!; // the middle one, because a few games go on and on
-    });
-    expect(hits[1]!).toBeGreaterThan(hits[0]!);
-    expect(hits[2]!).toBeGreaterThan(hits[1]!);
-  }, 30_000);
 });

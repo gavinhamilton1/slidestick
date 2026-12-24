@@ -64,6 +64,9 @@ export interface BossState {
   spiral: number;
 }
 
+/** Something big on its way to where the rocket has been for too long. */
+export interface Strike { x: number; y: number; age: number }
+
 /** An entry that has been announced at the edge but has not happened yet. */
 export interface Entry {
   kind: EnemyKind;

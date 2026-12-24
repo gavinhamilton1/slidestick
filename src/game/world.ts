@@ -1,7 +1,7 @@
 import { CONFIG } from '../config';
 import { sweep } from './collision';
 import {
-  createShots, launch, type BossKind, type Edge, type Enemy, type EnemyKind, type Entry, type Pickup, type PickupKind, type Shot, type Weapon,
+  createShots, launch, type BossKind, type Edge, type Enemy, type EnemyKind, type Entry, type Pickup, type PickupKind, type Shot, type Strike, type Weapon,
 } from './entities';
 import type { Level } from './levels';
 
@@ -27,7 +27,8 @@ const wrap = (a: number) => a - TAU * Math.round(a / TAU);
 export type GameEventType =
   | 'fire' | 'hit' | 'kill' | 'blocked' | 'shotDestroyed' | 'damage' | 'warning' | 'enemyFire'
   | 'wave' | 'shield' | 'bossPhase' | 'won' | 'lost'
-  | 'pickup' | 'powerDown' | 'bossOpen' | 'bossClose' | 'cloak' | 'uncloak' | 'beamCharge' | 'beam';
+  | 'pickup' | 'powerDown' | 'bossOpen' | 'bossClose' | 'cloak' | 'uncloak' | 'beamCharge' | 'beam'
+  | 'overheat' | 'cooled' | 'target' | 'strike';
 
 /** Something worth a sound or an effect. `angle` is a direction where one applies. */
 export type GameListener = (
@@ -49,6 +50,11 @@ export class World {
   enemies: Enemy[] = [];
   entries: Entry[] = [];
   pickups: Pickup[] = [];
+  strike: Strike | null = null;
+  /** How hot the guns are, from 0 to 1. */
+  heat = 0;
+  /** Too hot to fire. */
+  overheated = false;
   /** How many power ups the rocket has. */
   power: number;
   outcome: 'playing' | 'won' | 'lost' = 'playing';
@@ -60,6 +66,7 @@ export class World {
   landed = 0; // presses that hit something, however many shots each one fired
 
   private streak = 0;
+  private post = { x: 0, y: 0, for: 0 }; // where the rocket has been staying, and how many seconds for
   private accumulator = 0;
   private cooldown = 0;
   private triggerQueued = false;
@@ -164,7 +171,9 @@ export class World {
       this.moveShots(this.shots, dt);
       this.moveShots(this.enemyShots, dt);
       this.collideShots();
+      this.cool(dt);
       if (this.triggerQueued && this.cooldown <= 0) this.fire();
+      this.updateStrike(dt);
       this.collideRocket();
       if (this.outcome === 'playing') this.updatePickups(dt);
       this.enemies = this.enemies.filter((e) => e.health > 0 && !this.hasLeft(e));
@@ -260,10 +269,11 @@ export class World {
     const { radius, speed } = G.enemies[e.kind];
     const inward = { left: [1, 0], right: [-1, 0], top: [0, 1] }[e.edge];
     const x = e.x - inward[0]! * radius, y = e.y - inward[1]! * radius;
-    // Aim across the lower middle, where the rocket usually is, with some spread.
+    // Aim across the lower middle, where the rocket usually is, or straight at it.
     const within = ([from, to]: readonly number[]) => from! + (to! - from!) * this.random();
-    const tx = this.width * within(G.entry.aimX);
-    const ty = this.height * within(G.entry.aimY);
+    const hunts = this.random() < G.entry.atRocket;
+    const tx = hunts ? this.rocket.x : this.width * within(G.entry.aimX);
+    const ty = hunts ? this.rocket.y : this.height * within(G.entry.aimY);
     const enemy = this.add(e.kind, x, y, Math.atan2(ty - y, tx - x), speed, e.wave);
     enemy.drop = e.drop;
     if (e.kind === 'turret') {
@@ -621,11 +631,45 @@ export class World {
     }
   }
 
+  private cool(dt: number): void {
+    this.heat = Math.max(0, this.heat - (this.overheated ? G.heat.lockedCoolPerS : G.heat.coolPerS) * dt);
+    if (!this.overheated) return;
+    this.triggerQueued = false; // or it would go off by itself later
+    if (this.heat > G.heat.backAt) return;
+    this.overheated = false;
+    this.emit('cooled', this.rocket.x, this.rocket.y, 0, G.rocket.ringRadius);
+  }
+
+  /** Somewhere to stay is somewhere to be aimed at. */
+  private updateStrike(dt: number): void {
+    const cfg = G.strike, { x, y } = this.rocket, { strike, post } = this;
+    if (strike) {
+      strike.age += dt;
+      if (strike.age < cfg.aimS) return;
+      this.strike = null;
+      this.emit('strike', strike.x, strike.y, 0, cfg.radius);
+      if (this.nearRocket(strike, cfg.radius) && this.rocket.invulnerable <= 0) this.damage(strike.x, strike.y);
+      return;
+    }
+    if (Math.hypot(x - post.x, y - post.y) > cfg.stayMm) this.post = { x, y, for: 0 };
+    else if (this.enemies.length > 0 && (post.for += dt) >= this.level.stayS) {
+      this.strike = { x, y, age: 0 };
+      this.post = { x, y, for: 0 };
+      this.emit('target', x, y, 0, cfg.radius);
+    }
+  }
+
   /** One press fires everything the rocket has. */
   private fire(): void {
     this.triggerQueued = false;
     this.cooldown = G.shot.minGapS;
     this.fired++;
+    this.heat += G.heat.perPress + G.heat.perPower * this.power;
+    if (this.heat >= 1) {
+      this.heat = 1;
+      this.overheated = true;
+      this.emit('overheat', this.rocket.x, this.rocket.y, 0, G.rocket.ringRadius);
+    }
     const { x, y, heading } = this.rocket, w = weaponsAt(this.power), M = G.weapons.missile;
     const to = G.rocket.muzzle;
     this.emit('fire', x + Math.cos(heading) * to, y + Math.sin(heading) * to, heading, this.power);
@@ -639,7 +683,7 @@ export class World {
     const x = this.rocket.x - Math.sin(heading) * side, y = this.rocket.y + Math.cos(heading) * side;
     const from = G.rocket.hitRadius, to = G.rocket.muzzle, how = { damage, radius, volley: this.fired };
     // Shots appear past the hull, so first check the space they skip over.
-    if (this.strike(x + c * from, y + s * from, x + c * to, y + s * to, true, how)) return;
+    if (this.meet(x + c * from, y + s * from, x + c * to, y + s * to, true, how)) return;
     const shot = launch(this.shots, x + c * to, y + s * to, angle, speed);
     if (shot) Object.assign(shot, how, { homing });
   }
@@ -670,12 +714,12 @@ export class World {
 
   private collideShots(): void {
     for (const s of this.shots) {
-      if (s.active && this.strike(s.px, s.py, s.x, s.y, false, s)) s.active = false;
+      if (s.active && this.meet(s.px, s.py, s.x, s.y, false, s)) s.active = false;
     }
   }
 
   /** Apply a shot's path to the first thing it meets. Returns true if it hit. */
-  private strike(x0: number, y0: number, x1: number, y1: number, still: boolean, shot: Pick<Shot, 'damage' | 'radius' | 'volley'>): boolean {
+  private meet(x0: number, y0: number, x1: number, y1: number, still: boolean, shot: Pick<Shot, 'damage' | 'radius' | 'volley'>): boolean {
     let first = Infinity;
     let enemy: Enemy | null = null;
     let incoming: Shot | null = null;

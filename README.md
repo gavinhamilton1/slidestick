@@ -47,7 +47,11 @@ There are three levels, and each one is harder than the last and ends with a bos
 2. **Drone Nebula.** The hive keeps its eye shut until you have shot all the pods going round it, and then you have seven seconds before it grows some more.
 3. **Alien Stronghold.** The dreadnought has two gaps in its ring and a beam that follows you, holds still for a moment and then fires, so get out of the way when the line turns white.
 
-Some enemies leave a power up behind when you shoot them. Catch it to add more blasters, hotter plasma or homing missiles, but every hit you take costs you one of them. When you have everything, a power up mends a shield instead.
+You have to keep moving. If you stay in one place for about four seconds while there are enemies around, a red target appears on you, and you have just under two seconds to get out of it before something lands there.
+
+Your guns also heat up with every shot, which the two bars around the rocket show. If you hammer the button they get too hot and lock until they have cooled down, and stronger weapons heat up faster, so pick your shots and ease off before the bars turn red.
+
+Some enemies leave a power up behind when you shoot them. Go and fetch it to add more blasters, hotter plasma or homing missiles, but every hit you take costs you one of them. When you have everything, a power up mends a shield instead.
 
 ### Puck Duel
 

@@ -45,6 +45,10 @@ class GameAudio {
       case 'bossClose': this.tone('triangle', 420, 90, 0.35, 0.4); break;
       case 'beamCharge': this.tone('sawtooth', 110, 880, 1.45, 0.14); break;
       case 'beam': this.hiss(2600, 0.6, 0.8); this.tone('sawtooth', 220, 70, 0.6, 0.5); break;
+      case 'target': this.notes([988, 988, 988], 0.12, 0.3); break;
+      case 'strike': this.hiss(500, 0.6, 1); this.tone('sine', 140, 35, 0.5, 0.8); break;
+      case 'overheat': this.hiss(5000, 0.7, 0.3); this.tone('square', 300, 120, 0.3, 0.2); break;
+      case 'cooled': this.tone('sine', 500, 900, 0.12, 0.2); break;
       case 'enemyFire': this.tone('sawtooth', 240, 120, 0.12, 0.08); break;
       case 'hit': this.tone('triangle', 320, 160, 0.08, 0.5); break;
       case 'shotDestroyed': this.tone('triangle', 700, 300, 0.08, 0.35); break;

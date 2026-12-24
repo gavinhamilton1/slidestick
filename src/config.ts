@@ -220,18 +220,18 @@ const game = {
     mine: { health: 4, radius: 6, speed: 18, score: 40 },
     gunship: { health: 24, radius: 9, speed: 0, score: 150 },
     phantom: { health: 9, radius: 6, speed: 0, score: 120 },
-    pod: { health: 8, radius: 6, speed: 0, score: 60 },
-    hive: { health: 225, radius: 23, speed: 10, score: 2000 },
-    dread: { health: 510, radius: 24, speed: 10, score: 3000 },
+    pod: { health: 6, radius: 6, speed: 0, score: 60 },
+    hive: { health: 96, radius: 23, speed: 10, score: 2000 },
+    dread: { health: 210, radius: 24, speed: 10, score: 3000 },
   },
   /** The health at which each boss changes, which is also when it drops a power up. */
-  phases: { boss: [18], hive: [150, 75], dread: [340, 170] },
+  phases: { boss: [18], hive: [64, 32], dread: [140, 70] },
   weaver: { swing: 34, swingRate: 2.6, fireEveryS: 1.7 },
   mine: { shots: 6, shotSpeed: 0.75 }, // what it lets off when it's shot, and how fast next to other shots
   gunship: { arriveSpeed: 28, swing: 28, swingRate: 0.7, fireEveryS: 2.2, shots: 3, spread: 16 * DEG },
   phantom: { speed: 70, seenS: 2.4, fireAfterS: 0.7, shots: 3, spread: 14 * DEG, clearanceMm: 55 },
   hive: {
-    pods: [4, 5, 6], podOrbit: 36, podTurn: [35 * DEG, 50 * DEG, 60 * DEG], podFireEveryS: 5,
+    pods: [3, 4, 5], podOrbit: 36, podTurn: [35 * DEG, 50 * DEG, 60 * DEG], podFireEveryS: 5,
     openS: 7, // how long it can be hurt for, once its pods have gone
     fireEveryS: 2.4, shots: [3, 4, 5], spread: 17 * DEG,
     launchEveryS: 10, perLaunch: 2, maxLaunched: 3,
@@ -255,9 +255,17 @@ const game = {
       [[0, 0], [-4, -6 * DEG], [4, 6 * DEG], [-8, -14 * DEG], [8, 14 * DEG]],
     ],
     plasma: [{ damage: 1, radius: 2 }, { damage: 1.5, radius: 2.6 }, { damage: 2, radius: 3.2 }],
-    missile: { damage: 2, radius: 2.5, speed: 120, turnRate: 5, lifeS: 3, launchRad: 40 * DEG },
+    missile: { damage: 2, radius: 2.5, speed: 120, turnRate: 3, lifeS: 3, launchRad: 40 * DEG },
   },
-  pickup: { fall: 20, pullMm: 70, pullSpeed: 95, spareScore: 250 },
+  /** Every press heats the guns up, and more power ups make that quicker. Too hot, and they stop until they've cooled down. */
+  heat: { perPress: 0.1, perPower: 0.01, coolPerS: 0.3, lockedCoolPerS: 0.2, backAt: 0.3, warnAt: 0.7 }, // parts of what they can take
+  /** A rocket that stays in one place gets aimed at. It can't be shot down, so the only way out is to move. */
+  strike: {
+    stayMm: 34, // moving this far counts as going somewhere else
+    aimS: 1.7, // from the target showing to the strike landing on it
+    radius: 32, // from the middle of the rocket, and just wider than the ring, so that the target can be seen round a hand
+  },
+  pickup: { fall: 20, pullMm: 38, pullSpeed: 95, spareScore: 250 },
   splitAngle: 35 * DEG,
   droneTurnRate: 2.5, // rad/s
   turret: { fireEveryS: 2.5, arriveSpeed: 20 },
@@ -265,6 +273,7 @@ const game = {
     warningS: 0.8, clearanceMm: 50, // 6.4
     depth: 2 / 3, // how far down the arena enemies can come from, because a hand hides the rest
     aimX: [0.3, 0.7], aimY: [0.45, 0.85], // where they head for, as parts of the arena
+    atRocket: 0.5, // how many of them head for the rocket instead
     lostMm: 40, // how far off the screen something has to be before it counts as gone, when it never got here
   },
   waveGapS: 2, // 6.5

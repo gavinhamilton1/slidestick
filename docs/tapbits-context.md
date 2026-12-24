@@ -124,6 +124,9 @@ An arcade space shooter where the Slidebit is the rocket. A brief for its graphi
   - **Drone Nebula:** adds weavers, which swing from side to side, and mines, which let off a ring of shots when they go. The **hive** can only be damaged while its eye is open, which is for seven seconds after its pods have all been shot.
   - **Alien Stronghold:** adds phantoms, which hide and turn up somewhere else, and gunships. The **dreadnought** has two gaps in its ring and a beam that you have to get out of the way of, and it loses the ring altogether near the end.
 - **Power ups** come from some of the enemies, and from a boss each time it gets angrier. They add blasters, plasma and homing missiles in a fixed order (`weapons.order` in `src/config.ts`), and with everything on board they mend a shield. A hit costs one, but never the ones that a later level starts you with.
+- **You have to keep moving.** With enemies about, a rocket that stays within 34 mm for around four seconds gets a red target on it, and 1.7 seconds later something lands there and costs a shield. It can't be shot down.
+- **The guns heat up** with each press, and faster with more power ups. Two bars climb the sides of the ring to show it. At the top the guns lock for about three and a half seconds, so firing in bursts beats hammering the button.
+- Power ups are only pulled in from 38 mm, so you have to go and get them. About half of what flies in heads straight for the rocket.
 - One press fires everything the rocket has. You have five shields, and a hit costs one. Five kills in a row raise the score multiplier, up to 4.
 - Letting go slows time down for a moment and then pauses. Lifting off pauses straight away.
 

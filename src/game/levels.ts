@@ -27,6 +27,8 @@ export interface Level {
   power: number;
   /** How fast enemy shots go, next to the first level. */
   shotSpeed: number;
+  /** Seconds that the rocket can stay in one place before something aims at it. */
+  stayS: number;
   waves: Wave[];
 }
 
@@ -39,7 +41,8 @@ export const level1: Level = {
   name: 'Asteroid Belt',
   boss: 'the mining station',
   power: 0,
-  shotSpeed: 0.85,
+  shotSpeed: 1,
+  stayS: 4,
   waves: [
     {
       name: 'Wave 1',
@@ -62,7 +65,10 @@ export const level1: Level = {
       name: 'Wave 3',
       latestStart: 38,
       restoreShield: true,
-      spawns: [s('large', 'top', 0.3, 0), s('large', 'right', 0.6, 3), s('large', 'left', 0.4, 6)],
+      spawns: [
+        s('large', 'top', 0.3, 0), s('large', 'right', 0.6, 3), s('large', 'left', 0.4, 6),
+        s('drone', 'top', 0.8, 5), s('drone', 'top', 0.2, 9),
+      ],
     },
     {
       name: 'Wave 4',
@@ -71,6 +77,7 @@ export const level1: Level = {
         s('drone', 'left', 0.5, 0), s('drone', 'right', 0.5, 0),
         s('drone', 'top', 0.3, 5), gift('drone', 'top', 0.7, 5),
         s('drone', 'left', 0.3, 10), s('drone', 'right', 0.7, 10),
+        s('turret', 'top', 0.5, 2), s('small', 'left', 0.6, 7), s('small', 'right', 0.6, 8),
       ],
     },
     {
@@ -80,6 +87,7 @@ export const level1: Level = {
         s('turret', 'left', 0.5, 0), s('turret', 'right', 0.5, 0),
         s('small', 'top', 0.3, 3), s('small', 'right', 0.2, 5),
         s('small', 'top', 0.7, 8), s('small', 'left', 0.2, 10),
+        s('large', 'top', 0.5, 4), s('drone', 'left', 0.6, 7), s('drone', 'right', 0.6, 9),
       ],
     },
     {
@@ -91,6 +99,7 @@ export const level1: Level = {
         s('drone', 'left', 0.7, 6), s('drone', 'right', 0.3, 6),
         s('drone', 'top', 0.2, 11), s('drone', 'top', 0.8, 11),
         s('drone', 'left', 0.2, 16), s('drone', 'right', 0.8, 16),
+        s('turret', 'left', 0.3, 8), s('turret', 'right', 0.3, 8),
       ],
     },
     {
@@ -107,6 +116,7 @@ export const level2: Level = {
   boss: 'the hive',
   power: 2,
   shotSpeed: 1.25,
+  stayS: 3.7,
   waves: [
     {
       name: 'Wave 1',
@@ -172,7 +182,8 @@ export const level3: Level = {
   name: 'Alien Stronghold',
   boss: 'the dreadnought',
   power: 3,
-  shotSpeed: 1.35,
+  shotSpeed: 1.3,
+  stayS: 3.5,
   waves: [
     {
       name: 'Wave 1',
@@ -204,6 +215,7 @@ export const level3: Level = {
     {
       name: 'Wave 4',
       latestStart: 76,
+      restoreShield: true,
       spawns: [
         s('turret', 'left', 0.5, 0), s('turret', 'right', 0.5, 0), s('phantom', 'top', 0.3, 1),
         gift('phantom', 'top', 0.7, 3), s('phantom', 'top', 0.5, 5.5),

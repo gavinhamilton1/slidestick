@@ -487,6 +487,19 @@ export class RocketScene {
         this.wave(x, y, 16);
         this.jolt(2);
         break;
+      case 'target': this.hud.pop(x, y - size - 8, 'Move!', true, RED); break;
+      case 'strike':
+        this.explode(x, y, size * 1.7, 0.7);
+        this.sparks(30, x, y, 150, AMBER, 0, TAU, 0.6);
+        this.ripple(x, y, 6, size * 1.6, 0.6, RED, 3);
+        this.wave(x, y, 22);
+        this.jolt(1.8);
+        break;
+      case 'overheat':
+        this.hud.pop(x, y - size - 8, 'Too hot!', true, AMBER);
+        this.smoke(10, x, y, 16, 0x5a5460, 14);
+        break;
+      case 'cooled': this.ripple(x, y, size, size * 1.5, 0.4, ICE, 1.5); break;
       case 'lost':
         this.explode(x, y, 62, 0.95);
         for (let i = 0; i < 5; i++) this.explode(x + wide(-14, 14), y + wide(-14, 14), wide(16, 30), wide(0.6, 1));
@@ -843,6 +856,10 @@ export class RocketScene {
         for (const [width, alpha] of [[5, 0.2], [1.6, 1]] as const) g.moveTo(pose.x, pose.y - R - 6).arc(pose.x, pose.y, R + 6, -UP, -UP + TAU * left).stroke({ color: colour, width, alpha });
       }
     }
+    if (world.outcome === 'playing') {
+      this.drawStrike(g, world);
+      if (phase === 'playing') this.drawHeat(g, world, pose);
+    }
     // Wide enough to see past a fingertip.
     for (const f of fingers?.fingers ?? []) g.circle(f.x, f.y, 10).stroke({ color: f.trigger ? 0xffffff : 0x5fd4ff, width: f.trigger ? 1.2 : 0.7, alpha: f.trigger ? 0.9 : 0.45 });
 
@@ -852,6 +869,30 @@ export class RocketScene {
       if (Math.random() < dt * 34) {
         this.spark(wide(0, this.w), -4, { texture: this.shapes.shard, vx: wide(-10, 10), vy: wide(35, 80), life: wide(1.6, 2.8), size: wide(2, 4), end: 1, colour: [GREEN, GOLD, ICE, VIOLET][Math.floor(wide(0, 4))]!, spin: wide(-6, 6) });
       }
+    }
+  }
+
+  /** Where something is about to land, with a ring that closes in on it. */
+  private drawStrike(g: Graphics, { strike }: World): void {
+    if (!strike) return;
+    const { radius, aimS } = G.strike, { x, y } = strike, t = Math.min(1, strike.age / aimS), blink = this.calm_ || Math.sin(strike.age * (14 + t * 22)) > -0.3 ? 1 : 0.45;
+    g.circle(x, y, radius).fill({ color: RED, alpha: 0.08 + t * 0.16 }).stroke({ color: RED, width: 1.4, alpha: blink });
+    g.circle(x, y, radius + (1 - t) * 26).stroke({ color: 0xffffff, width: 0.9, alpha: 0.35 + t * 0.5 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU + UP / 2, c = Math.cos(a), s = Math.sin(a);
+      g.moveTo(x + c * (radius - 5), y + s * (radius - 5)).lineTo(x + c * (radius + 6), y + s * (radius + 6)).stroke({ color: RED, width: 2, alpha: blink });
+    }
+  }
+
+  /** The heat of the guns, climbing up both sides of the ring from the tail to the nose. */
+  private drawHeat(g: Graphics, world: World, pose: Pose2): void {
+    const { heat, overheated } = world;
+    if (heat < 0.04) return;
+    const at = R + 3.4, tail = pose.heading + Math.PI, colour = overheated ? RED : heat > G.heat.warnAt ? AMBER : ICE;
+    const alpha = overheated && !this.calm_ ? 0.6 + 0.4 * Math.sin(world.time * 18) : 0.9;
+    for (const way of [-1, 1]) {
+      const from = tail + way * 0.45, to = from + way * heat * 2.3; // clear of the flame and the pointer
+      g.moveTo(pose.x + Math.cos(from) * at, pose.y + Math.sin(from) * at).arc(pose.x, pose.y, at, from, to, way < 0).stroke({ color: colour, width: 2, alpha });
     }
   }
 
