@@ -29,7 +29,7 @@ export function score(world: ClashWorld, side: Side): number {
 
 export function weigh(world: ClashWorld, side: Side, id: number, crystal = false): number {
   const theirs = world.choices(other(side)), open = [world.boxes(0), world.boxes(1)] as const;
-  const chance = (s: Side) => (crystal && s === side ? 1 : 1 / open[other(s)].length), odds = (s: Side, hit: boolean) => (hit ? chance(s) : 1 - chance(s));
+  const chance = (s: Side) => (!crystal ? 1 / open[other(s)].length : s === side ? 1 : CONFIG.clash.crystal.hit), odds = (s: Side, hit: boolean) => (hit ? chance(s) : 1 - chance(s));
   let total = 0;
   for (const them of theirs) for (const a of [true, false]) for (const b of [true, false]) {
     const p = odds(0, a) * odds(1, b);

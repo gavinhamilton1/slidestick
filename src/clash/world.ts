@@ -8,7 +8,7 @@ import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '
  * team's vault, and the first side with a full vault takes the Time Crystal. If
  * both fill in the same round, the next side to hit without being hit wins.
  * Once each in a battle, a Dragon and a Hero can go on the crystal instead, and
- * fire at all three boxes with half the power.
+ * fire at all three boxes with half the power. A hit on them up there does half as well.
  * Nothing here knows about the screen.
  */
 
@@ -92,10 +92,10 @@ export class ClashWorld {
     return C.crystal.kinds.includes(ROSTER[id]!.kind) && !this.state.used[id] && this.alive(id);
   }
 
-  /** What a hit from a piece takes off. */
-  power(id: number, box: number): number {
+  /** What a hit from a piece in one box takes off a piece in another. */
+  power(id: number, box: number, them?: number): number {
     const { attack } = this.state.pieces[id]!;
-    return box === CRYSTAL ? Math.ceil(attack * C.crystal.power) : attack;
+    return Math.ceil(attack * (box === CRYSTAL ? C.crystal.power : them === CRYSTAL ? C.crystal.taken : 1));
   }
 
   private any(boxes: number[]): number { return boxes[Math.floor(this.random() * boxes.length)]!; }
@@ -106,9 +106,8 @@ export class ClashWorld {
   /** Where each champion fires: any box the other side could be in. */
   aim(picks?: [Pick, Pick]): [number, number] {
     const at = (them: Side) => {
-      const open = this.boxes(them), to = this.any(open);
-      // Somebody on the crystal is as hard to hit as they would be in a box.
-      return picks?.[them].box === CRYSTAL && this.any(open) === to ? CRYSTAL : to;
+      const to = this.any(this.boxes(them));
+      return picks?.[them].box === CRYSTAL && this.random() < C.crystal.hit ? CRYSTAL : to;
     };
     return [at(1), at(0)];
   }
@@ -132,7 +131,7 @@ export class ClashWorld {
       picks, to, hits, blocked: [...s.blocked], before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
     };
     // Both fire at once, so a piece that is knocked out still does its damage.
-    for (const side of SIDES) if (hits[side]) men[other(side)].defence = Math.max(0, before[other(side)] - this.power(picks[side].id, picks[side].box));
+    for (const side of SIDES) if (hits[side]) men[other(side)].defence = Math.max(0, before[other(side)] - this.power(picks[side].id, picks[side].box, picks[other(side)].box));
     s.rest = s.rest.map((n) => Math.max(0, n - 1));
     const level = SIDES.every((side) => s.energy[side] >= C.vault); // full on both sides already
     for (const side of SIDES) {

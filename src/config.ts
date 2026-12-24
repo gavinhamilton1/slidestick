@@ -139,7 +139,8 @@ const clash = {
   rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
   // Who can fire from the Time Crystal, once each in a battle. It hits every box at this much of their attack, rounded up.
-  crystal: { kinds: ['dragon', 'hero'] as readonly string[], power: 0.5 },
+  // While they're up there, a shot has this chance of hitting them, and does this much of its usual damage, rounded up.
+  crystal: { kinds: ['dragon', 'hero'] as readonly string[], power: 0.5, hit: 1 / 3, taken: 0.5 },
   chargeS: 0.8, // holding a piece still for this long charges it
   leakS: 0.5, // a full charge drains away in this long once it's let go
   graceS: 0.12, // a piece can flicker out for this long without losing any charge

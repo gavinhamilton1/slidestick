@@ -548,7 +548,7 @@ export class ClashScene {
     if (id === null || !box.visible) return;
     const piece = view.world.state.pieces[id]!;
     if (on) this.shown[side] = this.playing ? this.shown[side] : piece.defence;
-    const defence = this.shown[side], text = `Attack ${view.world.power(id, this.row[side])}   Defence ${defence}`, scale = Math.max(0.42, Math.min(0.7, s / 310));
+    const defence = this.shown[side], text = `Attack ${view.world.power(id, this.row[side], this.playing ? this.round?.picks[other(side)].box : undefined)}   Defence ${defence}`, scale = Math.max(0.42, Math.min(0.7, s / 310));
     if (words.text !== text) {
       words.text = text;
       const share = defence / piece.max;

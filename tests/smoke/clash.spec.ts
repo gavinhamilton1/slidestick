@@ -139,7 +139,7 @@ test('the Dragon and the Hero can each fire from the crystal once', async ({ pag
   await page.mouse.up();
   for (let i = 0; process.env.SHOTS && i < 8; i++) { await page.waitForTimeout(350); await shot(page, `crystal-${i}`); }
   const { pieces, energy } = await state(page);
-  expect([pieces[0]!.defence, pieces[4]!.defence]).toEqual([4, 6]); // half of its 4 for the Dragon, and all of the Drone's
+  expect([pieces[0]!.defence, pieces[4]!.defence]).toEqual([6, 6]); // half of their 4 each, as the Dragon is on the crystal
   expect(energy).toEqual([1, 1]);
   await expect(stage(page)).toHaveAttribute('data-phase', 'pick', { timeout: 10_000 });
   await expect(gems(0)).toHaveCount(1);
@@ -316,6 +316,7 @@ test.describe('on a touchscreen with printed pieces', () => {
   test.use({ hasTouch: true, viewport: { width: 780, height: 690 } }); // about a folding phone, opened out
 
   test('two people hold a piece each, then a finger each', async ({ page }) => {
+    test.setTimeout(60_000); // it plays several rounds, which takes nearly half a minute
     const { boardSet } = await import('../../src/piece/profiles');
     await page.goto('/play/clash/?sim=0&debug=1&seed=5');
     await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });

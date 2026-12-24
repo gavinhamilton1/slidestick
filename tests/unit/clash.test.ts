@@ -169,16 +169,30 @@ describe('Portal Clash rules', () => {
     expect(w.hasCrystal(DRONE)).toBe(true);
     expect(w.power(HERO, CRYSTAL)).toBe(2); // half of 3, rounded up
     w.play(on(HERO, DRONE), [0, CRYSTAL]);
-    expect(w.state.pieces[HERO]!.defence).toBe(CARDS.hero.defence - CARDS.dragon.attack); // and it can be hit there
+    expect(w.state.pieces[HERO]!.defence).toBe(CARDS.hero.defence - 2); // and it can be hit there, for half of the Drone's 4
     w.play(picks(SCOUT, ROVER), aim(false, false));
     expect(() => w.play(on(DRAGON, BLOCKER))).toThrow();
   });
 
-  it('is no harder or easier to hit on the crystal than in a box', () => {
-    let hits = 0;
-    for (let seed = 1; seed <= 1500; seed++) if (world(seed).play([{ id: DRAGON, box: CRYSTAL }, { id: RUNNER, box: 0 }]).hits[1]) hits++;
-    expect(hits / 1500).toBeGreaterThan(0.29);
-    expect(hits / 1500).toBeLessThan(0.38);
+  it('has a 1 in 3 chance of being hit on the crystal, even with a box blocked', () => {
+    for (const blocked of [null, 1]) {
+      let hits = 0;
+      for (let seed = 1; seed <= 3000; seed++) {
+        const w = world(seed);
+        w.state.blocked[0] = blocked;
+        if (w.play([{ id: DRAGON, box: CRYSTAL }, { id: RUNNER, box: 0 }]).hits[1]) hits++;
+      }
+      expect(hits / 3000).toBeGreaterThan(0.3);
+      expect(hits / 3000).toBeLessThan(0.37);
+    }
+  });
+
+  it('takes half the damage on the crystal, rounded up, and still gives away an energy', () => {
+    for (const [them, takes] of [[DRONE, 2], [RUNNER, 2], [ROVER, 1], [BLOCKER, 1]] as const) {
+      const w = world(), r = w.play([{ id: DRAGON, box: CRYSTAL }, { id: them, box: 0 }], [0, CRYSTAL]);
+      expect(r.before[0] - r.after[0]).toBe(takes);
+      expect(r.gained[1]).toBe(true);
+    }
   });
 
   it('gives no big advantage to whoever rushes to use the crystal', () => {

@@ -37,7 +37,7 @@ Portal Clash has its own page at `/play/clash/`, with four sets of four champion
 | Time Crystal | The one prize that both sides are after |
 | Resting, recharging | Sitting out after playing. Robots recharge and everybody else rests |
 | Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's boxes is blocked for the next one |
-| Crystal shot | Once each in a battle, a Dragon and a Hero can go on the Time Crystal and fire at all three boxes with half the power |
+| Crystal shot | Once each in a battle, a Dragon and a Hero can go on the Time Crystal and fire at all three boxes with half the power. A hit on them there does half the damage |
 | Next hit wins | What happens when both vaults fill in the same round |
 
 Say "out" or "knocked out", or "out of power" for robots, and never "killed" or "dead". Don't call defence "health" or "HP".
@@ -78,7 +78,7 @@ Once each in a battle, a side's Dragon and its Hero (or the Drone, Phoenix, Jet,
 
 - The crystal splits the attack three ways, so it hits all three of the other side's boxes, blocked or not. It always finds their piece and always earns 1 energy.
 - It does half the damage, rounded up, so it takes 2 off for either of them.
-- The piece on the crystal can still be hit, and the odds are the same as in a box. A shot that misses goes through to an empty box.
+- The piece on the crystal can still be hit. The chance is always 1 in 3, even when a Scout has blocked one of its side's boxes, and a hit does half the damage, rounded up. That means 2 from a Dragon or a Hero and 1 from a Scout or a Guard, and it still earns 1 energy. A shot that misses goes through to an empty box.
 - There is only room for one piece, so whoever starts holding there first has it for that round. The computer makes its mind up before you do, so if it is there first you have to use a box. Two people sharing a mouse choose in turn, so Teal gets the first chance.
 - It rests afterwards like any other turn, and a piece that is knocked out loses its go.
 - A small crystal on a piece's card shows that it still has its go. When a card like that is chosen, a ring turns round the Time Crystal.
@@ -109,13 +109,13 @@ The box is picked at random as soon as the round is over, before anybody chooses
 
 ### Who is still in at the end
 
-With both sides picking at random, the winners finish with about 3 of their 4 pieces and the losers with between 2 and 3. These figures are with both sides using their crystal shots now and then. The first piece usually goes out around round 12, about halfway through.
+With both sides picking at random, the winners finish with about 3 of their 4 pieces and the losers with between 2 and 3. These figures are with both sides using their crystal shots now and then. The first piece usually goes out around round 13, just over halfway through.
 
 | Still in at the end | Winners | Losers |
 |---|---|---|
-| Dragon | 91% | 80% |
-| Guard | 92% | 80% |
-| Hero | 88% | 71% |
+| Dragon | 93% | 82% |
+| Guard | 91% | 79% |
+| Hero | 89% | 74% |
 | Scout | 57% | 29% |
 
 The Scout has the least defence, so it is the one that goes. With a vault of 6 the winners kept nearly everybody, and with 12 the losers were down to one or two.
@@ -125,7 +125,7 @@ The Scout has the least defence, so it is the one that goes. With a vault of 6 t
 Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 4,000 battles each:
 
 - With both sides using the crystal now and then, the best orders win about 54%. Leaving the Hero and the Dragon until last wins about 43%, and everything else is in between.
-- **Using both crystal shots matters, and when you use them hardly does.** Against somebody who also uses both, rushing to the crystal wins about 51%. Against somebody who forgets one now and then it wins about 56%, and against somebody who never goes there about 64%. That is why the cards and the crystal remind you.
+- **Using both crystal shots matters, and when you use them hardly does.** Against somebody who also uses both, rushing to the crystal wins about 50%. Against somebody who forgets one now and then it wins about 56%, and against somebody who never goes there about 66%. That is why the cards and the crystal remind you.
 - Four goes each, one for every piece, was tried in an earlier simulation. Rushing the crystal then won about 68% against somebody who used it now and then.
 - The hard computer beats the easy one about 59% of the time, mostly because it never forgets its crystal shots. Luck still matters more than choices, which suits younger players.
 - **The Scout used to make the next shot certain to hit, and that was the winning path.** Playing it whenever it was rested won about 69%, whatever was played in between and however long the Dragon rested.

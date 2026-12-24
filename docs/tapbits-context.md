@@ -155,7 +155,7 @@ The game for the figures, and the most finished of the three. Everything about i
 | Scout | 2 | 5 | If it survives the round, one of the other side's boxes is blocked for the next one |
 | Guard | 1 | 10 | The hardest to knock out |
 
-- Every other piece rests for one round. The Dragon and the Hero can each go **on the Time Crystal** once in a battle, which hits all three boxes at half power.
+- Every other piece rests for one round. The Dragon and the Hero can each go **on the Time Crystal** once in a battle, which hits all three boxes at half power. While they're up there they have a 1 in 3 chance of being hit, and a hit does half the damage.
 - A game is one battle or the best of three. Gavin finds that it takes 3 to 4 minutes in real play.
 - It has been simulated thousands of times to look for a way to always win, and there isn't one that we have found. **Run those simulations again if you change the numbers.**
 
