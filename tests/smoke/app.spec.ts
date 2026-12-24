@@ -9,7 +9,7 @@ test.beforeEach(({ page }) => {
 const saved = (page: Page) => page.evaluate(async () => { await navigator.serviceWorker.ready; });
 
 test('it can be installed, and opens the games full screen', async ({ page, request }) => {
-  for (const path of ['/', '/safety/', '/play/', '/play/clash/', '/play/deck/', '/play/drive/']) {
+  for (const path of ['/', '/safety/', '/play/', '/play/clash/', '/play/deck/', '/play/drive/', '/play/camp/']) {
     await page.goto(path);
     expect(await page.locator('link[rel="manifest"]').evaluate((l) => (l as HTMLLinkElement).href), path).toBe('http://localhost:5199/app.webmanifest');
     expect((await request.get(await page.locator('link[rel="apple-touch-icon"]').evaluate((l) => (l as HTMLLinkElement).href))).headers()['content-type']).toBe('image/png');

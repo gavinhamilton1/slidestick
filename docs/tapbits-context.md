@@ -173,6 +173,10 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 
 A driving game that is still a first version, at `/play/drive/`. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
 
+### Boot Camp
+
+A running game that has only just been started, at `/play/camp/`, and the games page doesn't link to it yet. A recruit runs down a military assault course with three lanes. It has a printed piece of its own, the rocker, which slides to change lane and rolls forward to jump or back to duck. It needs 4 touches and hasn't been printed yet. Everything about it is in [boot-camp-brief.md](boot-camp-brief.md).
+
 ### The games page and the test tools
 
 - **The games page** (`/play/`) is a poster for each game and nothing else. Games open straight away, with no setup first. The gear has the choice of Slidebit, fingers or mouse, the sound and motion settings, the piece identifier and installing the app.
