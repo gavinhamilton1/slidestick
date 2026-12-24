@@ -34,11 +34,14 @@ export interface Track {
   bpm?: number;
   /** Seconds to leave off the start. */
   skipS?: number;
+  /** Only for music that can be kept on the device. It is different for every track. */
+  id?: string;
   open(): Promise<ArrayBuffer>;
 }
 
-async function fetchBytes(url: string): Promise<ArrayBuffer> {
+export async function fetchBytes(url: string): Promise<ArrayBuffer> {
   const r = await fetch(url);
+  if (Number(r.headers.get('Content-Length')) > M.biggestMb * 1e6) { void r.body?.cancel(); throw new Error('That track is too big for the deck.'); }
   if (!r.ok) throw new Error(r.status === 429 ? 'Too many tracks at once. Wait a moment and try again.' : `The music did not load (${r.status}).`);
   return r.arrayBuffer();
 }
@@ -84,42 +87,8 @@ export function fromFile(file: File): Track {
   const name = file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim(), at = name.indexOf(' - ');
   return {
     title: at > 0 ? name.slice(at + 3) : name,
+    id: `file:${file.name}:${file.size}`,
     artist: at > 0 ? name.slice(0, at).replace(/^\d+[. ]+(?=\D)/, '') : 'Your music',
     open: () => (file.size > M.biggestMb * 1e6 ? Promise.reject(new Error('That file is too big for the deck.')) : file.arrayBuffer()),
   };
-}
-
-const AUDIUS = 'https://api.audius.co/v1/tracks';
-
-/** What we use of what Audius says about a track. */
-export interface AudiusTrack {
-  id: string; title: string; duration: number; permalink: string; genre?: string | null; bpm?: number | null;
-  user: { name: string }; license?: string | null; parental_warning_type?: string | null;
-  is_streamable?: boolean; is_stream_gated?: boolean; is_delete?: boolean; is_unlisted?: boolean; access?: { stream?: boolean };
-}
-
-/** Leaves out whatever can't be played here, isn't allowed to be mixed, or is marked as not for children. */
-export function usable(t: AudiusTrack): boolean {
-  const warning = (t.parental_warning_type ?? '').replace(/[^a-z]/gi, '').toLowerCase(), licence = t.license ?? '';
-  return t.is_streamable !== false && !t.is_stream_gated && !t.is_delete && !t.is_unlisted && t.access?.stream !== false
-    && t.duration > 20 && t.duration <= M.longestS
-    && ['', 'notexplicit', 'noadviceavailable'].includes(warning) && !/explicit|\bdirty\b/i.test(t.title)
-    && !/all rights reserved|no ?deriv|\bND\b/i.test(licence);
-}
-
-export function fromAudius(t: AudiusTrack): Track {
-  return {
-    title: t.title, artist: t.user.name, genre: t.genre ?? undefined, link: `https://audius.co${t.permalink}`,
-    licence: { name: t.license ? /CC [A-Z0-9-]+/.exec(t.license)?.[0] ?? t.license : 'Open Music License', link: `https://audius.co${t.permalink}` },
-    open: () => fetchBytes(`${AUDIUS}/${encodeURIComponent(t.id)}/stream?app_name=Tapbits`),
-  };
-}
-
-/** Looks for music on Audius, or for what is popular if there is nothing to look for. */
-export async function searchAudius(words: string, signal?: AbortSignal): Promise<Track[]> {
-  const q = words.trim(), limit = M.results * 2; // because some get left out
-  const r = await fetch(q ? `${AUDIUS}/search?${new URLSearchParams({ query: q, limit: String(limit), app_name: 'Tapbits' })}` : `${AUDIUS}/trending?limit=${limit}&app_name=Tapbits`, { signal });
-  if (!r.ok) throw new Error(`Audius said ${r.status}`);
-  const { data } = (await r.json()) as { data?: AudiusTrack[] };
-  return (data ?? []).filter(usable).slice(0, M.results).map(fromAudius);
 }

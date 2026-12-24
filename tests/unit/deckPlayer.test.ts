@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { passOnMusic } from '../../relay/music';
 import { CONFIG } from '../../src/config';
 import { analyse } from '../../src/deck/beats';
 import { fresh, Mixer, tempoRate, type Where } from '../../src/deck/mixer';
-import { fromFile, usable, type AudiusTrack } from '../../src/deck/music';
+import { archiveQuery, fromArchive, fromKevin, licenceName, usable, type AudiusTrack, type Piece } from '../../src/deck/libraries';
+import { fromFile } from '../../src/deck/music';
 import { Pair } from '../../src/deck/player.worklet';
 import { side } from '../../src/deck/sound';
 import { seeded } from './helpers';
@@ -163,5 +165,58 @@ describe('music', () => {
     expect(usable({ ...ok, license: 'Attribution CC BY', parental_warning_type: 'NotExplicit' })).toBe(true);
     for (const bad of [{ parental_warning_type: 'Explicit' }, { title: 'Song (Explicit)' }, { is_stream_gated: true }, { access: { stream: false } }, { duration: 5000 },
       { license: 'All rights reserved' }, { license: 'Attribution-NoDerivatives CC BY-ND' }, { license: 'CC BY-NC-ND' }]) expect(usable({ ...ok, ...bad }), JSON.stringify(bad)).toBe(false);
+  });
+});
+
+describe('the music libraries', () => {
+  const piece = (more: Partial<Piece> = {}): Piece => ({ title: 'Realizer', filename: 'Realizer.mp3', length: '00:05:10', genre: '6', bpm: '125', feel: 'Grooving, Bright', instruments: 'Synths, Drums', description: 'A dance break', ...more });
+
+  it('only offers what suits a deck from Kevin MacLeod', () => {
+    const bad: Partial<Piece>[] = [{ bpm: '' }, { bpm: '40' }, { length: '00:00:20' }, { length: '01:20:00' }, { genre: '10' }, { feel: 'Eerie, Dark' }, { title: 'Deep and Dirty' }];
+    expect(fromKevin([piece(), ...bad.map(piece)], '').map((t) => t.title)).toEqual(['Realizer']);
+    expect(fromKevin([piece({ genre: '11', title: 'Late' }), piece()], '').map((t) => [t.title, t.genre, t.bpm])).toEqual([['Realizer', 'Disco', 125], ['Late', 'Jazz', 125]]);
+    expect(fromKevin([piece(), piece({ title: 'Other', instruments: 'Tuba' })], 'disco DRUMS').map((t) => t.title)).toEqual(['Realizer']);
+    expect(fromKevin([piece({ description: 'Nearly jazz' }), piece({ genre: '11', title: 'Late' })], 'Jazz').map((t) => t.title)).toEqual(['Late', 'Realizer']);
+  });
+
+  it('knows which licences let you mix', () => {
+    const cc = 'http://creativecommons.org/';
+    expect([`${cc}licenses/by-nc-sa/3.0/us/`, `${cc}publicdomain/zero/1.0/`, `${cc}licenses/by/4.0/`].map(licenceName)).toEqual(['CC BY-NC-SA 3.0', 'CC0', 'CC BY 4.0']);
+    expect([`${cc}licenses/by-nc-nd/4.0/`, `${cc}licenses/by-nd/2.5/`, 'https://example.com/', ''].map(licenceName)).toEqual([null, null, null, null]);
+  });
+
+  it('asks the Archive for words and nothing else', () => {
+    const q = archiveQuery('  Drum & bass") OR collection:(x ');
+    expect(q).toContain('subject:"drum bass or collection x"');
+    expect(q).toContain('title:("drum" AND "bass" AND "or" AND "collection" AND "x")');
+  });
+
+  it('takes each track of a release once', () => {
+    const item = { identifier: 'rel 1', creator: ['Label'], licenseurl: 'http://creativecommons.org/licenses/by/3.0/' }, ok = { length: '246.67', size: '9000000' };
+    const got = fromArchive(item, [{ name: 'cd 1/01_One.mp3', source: 'original', title: 'One', artist: 'Her', ...ok }, { name: 'cd 1/01_One_64kb.mp3', source: 'derivative', ...ok },
+      { name: '02_Two.mp3', source: 'original', ...ok, length: '4:06' }, { name: 'mix.mp3', source: 'original', ...ok, length: '58:00' }, { name: 'cover.jpg' }]);
+    expect(got.map((t) => [t.title, t.artist, t.licence?.name])).toEqual([['One', 'Her', 'CC BY 3.0'], ['02 Two', 'Label', 'CC BY 3.0']]);
+    expect(fromArchive(item, [{ name: 'a.flac', source: 'original', ...ok }, { name: 'a.mp3', source: 'derivative', ...ok }, { name: 'a_64kb.mp3', source: 'derivative', ...ok }]).map((t) => t.id)).toEqual(['archive:rel 1/a.mp3']);
+  });
+});
+
+describe('passing on music', () => {
+  const asked: string[] = [];
+  const get = (path: string, init?: RequestInit) => passOnMusic(new Request(`https://example.com/music/incompetech/${path}`, init), path);
+  beforeEach(() => { asked.length = 0; vi.stubGlobal('fetch', (u: string) => { asked.push(u); return Promise.resolve(new Response('x', { status: u.includes('Gone') ? 404 : 200, headers: { 'Set-Cookie': 'a=b' } })); }); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('only asks for his list and his tracks', async () => {
+    expect((await get('pieces.json')).status).toBe(200);
+    const song = await get("mp3-royaltyfree/Who%20Likes%20to%20Party.mp3");
+    expect([song.status, song.headers.get('Content-Type'), song.headers.get('Set-Cookie')]).toEqual([200, 'audio/mpeg', null]);
+    expect(asked).toEqual(['https://incompetech.com/music/royalty-free/pieces.json', 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Who%20Likes%20to%20Party.mp3']);
+    asked.length = 0;
+    for (const p of ['', 'index.html', 'mp3-royaltyfree/', 'mp3-royaltyfree/../../x.mp3', 'mp3-royaltyfree/..%2fx.mp3', 'mp3-royaltyfree/a/b.mp3', 'mp3-royaltyfree/..%5Cx.mp3', '//example.org/x.mp3']) expect((await get(p)).status, p).toBe(404);
+    expect((await get('pieces.json', { method: 'POST' })).status).toBe(405);
+    expect((await get('pieces.json', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status).toBe(403);
+    expect(asked).toEqual([]);
+    const gone = await get('mp3-royaltyfree/Gone.mp3');
+    expect([gone.status, gone.headers.get('Cache-Control')]).toEqual([502, null]);
   });
 });

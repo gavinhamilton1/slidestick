@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type Application } from 'pixi.js';
 import { CONFIG } from '../config';
-import { knob, type Settings } from './mixer';
+import type { Settings } from './mixer';
 import type { DeckState } from './player.worklet';
 import { PADS, SLIDES, type DeckReader, type Point } from './reader';
 import type { LoadedRecord } from './sound';
@@ -144,11 +144,7 @@ export class DeckScene {
     if (r) this.disc![active].angle = ((now.at / r.rate) * D.mix.degPerS) % 360;
     const { platter: p } = D;
     g.circle(p.x, p.y, p.r + 1.4).stroke({ width: reader.turns.platter.held ? 1.6 : 0.8, color: SIDES[active] });
-    for (const k of ['bass', 'filter'] as const) {
-      const v = settings[k], { x, y, r: kr } = D[k], a = -Math.PI / 2;
-      this.knobs[k]!.angle = v * D.mix.knobDeg;
-      if (knob(v)) g.arc(x, y, kr + 1.2, v < 0 ? a + (v * D.mix.knobDeg * Math.PI) / 180 : a, v < 0 ? a : a + (v * D.mix.knobDeg * Math.PI) / 180).stroke({ width: 1.5, color: SIDES[active] });
-    }
+    for (const k of ['bass', 'filter'] as const) this.knobs[k]!.angle = settings[k] * D.mix.knobDeg;
     for (const k of ['tempo', 'volume'] as const) this.caps[k]!.position.set(D[k].x, D[k].y - (settings[k] - 0.5) * D[k].travel);
     this.caps.cross!.position.set(D.cross.x + (cross - 0.5) * D.cross.travel, D.cross.y);
     for (const k of PADS) {

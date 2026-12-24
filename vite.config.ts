@@ -125,7 +125,11 @@ function offline(): Plugin {
   };
 }
 
-const relay = { '^/link/': { target: 'ws://localhost:8787', ws: true } };
+const relay = {
+  '^/link/': { target: 'ws://localhost:8787', ws: true },
+  // The relay does this on the website. Here it goes straight there, so that it works without one.
+  '^/music/incompetech/': { target: 'https://incompetech.com', changeOrigin: true, rewrite: (path: string) => path.replace('/music/incompetech/', '/music/royalty-free/') },
+};
 
 export default defineConfig({
   base: './', // works at the root of a domain, in a folder and from disk

@@ -55,6 +55,12 @@
 .beat .tracks span { font-weight: 400; font-size: 15px; color: #c9cdf7; }
 .beat .tracks small { width: 84px; display: grid; gap: 4px; font-size: 14px; }
 .beat .tracks a { color: #c9cdf7; }
+.beat .tracks .release b::after { content: ' ›'; color: var(--lime); }
+.beat .tracks .remove { flex: none; width: 50px; padding: 0; text-align: center; font-size: 26px; line-height: 1; }
+.beat .menu.music .above { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.beat .menu.music .above > button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beat .menu.music .styles { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.beat .menu.music .styles button { flex: none; min-height: 44px; padding: 0 14px; font-size: 16px; }
 
 /* A real deck stands at the bottom, so the menus have to fit above it. */
 .beat[data-printed] .menu { top: 6px; transform: translateX(-50%); max-height: calc(var(--room) - 12px); padding: 12px 18px; gap: 7px; }

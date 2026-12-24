@@ -1,8 +1,10 @@
 import { CONFIG } from '../src/config';
+import { PASSED_ON } from '../src/deck/kevin';
 import { CLOSED, isCode, type RelayMessage } from '../src/link/protocol';
+import { passOnMusic } from './music';
 
 /**
- * The relay for linked screens. Everything else on the site is a plain file.
+ * The relay for linked screens, and for some of Beat Deck's music. Everything else on the site is a plain file.
  *
  * A link code names a room, and whatever one screen sends goes to every screen
  * in that room, including the sender, so they all see things in the same order.
@@ -33,6 +35,7 @@ const LINK = CONFIG.link;
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith(PASSED_ON)) return passOnMusic(request, url.pathname.slice(PASSED_ON.length));
     const code = /^\/link\/([^/]+)$/.exec(url.pathname)?.[1];
     if (code === undefined) return env.ASSETS.fetch(request);
     if (!isCode(code)) return new Response('Not a link code', { status: 404 });

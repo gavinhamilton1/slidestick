@@ -121,6 +121,7 @@ test('fingers scratch, cue and turn at the same time, and no slider jumps to a f
   const back = await page.evaluate(() => ({ at: window.beat.state(0).at, rate: window.beat.sound!.records[0]!.rate, filter: window.beat.mixer.decks[0].filter }));
   expect((back.at - held) / back.rate).toBeCloseTo(-90 / 200, 1);
   expect(back.filter).toBeCloseTo(90 / 135, 1);
+  await shot(page, 'knob');
   await finger(page, 'touchend', 1, 0, 0); await finger(page, 'touchend', 2, 0, 0);
   // Anywhere on a slider takes hold of it where it is.
   await finger(page, 'touchstart', 3, d.volume.x, d.volume.y);
@@ -152,7 +153,6 @@ test('your own files go on a deck, and one that is broken says so', async ({ pag
   const a = page.locator('[data-side=A]');
   await a.getByRole('button', { name: 'Music' }).click();
   await expect(page.getByRole('heading', { name: 'Music for A' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Audius' })).toHaveCount(0);
   await shot(page, 'record-box');
   await page.getByRole('button', { name: 'My music' }).click();
   const asked: string[] = [];
@@ -160,46 +160,115 @@ test('your own files go on a deck, and one that is broken says so', async ({ pag
   await page.locator('input[type=file]').setInputFiles([
     { name: 'The Clicks - One Hundred.wav', mimeType: 'audio/wav', buffer: clicks(100, 20) }, { name: 'broken.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('not music') },
   ]);
-  await page.getByRole('button', { name: /One Hundred/ }).click();
+  await page.getByRole('button', { name: /^One Hundred/ }).click();
   await expect(a).toContainText('The Clicks · 100.0 BPM', { timeout: 15_000 });
   await a.getByRole('button', { name: 'Music' }).click();
-  await page.getByRole('button', { name: /broken/ }).click();
+  await page.getByRole('button', { name: /^broken/ }).click();
   await expect(a).toContainText("This browser can't play that file");
   await expect(a).toContainText('One Hundred'); // which is still there to play
   expect(asked.filter((u) => !/worker/.test(u))).toEqual([]);
 });
 
-test('Audius is off until a grown-up turns it on, and leaves out what it should', async ({ page }) => {
+const cors = { 'access-control-allow-origin': '*' };
+const KEVIN = '**/music/incompetech/';
+const piece = (title: string, more = {}) => ({ title, filename: `${title}.mp3`, length: '00:03:00', genre: '7', bpm: '110', feel: 'Bright', instruments: 'Synths', description: '', ...more });
+
+test('music from a library plays, and is kept on the device until it is removed', async ({ page }) => {
+  let songs = 0;
+  await page.route(`${KEVIN}pieces.json`, (r) => r.fulfill({ json: [piece('Robot & Co'), piece('Tuba Time', { genre: '8' }), piece('Too Spooky', { feel: 'Eerie' })] }));
+  await page.route(`${KEVIN}mp3-royaltyfree/*`, (r) => { songs++; expect(r.request().url()).toContain('Robot%20%26%20Co.mp3'); return r.fulfill({ body: clicks(110, 20), contentType: 'audio/mpeg' }); });
+  await open(page, '&sim=1');
+  await ready(page);
+  const b = page.locator('[data-side=B]'), rows = page.locator('.tracks li');
+  await b.getByRole('button', { name: 'Music' }).click();
+  await page.getByRole('button', { name: 'Find music' }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole('group', { name: 'Library' })).toHaveCount(0); // the others are for a grown-up to turn on
+  await page.getByRole('button', { name: 'Funk', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await page.getByRole('searchbox').fill('robot');
+  await page.keyboard.press('Enter');
+  await expect(rows).toContainText(['Robot & CoKevin MacLeod, Electronic, 110 BPM']);
+  await rows.getByRole('button').first().click();
+  await expect(b).toContainText('Kevin MacLeod · 110.0 BPM', { timeout: 15_000 });
+
+  // It is still there after closing the page, without the internet.
+  await expect.poll(() => page.evaluate(() => new Promise((yes) => { const r = indexedDB.open('beat-deck'); r.onsuccess = () => { const c = r.result.transaction('about').objectStore('about').count(); c.onsuccess = () => { r.result.close(); yes(c.result); }; }; }))).toBe(1);
+  await open(page, '&sim=1');
+  await ready(page);
+  await page.route(`${KEVIN}**`, (r) => r.abort());
+  await b.getByRole('button', { name: 'Music' }).click();
+  await page.getByRole('button', { name: 'My music' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+  await shot(page, 'my-music');
+  await rows.getByRole('button', { name: /^Robot/ }).click();
+  await expect(b).toContainText('Kevin MacLeod · 110.0 BPM', { timeout: 15_000 });
+  expect(songs).toBe(1);
+  await b.getByRole('button', { name: 'Music' }).click();
+  await page.getByRole('button', { name: 'Remove Robot & Co from this device' }).click();
+  await expect(rows).toHaveCount(0);
+  await page.getByRole('button', { name: 'Find music' }).click();
+  await expect(page.locator('.menu').getByRole('status')).toContainText('Kevin MacLeod did not answer');
+});
+
+test('the libraries that anybody can add to are off until a grown-up turns them on', async ({ page }) => {
   const asked: string[] = [];
-  const cors = { 'access-control-allow-origin': '*' };
+  await page.route(`${KEVIN}pieces.json`, (r) => r.fulfill({ json: Array.from({ length: 40 }, (_, i) => piece(`Piece ${i}`)) }));
   await page.route('https://api.audius.co/**', (r) => {
     asked.push(r.request().url());
     if (r.request().url().includes('/stream')) return r.fulfill({ body: clicks(120, 15), contentType: 'audio/wav', headers: cors });
     const track = (id: string, more = {}) => ({ id, title: `Track ${id}`, duration: 200, permalink: `/x/${id}`, user: { name: 'Somebody' }, ...more });
     return r.fulfill({ json: { data: [track('one', { title: `Track one ${'with a very long name '.repeat(6)}` }), track('two', { parental_warning_type: 'Explicit' }), track('three', { license: 'All rights reserved' })] }, headers: cors });
   });
+  await page.route('https://archive.org/**', (r) => {
+    const url = r.request().url();
+    asked.push(url);
+    if (url.includes('/download/')) return r.fulfill({ body: clicks(100, 15), contentType: 'audio/mpeg', headers: cors });
+    if (url.includes('/metadata/')) return r.fulfill({ json: { files: [{ name: '01 Song.mp3', title: 'Song', artist: 'A Band', source: 'original', length: '180', size: '100' }] }, headers: cors });
+    const doc = (identifier: string, licence: string) => ({ identifier, title: `Release ${identifier}`, creator: 'A Label', licenseurl: `http://creativecommons.org/licenses/${licence}/3.0/` });
+    return r.fulfill({ json: { response: { docs: [doc('r1', 'by-sa'), doc('r2', 'by-nd')] } }, headers: cors });
+  });
   await page.goto('/play/');
   await page.getByRole('button', { name: 'Settings' }).click();
-  const setting = page.getByRole('group', { name: 'Search for music on Audius' });
+  const setting = page.getByRole('group', { name: 'More online music for Beat Deck' });
   await expect(setting.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
   await setting.getByRole('button', { name: 'On' }).click();
   await setting.scrollIntoViewIfNeeded();
   await shot(page, 'setting');
   await open(page, '&sim=1');
   await ready(page);
-  expect(asked).toEqual([]);
-  await page.locator('[data-side=B]').getByRole('button', { name: 'Music' }).click();
+  const b = page.locator('[data-side=B]'), rows = page.locator('.tracks li'), music = b.getByRole('button', { name: 'Music' });
+  await music.click();
+  await page.getByRole('button', { name: 'Find music' }).click();
+  await expect(rows).toHaveCount(40);
+  await shot(page, 'kevin');
+  expect(asked).toEqual([]); // nothing goes to them before they are chosen
+
+  await page.getByRole('button', { name: 'Netlabels' }).click();
+  await expect(rows).toHaveCount(1);
+  await shot(page, 'netlabels');
+  await rows.getByRole('button').click();
+  await expect(rows).toContainText(['SongA Band']);
+  await page.getByRole('button', { name: /Release r1/ }).click();
+  await expect(rows).toContainText(['Release r1']);
+  await rows.getByRole('button').click();
+  await rows.getByRole('button', { name: /Song/ }).click();
+  await expect(b).toContainText('A Band · 100.0 BPM', { timeout: 15_000 });
+
+  asked.length = 0;
+  await music.click();
+  await page.getByRole('button', { name: /Release r1/ }).click(); // it was left open, to pick another from
   await page.getByRole('button', { name: 'Audius' }).click();
-  await expect(page.locator('.tracks li')).toHaveCount(1);
+  await expect(rows).toHaveCount(1);
   expect(await page.locator('.tracks').evaluate((l) => l.scrollWidth - l.clientWidth)).toBe(0);
   await expect(page.getByRole('link', { name: /Where Track one/ })).toBeInViewport({ ratio: 1 });
-  await shot(page, 'audius');
   await page.getByRole('searchbox').fill('a & b');
   await page.keyboard.press('Enter');
   await expect.poll(() => asked.length).toBe(2);
   expect(new URL(asked[1]!).searchParams.get('query')).toBe('a & b');
   await page.getByRole('button', { name: /Track one/ }).click();
-  await expect(page.locator('[data-side=B]')).toContainText('Somebody · 120.0 BPM', { timeout: 15_000 });
+  await expect(b).toContainText('Somebody · 120.0 BPM', { timeout: 15_000 });
 });
 
 test('it stops when it is paused, and carries on from there', async ({ page }) => {
@@ -219,10 +288,11 @@ test('it stops when it is paused, and carries on from there', async ({ page }) =
 
 test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
   test.setTimeout(60_000);
+  await page.route(`${KEVIN}pieces.json`, (r) => r.fulfill({ json: Array.from({ length: 40 }, (_, i) => piece(`Piece ${i}`)) }));
   for (const [width, height, sim] of [[820, 1180, 0], [690, 760, 0], [1280, 700, 1], [390, 780, 0]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/play/');
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('rocket-blaster.deck.libraries', 'true'); });
     await open(page, `&sim=${sim}`);
     const printed = width === 820;
     const room = () => page.evaluate(() => window.beat.origin.y - (window.beat.deck.frame.h / 2) * window.beat.pxPerMm);
@@ -246,6 +316,11 @@ test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
     await shot(page, `deck-${width}`);
     await page.locator('[data-side=A]').getByRole('button', { name: 'Music' }).click();
     await fits('music');
+    await page.getByRole('button', { name: 'Find music' }).click();
+    await expect(page.locator('.tracks li')).toHaveCount(40);
+    await fits('find music');
+    expect(await page.locator('.tracks').evaluate((l) => l.clientHeight), `${width} by ${height}`).toBeGreaterThan(110);
+    await shot(page, `find-${width}`);
     await page.getByRole('button', { name: 'Back to the deck' }).click();
   }
 });

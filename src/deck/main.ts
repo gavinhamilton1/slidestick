@@ -12,6 +12,7 @@ import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
 import { save } from '../ui/storage';
 import { showChooser } from './chooser';
+import { keep } from './kept';
 import './deck.css';
 import { Mixer, tempoRate, type Where } from './mixer';
 import { RECORD_BOX, type Track } from './music';
@@ -208,8 +209,11 @@ async function start(root: HTMLElement): Promise<void> {
     try {
       const bytes = await track.open();
       if (loading[d] !== me) return;
+      const copy = track.id ? bytes.slice(0) : null; // because opening it uses it up
       if (!(await s.load(d, bytes, track.bpm, track.skipS, () => loading[d] === me))) return;
       tracks[d] = track;
+      // It still plays if there is no room to keep it.
+      if (copy) void keep({ ...track, id: track.id! }, copy).catch(console.error);
       if (holding === d) letGo();
       reset(d);
       drawWhole(d);

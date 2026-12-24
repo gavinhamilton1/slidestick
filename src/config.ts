@@ -346,7 +346,11 @@ const deck = {
     nearly: 0.95, // a whole number has to fit about as well
     loud: 0.2, minGain: 0.4, maxGain: 2.5,
   },
-  music: { longestS: 12 * 60, biggestMb: 150, results: 30 },
+  music: {
+    longestS: 12 * 60, shortestS: 45, biggestMb: 150, results: 30,
+    slowest: 70, fastest: 180, // from Kevin MacLeod, because some of his have no beat to mix
+    keepMb: 600, // of downloaded music on the device, before the oldest makes room
+  },
   screen: {
     roomMm: 3, // round the deck when it is drawn on the screen
     deckShare: 0.52, // the most of the screen's height it can take

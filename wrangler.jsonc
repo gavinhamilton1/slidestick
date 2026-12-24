@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // The website and games are the files in dist. The script only relays messages
-  // between linked screens, at /link/ and a code.
+  // between linked screens, at /link/ and a code, and music for Beat Deck, at /music/.
   // Still the old name on purpose: Cloudflare would treat another one as a new site.
   "name": "slidestick",
   "compatibility_date": "2026-12-19",
@@ -10,7 +10,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/link/*"]
+    "run_worker_first": ["/link/*", "/music/*"]
   },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "LinkRoom" }] },
   "migrations": [{ "tag": "rooms", "new_sqlite_classes": ["LinkRoom"] }]

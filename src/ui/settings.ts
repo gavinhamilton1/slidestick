@@ -54,9 +54,9 @@ export function otherControls(): HTMLButtonElement {
   });
 }
 
-/** Beat Deck can look for music on Audius, once a grown-up has turned it on. */
-export const loadAudius = (): boolean => load('deck.audius', isBoolean) ?? false;
-export const saveAudius = (on: boolean): void => save('deck.audius', on);
+/** Beat Deck can look in the music libraries that anybody can upload to, once a grown-up has turned them on. */
+export const loadOpenLibraries = (): boolean => load('deck.libraries', isBoolean) ?? false;
+export const saveOpenLibraries = (on: boolean): void => save('deck.libraries', on);
 
 export const loadBest = (): number => load('best', isNonNegative) ?? 0;
 export const saveBest = (score: number): void => save('best', score);

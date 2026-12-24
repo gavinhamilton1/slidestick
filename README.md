@@ -105,8 +105,15 @@ Tap the big **A** or **B** on the screen to choose which record the deck works. 
 The music comes from three places:
 
 - **Record box:** 20 tracks that come with it, from house and disco to techno, drum and bass and hip hop, with links to where each one is from. The first four work without the internet and the rest load when you pick them.
-- **My music:** your own files, which stay on your device and are never uploaded. You will need to add them again the next time you open the page.
-- **Audius:** a search of [Audius](https://audius.co), where artists share their own music. This is off until a grown-up turns it on in the settings on the games page, because anybody can upload to it. I leave out tracks that are marked as explicit, but not everything is marked. What you type goes to Audius.
+- **My music:** your own files, which stay on your device and are never uploaded. Whatever you play from here or from a library is kept on the device, up to 600 MB, so it is still there next time without the internet. If you haven't been back for a while the browser may clear it, particularly in Safari, unless you have installed the site as an app.
+- **Find music:** a search of [Kevin MacLeod's music](https://incompetech.com/music/), which he lets anybody use. There are a few hundred tracks that suit a deck, hardly any of them have singing, and he says how fast each one is, which helps when you mix them.
+
+A grown-up can turn on two more libraries in the settings on the games page. They are off to begin with because lots of different people add to them, and although I leave out anything that says it is explicit, not everything does. What you type goes to whichever one you are searching.
+
+- **Netlabels:** small record labels that give their music away, on the [Internet Archive](https://archive.org/details/netlabels).
+- **Audius:** artists sharing their own music on [Audius](https://audius.co). These are only kept on the device if the artist allows downloads.
+
+I leave out tracks with a licence that doesn't allow remixing. Many of the others are only for non-commercial use, so check the licence next to a track before you do anything with it besides playing around.
 
 It doesn't work with Spotify, because their rules for developers don't allow mixing and they don't give out the sound itself.
 
@@ -267,7 +274,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/game/` | Rocket Blaster's rules, level, drawing and sound |
 | `src/duel/` | Puck Duel's rules, drawing and computer opponent |
 | `src/link/` | Linking screens: the connection, the positions and the QR code |
-| `relay/` | The relay that passes messages between linked screens |
+| `relay/` | The relay that passes messages between linked screens, and Kevin MacLeod's music |
 | `src/clash/` | Portal Clash's rules, drawing and computer opponent |
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
@@ -287,7 +294,7 @@ Add `?sim=1` to the address to force the simulator, or `?sim=0` to force touch.
 
 ## Host the website
 
-The website and the games are plain files, hosted on Cloudflare Workers as static assets with the settings in `wrangler.jsonc`. The one exception is a small relay that passes messages between linked screens. It stores nothing, and the link is gone when the last screen leaves. `npm run deploy` builds and publishes them if you are signed in to Cloudflare.
+The website and the games are plain files, hosted on Cloudflare Workers as static assets with the settings in `wrangler.jsonc`. The one exception is a small relay that passes messages between linked screens, and passes on Kevin MacLeod's music because browsers won't let the site read it directly. It stores nothing, and the link is gone when the last screen leaves. `npm run deploy` builds and publishes them if you are signed in to Cloudflare.
 
 ## Licence
 
