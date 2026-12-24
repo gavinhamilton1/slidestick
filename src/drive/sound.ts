@@ -41,12 +41,13 @@ export class DriveSound {
   resume(): void { void this.ctx.resume().catch(() => {}); }
   pause(): void { void this.ctx.suspend().catch(() => {}); }
 
-  /** `revs` is 1 at top speed, and `slip` is how much the tyres are sliding, from 0 to 1. */
-  update(revs: number, throttle: number, slip: number): void {
+  /** `revs` is 1 at top speed, and `slip` is how much the tyres are sliding, from 0 to 1. The engine misses more and more with `damage`, and stops at 1. */
+  update(revs: number, throttle: number, slip: number, damage = 0): void {
     const t = this.ctx.currentTime, hz = 42 + 105 * Math.min(1.25, revs);
     for (const o of this.notes) o.frequency.setTargetAtTime(hz, t, 0.05);
     this.tone.frequency.setTargetAtTime(260 + 900 * throttle + 700 * revs, t, 0.05);
-    this.engine.gain.setTargetAtTime(0.13 + 0.13 * throttle, t, 0.08);
+    const missing = damage > 0.4 && Math.random() < (damage - 0.4) * 0.35;
+    this.engine.gain.setTargetAtTime(damage >= 1 ? 0 : missing ? 0.03 : 0.13 + 0.13 * throttle, t, missing ? 0.01 : 0.08);
     this.tyres.gain.setTargetAtTime(slip * 0.9, t, 0.04);
   }
 

@@ -20,6 +20,12 @@ The handbrake slows the car in a straight line, slides the back round in a corne
 
 Reverse tops out at about 14 mph. If you choose it while you are going forwards, the car slows to a stop first and then backs up. The camera keeps facing forwards. When the nose is stuck against something the game tells you to use it.
 
+## Damage
+
+Hard knocks add up, and the meter under the speed shows how much. The metal bends where it was hit, the paint gets scratched and the headlamps smash. A damaged car is slower, with steam from the bonnet and then black smoke. About three flat-out crashes break it down entirely. In a free drive you can fix it and carry on from there, but a delivery has to be done again. Gentle bumps do nothing, and there is nothing to mend it with while you are driving yet.
+
+Buildings, trees, lamp posts and parked cars are all solid. The parked cars don't move when you hit them.
+
 ## The printed wheel
 
 The source is [Drive.scad](../models/drive/Drive.scad), which shares its clamps, sliders and pillars with the DJ deck and needs `models/deck/Deck.scad` next to it. **I haven't printed it yet**, so treat it as a work in progress.
@@ -55,10 +61,13 @@ It is 150 x 109 mm and clamps onto a tablet held upright, from 160 to 218 mm wid
 |---|---|
 | `config.ts` | Every number for this game, including where the controls are on the piece |
 | `reader.ts` | Turns touches and keys into steering, a gear and the handbrake. It uses the wheel and slider tracking from Beat Deck |
-| `world.ts` | The car: speed, grip, slides and collisions, with nothing about the screen |
+| `world.ts` | The car: speed, grip, slides, collisions and damage, with nothing about the screen |
 | `city.ts` | The map, which comes from the letters in `plan` in `config.ts` |
 | `mission.ts` | The job. There is only one kind so far, which is to drive somewhere and stop |
-| `scene.ts` | The drawing, in Three.js |
+| `scene.ts` | The light, the camera, smoke and tyre marks, in Three.js |
+| `carModel.ts` | The shape of the car, how it bends, and the parked cars |
+| `cityModel.ts` | The buildings, the roads and everything beside them |
+| `textures.ts` | The brick, stone, glass, tarmac, leaves and sky. They are all worked out when the game opens, so there are no pictures to download |
 | `layout.ts`, `controls.ts`, `sound.ts`, `main.ts` | Where things go, the wheel and sliders on the screen, the sound, and the page |
 
 **The engine is Three.js**, with the car's handling written here. Bigger engines such as Babylon.js would make everybody download a lot more, and the good physics engines are WebAssembly, which the site's security rules don't allow. An arcade car is also easier to tune, and to test without a screen, when it is a page of our own rules. If the game later needs things like ramps or cars that crash into each other, a physics engine can go in behind `world.ts`, and that would need `'wasm-unsafe-eval'` adding to `script-src` in `public/_headers`.

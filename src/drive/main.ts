@@ -29,14 +29,14 @@ async function start(root: HTMLElement): Promise<void> {
       <div class="view"></div>
       <div class="hud">
         <div class="job"><svg viewBox="-12 -12 24 24" hidden aria-hidden="true"><path d="M0 -11L9 9L0 4L-9 9Z" fill="#ffe14a" stroke="#1a1433" stroke-width="1.5"/></svg><span role="status"></span></div>
-        <div class="speed"><b>0</b> <small>mph</small><i></i></div>
+        <div class="speed"><b>0</b> <small>mph</small><i></i><div class="hurt" role="meter" aria-label="Damage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">Damage<i></i></div></div>
       </div>
       <div class="surface" aria-label="Street Shift"></div>
       <section class="menu center"></section>
     </div>`;
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const stage = $('.drive'), surface = $('.surface'), menu = $('.menu'), hud = $('.hud'), view = $('.view');
-  const arrow = $<SVGElement>('.job svg'), tip = $('.job span'), speed = $('.speed'), mph = $('.speed b');
+  const arrow = $<SVGElement>('.job svg'), tip = $('.job span'), speed = $('.speed'), mph = $('.speed b'), hurt = $('.hurt');
   const debug = new URLSearchParams(location.search).has('debug');
   const kind = inputKind(), scale = loadScale(kind, slidestick);
   const toGames = () => { location.href = '../'; };
@@ -90,6 +90,7 @@ async function start(root: HTMLElement): Promise<void> {
     reader!.setGear(0); // so that it waits for them
     scene.goal(job?.goal ?? null);
     scene.clear();
+    scene.repair();
     scene.jump();
     carryOn();
   }
@@ -141,6 +142,15 @@ async function start(root: HTMLElement): Promise<void> {
     menu.replaceChildren(heading(m.job.done), line('Nice driving. That is the only job so far, so have a look round the city or do it again.'), button('Free drive', () => { mission = null; scene.goal(null); reader?.setGear(0); carryOn(); }, true), button('Do it again', () => begin(m.job)), button('Quit', toGames));
   }
 
+  function brokenDown(): void {
+    letGo();
+    sound?.update(0, 0, 0, 1);
+    go('done');
+    const fix = () => { world.repair(); scene.repair(); reader?.setGear(0); carryOn(); }, m = mission;
+    menu.replaceChildren(heading('Broken down!'), line(m ? 'The car took too many knocks, so the parcel is going nowhere.' : 'The car took too many knocks. The handbrake slows you down before a corner.'),
+      ...(m ? [button('Try again', () => begin(m.job), true)] : [button('Fix the car', fix, true), button('Start again', () => begin(null))]), button('Change game', title), button('Quit', toGames));
+  }
+
   // ---- touches, the mouse and the keyboard ----
 
   const playing = () => phase === 'on';
@@ -169,7 +179,7 @@ async function start(root: HTMLElement): Promise<void> {
 
   // ---- every frame ----
 
-  world.onCrash = (hard) => { scene.shake(hard); sound?.crash(hard); };
+  world.onCrash = (hard, at) => { scene.shake(hard); scene.dent(hard, at); sound?.crash(hard); };
   const show = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
 
   /** One thing at a time to try, until they have tried them all, and then the job. */
@@ -177,12 +187,13 @@ async function start(root: HTMLElement): Promise<void> {
     const v = Math.abs(world.speed);
     if (v > 5) done.drive = true;
     if (now.handbrake > 0.5 && v > 2) done.brake = true;
+    if (world.broken) return 'It has broken down';
     if (world.stuck > DRIVE.car.stuckS) return kind === 'sim' ? 'Stuck? Press down for reverse' : 'Stuck? Pull the gears down to R';
     if (now.gear === -1 && v > 1) return 'Reversing';
     const far = mission ? mission.distance(world) : Infinity;
-    // In time to stop inside the ring, if they are heading for it
+    // In time to stop well inside the ring, if they are heading for it, with some room for being slow
     const stopM = v ** 2 / (2 * DRIVE.car.handbrake.slow), ahead = mission ? Math.cos(mission.bearing(world)) > 0.8 : false;
-    if (far < DRIVE.mission.ringM + (ahead ? stopM : 0)) return 'Handbrake on to stop';
+    if (far < Math.max(DRIVE.mission.ringM, ahead ? DRIVE.mission.ringM / 2 + stopM : 0)) return 'Handbrake on to stop';
     if (now.gear === 0 && v < 1) return kind === 'sim' ? 'Press up to set off' : 'Push the gears up to F to set off';
     if (mission) return `${mission.job.name} · ${Math.round(far)} m`;
     if (done.drive && !done.brake) return 'Pull the handbrake in a corner to slide';
@@ -199,13 +210,16 @@ async function start(root: HTMLElement): Promise<void> {
     if (playing()) {
       owed = Math.min(owed + dt, S.stepS * S.mostSteps);
       while (owed >= S.stepS) { world.step(S.stepS, now); mission?.update(world, S.stepS); owed -= S.stepS; }
-      sound?.update(world.revs(now.gear), world.throttle, world.skidding ? Math.min(1, 0.35 + Math.abs(world.slide) / 9) : 0);
+      sound?.update(world.revs(now.gear), world.throttle, world.skidding ? Math.min(1, 0.35 + Math.abs(world.slide) / 9) : 0, world.damage);
       show(tip, tipNow());
       show(mph, String(Math.round(Math.abs(world.speed) * MPH)));
       speed.style.setProperty('--revs', `${Math.round(Math.min(1, world.revs(now.gear)) * 100)}%`);
+      const worn = String(Math.round(world.damage * 100));
+      if (hurt.ariaValueNow !== worn) { hurt.ariaValueNow = worn; hurt.style.setProperty('--hurt', `${worn}%`); }
       arrow.toggleAttribute('hidden', !mission || mission.done);
       if (mission) arrow.style.transform = `rotate(${mission.bearing(world).toFixed(2)}rad)`;
       if (mission?.done) finished(mission);
+      else if (world.brokenS > DRIVE.car.damage.stopS) brokenDown();
     }
     controls.draw(reader, now);
     scene.draw(now, playing() ? dt : 0, t / 1000);

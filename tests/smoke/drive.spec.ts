@@ -90,6 +90,43 @@ test('reverse gets you away from a wall', async ({ page }) => {
   await shot(page, 'reverse');
 });
 
+test('knocks bend the car and show on the meter, and in the end it breaks down and can be mended', async ({ page }) => {
+  await open(page, 1);
+  await press(page, 'Free drive');
+  const meter = page.getByRole('meter', { name: 'Damage' });
+  await expect(meter).toHaveAttribute('aria-valuenow', '0');
+  // Into the barrier at the bottom of the map
+  const crash = () => page.evaluate(() => { const w = window.drive.world, had = w.damage; w.put({ x: w.x, z: w.city.halfD - 6, heading: Math.PI }); w.damage = had; w.vz = 16; });
+  /** How far the metal has moved from where it was made. */
+  const bent = () => page.evaluate(() => window.drive.scene.bent);
+  expect(await bent()).toBe(0);
+  await crash();
+  await page.waitForFunction(() => window.drive.world.damage > 0.2);
+  expect(await bent()).toBeGreaterThan(0.1);
+  expect(Number(await meter.getAttribute('aria-valuenow'))).toBeGreaterThan(20);
+  for (let i = 0; i < 5 && !(await page.evaluate(() => window.drive.world.broken)); i++) { await crash(); await page.waitForTimeout(400); }
+  await expect(page.getByText('It has broken down')).toBeVisible();
+  await shot(page, 'broken');
+  await page.keyboard.press('ArrowDown'); // which does nothing any more
+  await expect(page.getByRole('heading', { name: 'Broken down!' })).toBeVisible();
+  expect(Math.abs((await car(page)).speed)).toBeLessThan(0.5);
+  await press(page, 'Fix the car');
+  await expect(meter).toHaveAttribute('aria-valuenow', '0');
+  expect(await bent()).toBe(0);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => window.drive.world.speed < -3);
+});
+
+test('a delivery is lost when the car breaks down, and can be tried again', async ({ page }) => {
+  await open(page, 1);
+  await press(page, 'Special delivery');
+  await page.evaluate(() => { window.drive.world.damage = 1; });
+  await expect(page.getByRole('heading', { name: 'Broken down!' })).toBeVisible();
+  await press(page, 'Try again');
+  await expect(page.getByRole('status')).toContainText('Press up to set off');
+  expect(await page.evaluate(() => [window.drive.world.damage, window.drive.mission!.done])).toEqual([0, false]);
+});
+
 test('it stops when it is paused, and carries on from there', async ({ page }) => {
   await open(page, 1);
   await press(page, 'Free drive');

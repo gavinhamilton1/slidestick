@@ -143,7 +143,7 @@ describe('the driving tapbit', () => {
 
 /** A car in the middle of nowhere, or with only what you give it. */
 function lonely(solid: City['solid'] = []) {
-  const city = { ...makeCity(), solid, trees: [] }, w = new DriveWorld(city, { x: 0, z: 0, heading: 0 });
+  const city = { ...makeCity(), solid, trees: [], posts: [] }, w = new DriveWorld(city, { x: 0, z: 0, heading: 0 });
   const run = (s: number, d: Partial<Driving>, each: () => void = () => {}) => {
     for (let i = 0; i < Math.round(s / DT); i++) { w.step(DT, { holding: true, steer: 0, gear: 1, handbrake: 0, ...d }); each(); }
   };
@@ -276,6 +276,68 @@ describe('the car', () => {
   });
 });
 
+describe('damage', () => {
+  const wall = [{ x0: -200, z0: -72, x1: 200, z1: -60 }];
+  /** Hits a wall head on, and says where. */
+  const crash = (speed: number, heading = 0) => {
+    const { w, run } = lonely(wall), hits: { hard: number; at: { x: number; z: number; nx: number; nz: number } }[] = [];
+    w.onCrash = (hard, at) => hits.push({ hard, at: { ...at } });
+    w.put({ x: 0, z: -56, heading });
+    w.vx = Math.sin(heading) * speed; w.vz = -Math.cos(heading) * speed;
+    run(1, { gear: 0 });
+    return { w, run, hits };
+  };
+
+  it('comes from hard knocks and not from gentle ones', () => {
+    expect(crash(2).w.damage).toBe(0);
+    expect(crash(6).w.damage).toBeGreaterThan(0.05);
+    expect(crash(C.forward.top).w.damage).toBeGreaterThan(crash(6).w.damage * 2);
+    expect(crash(C.forward.top).w.damage).toBeLessThan(0.5); // so it takes a few of them
+  });
+
+  it('says where the car was hit, and which way that pushes the metal', () => {
+    const front = crash(10).hits[0]!;
+    expect(front.hard).toBeGreaterThan(8);
+    expect(front.at.z).toBeCloseTo(-(C.hit.out + C.hit.r));
+    expect(front.at.x).toBeCloseTo(0);
+    expect(front.at.nz).toBeCloseTo(1); // towards the back
+    const back = crash(-6, Math.PI).hits; // facing away and rolling backwards into it
+    expect(back[0]!.at.z).toBeCloseTo(C.hit.out + C.hit.r);
+    expect(back[0]!.at.nz).toBeCloseTo(-1);
+    const right = crash(10, -0.9).hits[0]!; // going left along it, so that the right side of the nose touches
+    expect(right.at.x).toBeGreaterThan(0.5);
+    expect(right.at.nx).toBeLessThan(-0.5);
+  });
+
+  it('makes the car slower', () => {
+    const { w, run } = lonely();
+    w.damage = 0.9;
+    run(12, {});
+    expect(w.speed).toBeGreaterThan(C.forward.top * 0.5); // it can still limp along
+    expect(w.speed).toBeLessThan(C.forward.top * 0.7);
+  });
+
+  it('breaks the car down in the end, and it goes nowhere until it is mended', () => {
+    const { w, run } = lonely(wall);
+    for (let i = 0; i < 6 && !w.broken; i++) { w.vz = -C.forward.top; w.x = 0; w.z = -50; w.heading = 0; run(1, { gear: 0 }); }
+    expect(w.damage).toBe(1);
+    run(8, {});
+    expect(Math.hypot(w.vx, w.vz)).toBeLessThan(0.05);
+    expect(w.brokenS).toBeGreaterThan(C.damage.stopS);
+    expect(w.stuck).toBe(0);
+    w.repair();
+    run(3, { gear: -1 });
+    expect(w.speed).toBeLessThan(-3);
+    expect([w.damage, w.brokenS]).toEqual([0, 0]);
+  });
+
+  it('is gone when you start again', () => {
+    const { w } = crash(16);
+    w.put({ x: 0, z: 0, heading: 0 });
+    expect(w.damage).toBe(0);
+  });
+});
+
 describe('the city', () => {
   const city = makeCity();
   it('is the same every time, with clear roads', () => {
@@ -283,6 +345,18 @@ describe('the city', () => {
     const clear = (x: number, z: number) => city.solid.every((b) => x < b.x0 - 3 || x > b.x1 + 3 || z < b.z0 - 3 || z > b.z1 + 3);
     for (const x of city.upX) for (let z = -city.halfD + 7; z <= city.halfD - 7; z += 2) expect(clear(x, z)).toBe(true);
     for (const z of city.acrossZ) for (let x = -city.halfW + 7; x <= city.halfW - 7; x += 2) expect(clear(x, z)).toBe(true);
+  });
+  it('keeps the things beside the road out of the way', () => {
+    const job = delivery(city), round = [...city.trees, ...city.posts];
+    expect(city.posts.length).toBeGreaterThan(100);
+    expect(city.parked.length).toBeGreaterThan(20);
+    // Off the road, off the buildings, and not in a parked car
+    for (const p of round) {
+      expect(Math.min(...city.upX.map((x) => Math.abs(p.x - x)), ...city.acrossZ.map((z) => Math.abs(p.z - z)))).toBeGreaterThan(DRIVE.city.road / 2);
+      expect(city.solid.every((b) => p.x < b.x0 - p.r || p.x > b.x1 + p.r || p.z < b.z0 - p.r || p.z > b.z1 + p.r)).toBe(true);
+    }
+    for (const at of [job.start, job.goal]) expect(city.parked.every((b) => Math.hypot(Math.max(b.x0 - at.x, 0, at.x - b.x1), Math.max(b.z0 - at.z, 0, at.z - b.z1)) > 1.3)).toBe(true);
+    expect(city.parked.every((b) => Math.hypot((b.x0 + b.x1) / 2 - job.goal.x, (b.z0 + b.z1) / 2 - job.goal.z) > DRIVE.mission.ringM + 2)).toBe(true);
   });
   it('has walls all the way round', () => {
     const w = new DriveWorld(city, startOf(city));

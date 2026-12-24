@@ -22,16 +22,26 @@ export class DriveWorld {
   wheels = 0;
   throttle = 0;
   skidding = false;
-  /** How hard it hit something, in m/s, whenever it does. */
-  onCrash: ((speed: number) => void) | null = null;
+  /** From 0, which is a car as good as new, to 1, which has broken down. */
+  damage = 0;
+  /** How long ago it broke down. */
+  brokenS = 0;
+  /** Whenever it hits something: how hard in m/s, where on the car, and which way that pushes it. All from the car, with x to its right and z to its back. */
+  onCrash: ((speed: number, at: { x: number; z: number; nx: number; nz: number }) => void) | null = null;
   /** How long it has been pushing against something without getting anywhere. */
   stuck = 0;
   private touching = 0;
+  /** Trees and lamp posts */
+  private readonly round: readonly { x: number; z: number; r: number }[];
 
-  constructor(readonly city: City, start: Place) { this.put(start); }
+  constructor(readonly city: City, start: Place) { this.round = [...city.trees, ...city.posts]; this.put(start); }
+
+  get broken(): boolean { return this.damage >= 1; }
+  repair(): void { this.damage = this.brokenS = 0; }
 
   put(p: Place): void {
     Object.assign(this, { x: p.x, z: p.z, heading: p.heading, vx: 0, vz: 0, yawRate: 0, wheels: 0, throttle: 0, skidding: false, stuck: 0, touching: 0 });
+    this.repair();
   }
 
   /** Forwards, in m/s. */
@@ -46,13 +56,15 @@ export class DriveWorld {
     const g = gearOf(d.gear), way = d.gear === -1 ? -1 : 1;
     let u = this.speed, v = this.slide;
     const brake = d.handbrake;
-    this.throttle = towards(this.throttle, d.gear !== 0 ? 1 : 0, dt / C.throttleS);
+    this.throttle = towards(this.throttle, d.gear !== 0 && !this.broken ? 1 : 0, dt / C.throttleS);
 
     // ---- how fast ----
     // It eases off in a corner, because there is no pedal to do it with.
-    const top = g.top * (1 - (1 - C.cornerTop) * Math.abs(d.steer) * (d.gear === 1 ? 1 : 0)), revs = Math.max(0, u * way) / top;
-    if (d.gear !== 0) {
-      if (revs < 1) u += way * g.pull * (1 - revs ** 2) * this.throttle * Math.max(0, 1 - brake * 2.5) * dt; // the handbrake cuts the engine well before it is all the way on
+    const power = 1 - C.damage.power * this.damage;
+    const top = g.top * power * (1 - (1 - C.cornerTop) * Math.abs(d.steer) * (d.gear === 1 ? 1 : 0)), revs = Math.max(0, u * way) / top;
+    if (this.broken) this.brokenS += dt;
+    else if (d.gear !== 0) {
+      if (revs < 1) u += way * g.pull * power * (1 - revs ** 2) * this.throttle * Math.max(0, 1 - brake * 2.5) * dt; // the handbrake cuts the engine well before it is all the way on
       else u = way * Math.max(top, u * way - C.easeOff * dt);
     }
     const slow = C.coast * (1 - this.throttle) + H.slow * brake;
@@ -86,7 +98,7 @@ export class DriveWorld {
 
     // ---- nose against a wall ----
     this.touching = Math.max(0, this.touching - dt);
-    const pushing = d.gear === 1 && brake < 0.5 && this.touching > 0 && Math.abs(this.speed) < 0.8;
+    const pushing = !this.broken && d.gear === 1 && brake < 0.5 && this.touching > 0 && Math.abs(this.speed) < 0.8;
     this.stuck = pushing ? this.stuck + dt : 0;
   }
 
@@ -107,7 +119,7 @@ export class DriveWorld {
           }
           break;
         }
-        for (const t of this.city.trees) {
+        for (const t of this.round) {
           const far = Math.hypot(x - t.x, z - t.z);
           if (far < r + t.r && far > 1e-6) { this.hit((x - t.x) / far, (z - t.z) / far, r + t.r - far, end); break; }
         }
@@ -129,7 +141,9 @@ export class DriveWorld {
     this.vx -= tx * rub;
     this.vz -= tz * rub;
     // The end that hit gets pushed round
-    this.yawRate += clamp((nx * Math.cos(this.heading) + nz * Math.sin(this.heading)) * end * into * C.spin, -3, 3);
-    if (into > 1.5) this.onCrash?.(into);
+    const s = Math.sin(this.heading), c = Math.cos(this.heading), right = nx * c + nz * s, back = -nx * s + nz * c;
+    this.yawRate += clamp(right * end * into * C.spin, -3, 3);
+    this.damage = Math.min(1, this.damage + Math.max(0, into - C.damage.from) * C.damage.each);
+    if (into > 1.5) this.onCrash?.(into, { x: -right * C.hit.r, z: -end * C.hit.out - back * C.hit.r, nx: right, nz: back });
   }
 }

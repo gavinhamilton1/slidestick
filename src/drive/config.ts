@@ -42,12 +42,16 @@ const car = {
   handbrake: { slow: 7.5, grip: 3.6, hold: 1.3, turn: 1.9 /* times the usual */, above: 4 /* m/s */ },
   skid: 1.6, // m/s sideways that marks the road
   bounce: 0.22, scrape: 0.25, spin: 0.35,
+  // Every knock harder than `from`, in m/s, adds up. At 1 the car breaks down, which is three flat-out crashes
+  damage: { from: 2.5, each: 0.028, power: 0.4 /* lost by then */, smoke: 0.4, bad: 0.7, stopS: 2.8 },
   stuckS: 0.6, // with its nose against something, before it says to use reverse
 };
 
 const city = {
   // T is towers, O offices, S shops, P a park and C an open car park for practising in
   plan: ['TSOPS', 'OCTSO', 'STPOT', 'SOSTC'],
+  // Along each side of a block, in metres from its corner. Everything is this far in from the road
+  posts: [6, 44], streetTrees: [14.5, 35.5], parked: [21.9, 28.1], postIn: 1.5,
   block: 50, road: 14, pavement: 3.5, seed: 7,
 };
 
@@ -62,7 +66,8 @@ const camera = {
 const screen = {
   roomMm: 3, share: 0.44, // how much of an upright screen the controls take
   wideShare: 0.5, wideSide: 0.3, // and of a wide one, up and down and on each side
-  maxPixelRatio: 2, stepS: 1 / 120, mostSteps: 12, skids: 500, puffs: 36,
+  maxPixelRatio: 1.6, stepS: 1 / 120, mostSteps: 12, skids: 500, puffs: 60,
+  slowMs: 21, leastPixelRatio: 0.8, // when frames take longer than this, it draws fewer pixels
 };
 
 export const DRIVE = { piece, reading, keys, car, city, mission, camera, screen };
