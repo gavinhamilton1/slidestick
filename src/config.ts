@@ -75,7 +75,7 @@ const pieceSet: PieceSetConfig = {
 };
 
 /**
- * The board game bases are closer together than the Slidesticks are, about
+ * The board game bases are closer together than the Slidebits are, about
  * 1.6 mm apart, so a 1 mm lead would turn most good readings away.
  */
 const boardTracker: TrackerConfig = { ...tracker, acquireMarginMm: 0.5 };
