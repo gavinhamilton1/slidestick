@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { clearTo, makeCity, type City } from '../../src/drive/city';
 import { DRIVE } from '../../src/drive/config';
 import { delivery, Mission, startOf } from '../../src/drive/mission';
-import { Driver, DriveReader, gearLevel, steerFor, type Driving } from '../../src/drive/reader';
+import { Driver, DriveReader, GEARS, gearLevel, steerFor, type Driving } from '../../src/drive/reader';
 import { DriveWorld } from '../../src/drive/world';
 import { driveDelivery, DT } from './driveBot';
 import { DEG, SCALE } from './helpers';
@@ -70,20 +70,21 @@ describe('the driving tapbit', () => {
     }
   });
 
-  it('reads all four gears and reverse, and drops into the nearest when it is let go between two', () => {
+  it('reads forward, neutral and reverse, and drops into the nearest when it is let go between two', () => {
     const { reader, send, gear } = rig();
-    for (const g of [1, 2, 3, 4, 3, 2, 1, 0]) { send([gear(g)]); expect(reader.gear).toBe(g); }
-    send([gear(2.3)]);
+    expect(reader.gear).toBe(0); // so that the car waits for you
+    for (const g of [0, 1, 0, -1, 1, -1]) { send([gear(g)]); expect(reader.gear).toBe(g); }
+    send([gear(0.7)]);
     send([]);
-    expect(reader.gear).toBe(2);
-    expect(reader.gearSlide.level).toBeCloseTo(gearLevel(2));
+    expect(reader.gear).toBe(1);
+    expect(reader.gearSlide.level).toBeCloseTo(gearLevel(1));
   });
 
   it('does not flicker between two gears', () => {
     const { reader, send, gear } = rig(), seen: number[] = [];
-    send([gear(1)]);
-    for (let i = 0; i < 40; i++) { send([gear(1.5 + (i % 2 ? 0.08 : -0.08))]); seen.push(reader.gear); }
-    expect(new Set(seen)).toEqual(new Set([1]));
+    send([gear(0)]);
+    for (let i = 0; i < 40; i++) { send([gear(0.5 + (i % 2 ? 0.08 : -0.08))]); seen.push(reader.gear); }
+    expect(new Set(seen)).toEqual(new Set([0]));
   });
 
   it('pulls the handbrake on, and takes it off when it is let go', () => {
@@ -97,8 +98,8 @@ describe('the driving tapbit', () => {
   it('needs 3 touches at the most, and never mixes the controls up with the frame 3 mm out', () => {
     for (const shift of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
       const { reader, send, wheel, gear, brake } = rig(false, { x: shift[0]!, y: shift[1]! });
-      for (let a = -135; a <= 135; a += 9) for (const g of [0, 1, 2, 3, 4]) {
-        send([wheel(a), gear(g), brake(g / 4)]);
+      for (let a = -135; a <= 135; a += 9) for (const g of GEARS) {
+        send([wheel(a), gear(g), brake((g + 1) / 2)]);
         expect([reader.wheel.id, reader.gearSlide.id, reader.brakeSlide.id]).toEqual([1, 2, 3]);
         expect(reader.gear).toBe(g);
         send([]);
@@ -133,10 +134,10 @@ describe('the driving tapbit', () => {
   it('works with the keyboard as well', () => {
     const { reader } = rig(true), d = new Driver();
     const go = (s: number) => { let r!: Driving; for (let i = 0; i < s * 60; i++) r = d.update(reader, 1e6, 1 / 60); return r; };
-    d.keys.add('arrowup'); d.keys.add('arrowleft');
-    expect(go(1)).toMatchObject({ holding: true, steer: -DRIVE.keys.most, gear: 1, handbrake: 0 });
-    d.keys.clear(); d.keys.add(' '); reader.setGear(3);
-    expect(go(1)).toMatchObject({ holding: false, steer: 0, gear: 3, handbrake: 1 });
+    d.keys.add('arrowleft'); reader.setGear(1);
+    expect(go(1)).toMatchObject({ steer: -DRIVE.keys.most, gear: 1, handbrake: 0 });
+    d.keys.clear(); d.keys.add(' '); reader.setGear(-1);
+    expect(go(1)).toMatchObject({ steer: 0, gear: -1, handbrake: 1 });
   });
 });
 
@@ -150,56 +151,49 @@ function lonely(solid: City['solid'] = []) {
 }
 
 describe('the car', () => {
-  it('goes while the wheel is held, and rolls to a stop when it is let go', () => {
+  it('sets off by itself in forward, and rolls to a stop in neutral', () => {
     const { w, run } = lonely();
-    run(3, {});
+    run(2, { gear: 0 });
+    expect(w.speed).toBe(0);
+    run(3, { holding: false }); // whether or not anybody is steering
     expect(w.speed).toBeGreaterThan(8);
     expect(w.z).toBeLessThan(-10); // north
-    run(1, { holding: false });
+    run(1, { gear: 0 });
     expect(w.speed).toBeGreaterThan(5);
-    run(8, { holding: false });
+    run(8, { gear: 0 });
     expect(w.speed).toBe(0);
   });
 
-  it('has a top speed in each gear, and each one is a lot faster than the last', () => {
-    let last = 0;
-    for (const [i, g] of C.gears.entries()) {
-      const { w, run } = lonely();
-      for (let k = 1; k <= i; k++) run(6, { gear: k });
-      run(25, { gear: i + 1 });
-      expect(w.speed).toBeGreaterThan(g.top * 0.85);
-      expect(w.speed).toBeLessThanOrEqual(g.top);
-      expect(w.speed).toBeGreaterThan(last * 1.3);
-      last = w.speed;
-    }
-  });
-
-  it('gets away much better by going up through the gears than in fourth', () => {
-    const up = lonely(), top = lonely();
-    up.run(1.8, { gear: 1 }); up.run(3, { gear: 2 }); up.run(3.2, { gear: 3 });
-    top.run(8, { gear: 4 });
-    expect(up.w.speed).toBeGreaterThan(top.w.speed * 2.5);
-    expect(top.w.speed).toBeGreaterThan(1); // but it never stalls
-  });
-
-  it('slows down when you change down', () => {
+  it('has a top speed, and gets near it in a few seconds', () => {
     const { w, run } = lonely();
-    run(2, {}); run(4, { gear: 2 }); run(10, { gear: 3 });
-    const before = w.speed;
-    run(1, { gear: 1 });
-    expect(before - w.speed).toBeGreaterThan(4);
+    run(5, {});
+    expect(w.speed).toBeGreaterThan(C.forward.top * 0.9);
+    run(20, {});
+    expect(w.speed).toBeLessThanOrEqual(C.forward.top);
+  });
+
+  it('eases off by itself, so that a corner fits in the road at top speed', () => {
+    const { w, run } = lonely(), road = DRIVE.city.road;
+    run(10, {});
+    const z = w.z, before = w.speed;
+    let across = Infinity;
+    run(3, { steer: DRIVE.keys.most }, () => { if (w.heading < Math.PI / 2) across = z - w.z; });
+    expect(across).toBeLessThan(road * 1.05);
+    expect(w.speed).toBeLessThan(before * 0.65);
+    run(4, {});
+    expect(w.speed).toBeGreaterThan(before * 0.9); // and then it picks up again
   });
 
   it('turns the way that the wheel does, and tighter when it is slower', () => {
-    const wide = (gear: number) => {
+    const wide = (speed: number) => {
       const { w, run } = lonely();
-      for (let k = 1; k <= gear; k++) run(7, { gear: k });
-      run(1, { gear, steer: 1 });
+      w.vz = -speed;
+      run(0.4, { steer: 1 });
       expect(w.yawRate).toBeGreaterThan(0);
       return Math.hypot(w.vx, w.vz) / w.yawRate;
     };
-    expect(wide(1)).toBeLessThan(12); // round a corner in this city
-    expect(wide(3)).toBeGreaterThan(wide(1) * 2);
+    expect(wide(7)).toBeLessThan(12); // round a corner in this city
+    expect(wide(16)).toBeGreaterThan(wide(7) * 1.5);
     const { w, run } = lonely();
     run(2, {}); run(1, { steer: -1 });
     expect(w.heading).toBeLessThan(-0.3);
@@ -209,8 +203,8 @@ describe('the car', () => {
     const corner = (handbrake: number) => {
       const { w, run } = lonely();
       let most = 0;
-      run(2, {}); run(5, { gear: 2 });
-      run(0.9, { gear: 2, steer: 1, handbrake }, () => { most = Math.max(most, Math.abs(w.slide)); });
+      run(5, {});
+      run(0.9, { steer: 1, handbrake }, () => { most = Math.max(most, Math.abs(w.slide)); });
       return { w, run, most, turned: w.heading };
     };
     const grip = corner(0), slide = corner(1);
@@ -218,19 +212,21 @@ describe('the car', () => {
     expect(slide.most).toBeGreaterThan(5);
     expect(slide.w.skidding).toBe(true);
     expect(slide.turned).toBeGreaterThan(grip.turned * 1.2);
-    slide.run(1.2, { gear: 2 });
+    slide.run(1.2, {});
     expect(Math.abs(slide.w.slide)).toBeLessThan(0.5);
     expect(slide.w.speed).toBeGreaterThan(5);
   });
 
-  it('is stopped and held by the handbrake, even with the wheel held', () => {
+  it('is stopped and held by the handbrake, even in forward', () => {
     const { w, run } = lonely();
-    run(2, {}); run(4, { gear: 2 });
+    run(5, {});
     run(3, { handbrake: 1 });
     expect(Math.hypot(w.vx, w.vz)).toBeLessThan(0.05);
     const z = w.z;
     run(2, { handbrake: 1 });
     expect(w.z).toBeCloseTo(z, 2);
+    run(3, {}); run(8, { handbrake: 0.45 }); // and halfway on is enough
+    expect(Math.hypot(w.vx, w.vz)).toBeLessThan(0.05);
   });
 
   it('never goes through a wall, at any speed or angle', () => {
@@ -241,7 +237,7 @@ describe('the car', () => {
       w.vx = Math.sin(heading) * 37; w.vz = -Math.cos(heading) * 37;
       let hits = 0;
       w.onCrash = () => hits++;
-      run(6, { gear: 4 }, () => expect(w.z).toBeGreaterThan(-60 + 0.9));
+      run(10, {}, () => expect(w.z).toBeGreaterThan(-60 + 0.9));
       expect(hits).toBeGreaterThan(0);
     }
   });
@@ -251,29 +247,29 @@ describe('the car', () => {
     run(6, {});
     expect(w.stuck).toBeGreaterThan(C.stuckS);
     const at = w.z;
-    run(2, { gear: 0 });
+    run(2, { gear: -1 });
     expect(w.stuck).toBe(0);
     expect(w.z).toBeGreaterThan(at + 5);
   });
 
   it('reverses slowly, and the back goes the way that the wheel is turned', () => {
     const { w, run } = lonely();
-    run(4, { gear: 0 });
+    run(4, { gear: -1 });
     expect(w.speed).toBeLessThan(-C.reverse.top * 0.85);
     expect(w.speed).toBeGreaterThanOrEqual(-C.reverse.top);
-    run(1, { gear: 0, steer: 1 });
+    run(1, { gear: -1, steer: 1 });
     expect(w.heading).toBeLessThan(-0.3); // so the nose swings left
     expect(w.x).toBeGreaterThan(0); // and it backs away to the right
-    run(2, { gear: 0, handbrake: 1 });
+    run(2, { gear: -1, handbrake: 1 });
     expect(w.speed).toBeCloseTo(0);
   });
 
   it('slows down before it changes direction, both ways', () => {
     const { w, run } = lonely();
     run(3, {});
-    run(0.5, { gear: 0 });
+    run(0.5, { gear: -1 });
     expect(w.speed).toBeGreaterThan(3);
-    run(3, { gear: 0 });
+    run(3, { gear: -1 });
     expect(w.speed).toBeLessThan(-3);
     run(3, {});
     expect(w.speed).toBeGreaterThan(3);
@@ -292,7 +288,7 @@ describe('the city', () => {
     const w = new DriveWorld(city, startOf(city));
     for (const heading of [0, 1, 2, 3, 4, 5, 6]) {
       w.put({ ...startOf(city), heading });
-      for (let i = 0; i < 60 / DT; i++) w.step(DT, { holding: true, steer: Math.sin(i / 900) * 0.4, gear: 4, handbrake: 0 });
+      for (let i = 0; i < 60 / DT; i++) w.step(DT, { holding: true, steer: Math.sin(i / 900) * 0.4, gear: 1, handbrake: 0 });
       expect(Math.abs(w.x)).toBeLessThan(city.halfW);
       expect(Math.abs(w.z)).toBeLessThan(city.halfD);
       expect([w.x, w.z, w.heading].every(Number.isFinite)).toBe(true);
@@ -307,11 +303,10 @@ describe('the city', () => {
 });
 
 describe('the delivery', () => {
-  it('can be done with only the wheel, the gears and the handbrake', () => {
+  it('can be done in forward all the way, with the wheel and the handbrake', () => {
     const r = driveDelivery();
     expect(r.done).toBe(true);
     expect(r.crashes).toEqual([]);
-    expect(r.gears.length).toBeGreaterThan(1);
     expect(r.t).toBeGreaterThan(15);
     expect(r.t).toBeLessThan(60);
   });

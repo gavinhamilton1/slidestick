@@ -302,7 +302,7 @@ export class DriveScene {
     this.dip += (Math.max(-0.04, Math.min(0.04, push * 0.004)) - this.dip) * ease;
     body.rotation.set(this.dip, 0, this.lean);
     stop.color.set(d.handbrake > 0.1 ? '#ff4a4a' : '#7a1d25');
-    reversing.color.set(d.gear === 0 ? '#ffffff' : '#a9927a');
+    reversing.color.set(d.gear === -1 ? '#ffffff' : '#a9927a');
     this.mark(dt);
 
     if (this.marker.visible) {
@@ -314,7 +314,7 @@ export class DriveScene {
     this.sun.target.position.set(w.x, 0, w.z);
     this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 120);
     // It turns round once the car has stopped going forwards, so that you can look before you back up.
-    this.behind = d.gear === 0 && (this.behind || u < 0.5);
+    this.behind = d.gear === -1 && (this.behind || u < 0.5);
     this.follow(dt, now);
     this.renderer.render(this.scene, this.camera);
   }

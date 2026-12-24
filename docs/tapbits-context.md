@@ -171,7 +171,7 @@ This is a playpen rather than a game, with no score, levels or losing. There are
 
 ### Street Shift
 
-A driving game that is still a first version, at `/play/drive/`, and the games page doesn't link to it yet. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for four gears and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. Holding the wheel is what makes the car go, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
+A driving game that is still a first version, at `/play/drive/`, and the games page doesn't link to it yet. You drive round a small 3D city, either freely or to deliver a parcel. It has a printed piece of its own, with a steering wheel, a slider for forward, neutral and reverse, and a handbrake, which needs 3 touches and hasn't been printed yet. The car sets off by itself in forward, so there are no pedals. Everything about it is in [street-shift-brief.md](street-shift-brief.md).
 
 ### The games page and the test tools
 

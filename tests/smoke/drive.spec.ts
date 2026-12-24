@@ -39,12 +39,10 @@ test('the keyboard drives, changes gear, slides and stops', async ({ page }) => 
   await open(page, 1);
   await shot(page, 'menu');
   await press(page, 'Free drive');
-  await expect(page.getByText('Hold the up arrow to drive')).toBeVisible();
-  await page.keyboard.down('ArrowUp');
-  await expect(page.getByText('Now change up to second')).toBeVisible();
-  const first = (await car(page)).speed;
-  await page.keyboard.press('2');
-  await page.waitForFunction((v) => window.drive.world.speed > v * 1.4, first);
+  await expect(page.getByText('Press up to set off')).toBeVisible();
+  expect((await car(page)).speed).toBe(0);
+  await page.keyboard.press('ArrowUp'); // once is enough
+  await page.waitForFunction(() => window.drive.world.speed > 12);
   expect((await car(page)).z).toBeLessThan(108);
   await shot(page, 'street');
   await page.keyboard.down('ArrowRight');
@@ -62,10 +60,11 @@ test('the mouse can turn the wheel and pick a gear', async ({ page }) => {
   await open(page, 1);
   await press(page, 'Free drive');
   const at = (c: 'wheel' | 'gear', x: number, y: number) => page.evaluate(([k, dx, dy]) => { const { places, pxPerMm: s } = window.drive.layout; return [(places[k].x + dx) * s, (places[k].y + dy) * s] as const; }, [c, x, y] as const);
-  await page.mouse.click(...(await at('gear', 0, -12)));
-  await page.waitForFunction(() => window.drive.now.gear === 3);
-  await page.mouse.click(...(await at('gear', 0, 12)));
+  await page.mouse.click(...(await at('gear', 0, -16)));
   await page.waitForFunction(() => window.drive.now.gear === 1);
+  await page.mouse.click(...(await at('gear', 0, 0)));
+  await page.waitForFunction(() => window.drive.now.gear === 0);
+  await page.mouse.click(...(await at('gear', 0, -16)));
   await page.mouse.move(...(await at('wheel', 0, -36)));
   await page.mouse.down();
   await page.mouse.move(...(await at('wheel', 36, 0)), { steps: 12 });
@@ -79,25 +78,25 @@ test('reverse gets you away from a wall', async ({ page }) => {
   await press(page, 'Free drive');
   // Facing the barrier at the bottom of the map
   await page.evaluate(() => { const w = window.drive.world; w.put({ x: w.x, z: w.city.halfD - 8, heading: Math.PI }); });
-  await page.keyboard.down('ArrowUp');
-  await expect(page.getByText('Stuck? Press R for reverse')).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText('Stuck? Press down for reverse')).toBeVisible();
   const { z } = await car(page);
-  await page.keyboard.press('r');
+  await page.keyboard.press('ArrowDown');
   await expect(page.getByText('Reversing')).toBeVisible();
   await page.waitForFunction((from) => window.drive.world.z < from - 4, z);
-  await expect(page.locator('[data-gear="0"]')).toHaveAttribute('data-on', '');
+  await expect(page.locator('[data-gear="-1"]')).toHaveAttribute('data-on', '');
   // The camera looks where the car is going, and turns back for the next gear.
   const off = () => { const { scene, world } = window.drive; return Math.cos(scene.facing - world.heading); };
   await page.waitForFunction(`(${off})() < -0.98`);
   await shot(page, 'reverse');
-  await page.keyboard.press('1');
+  await page.keyboard.press('ArrowUp');
   await page.waitForFunction(`(${off})() > 0.98`);
 });
 
 test('it stops when it is paused, and carries on from there', async ({ page }) => {
   await open(page, 1);
   await press(page, 'Free drive');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.press('ArrowUp');
   await page.waitForFunction(() => window.drive.world.speed > 6);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
@@ -114,9 +113,9 @@ test('it stops when it is paused, and carries on from there', async ({ page }) =
 test('the delivery ends when you stop in the ring, and not before', async ({ page }) => {
   await open(page, 1);
   await press(page, 'Special delivery');
-  await expect(page.getByRole('status')).toContainText('Hold the up arrow');
-  await page.evaluate(() => { const { world: w, mission: m } = window.drive; w.put({ x: m!.job.goal.x, z: m!.job.goal.z + 26, heading: 0 }); });
-  await page.keyboard.down('ArrowUp');
+  await expect(page.getByRole('status')).toContainText('Press up to set off');
+  await page.evaluate(() => { const { world: w, mission: m } = window.drive; w.put({ x: m!.job.goal.x, z: m!.job.goal.z + 45, heading: 0 }); });
+  await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('status')).toContainText(/Special delivery · \d+ m/);
   await shot(page, 'delivery');
   await page.waitForFunction(() => document.querySelector('[role=status]')!.textContent === 'Handbrake on to stop');
@@ -132,7 +131,7 @@ test('it runs under the security rules that the website is served with', async (
   page.on('console', (m) => { if (m.type() === 'error' || /Content Security|Refused/.test(m.text())) problems.push(m.text()); });
   await open(page, 1, 'http://localhost:5198');
   await press(page, 'Free drive');
-  await page.keyboard.down('ArrowUp');
+  await page.keyboard.press('ArrowUp');
   await page.waitForFunction(() => window.drive.world.speed > 6);
   // The city is really there, and not a blank screen
   const colours = await page.evaluate(() => new Promise<number>((done) => requestAnimationFrame(() => {
@@ -156,7 +155,7 @@ test.describe('offline', () => {
     await context.setOffline(true);
     await open(page, 1, site);
     await press(page, 'Free drive');
-    await page.keyboard.down('ArrowUp');
+    await page.keyboard.press('ArrowUp');
     await page.waitForFunction(() => window.drive.world.speed > 5);
   });
 });
@@ -167,14 +166,14 @@ test.describe('on a tablet', () => {
   test('one hand steers while the other changes gear and pulls the handbrake', async ({ page }) => {
     await open(page, 0);
     await press(page, 'Free drive');
-    await expect(page.getByText('Hold the wheel to drive')).toBeVisible();
+    await expect(page.getByText('Push the gears up to F to set off')).toBeVisible();
     await fingers(page);
     await finger(page, 1, rim(-60));
+    await finger(page, 2, ['gear', 0, -16]);
+    await finger(page, 2, null);
     await page.waitForFunction(() => window.drive.world.speed > 5); // going, and still straight
     expect((await car(page)).heading).toBeCloseTo(0, 5);
-    await finger(page, 2, ['gear', 0, 0]);
-    await finger(page, 2, null);
-    expect(await page.evaluate(() => window.drive.reader.gear)).toBe(2);
+    expect(await page.evaluate(() => window.drive.reader.gear)).toBe(1);
     await page.waitForFunction(() => window.drive.world.speed > 12);
     for (let a = -60; a <= 30; a += 10) await finger(page, 1, rim(a));
     await finger(page, 3, ['brake', 0, 11]);
@@ -206,9 +205,9 @@ test.describe('on a tablet', () => {
     await finger(page, 1, rim(45));
     expect(await page.evaluate(() => (window.drive.reader.angle * 180) / Math.PI)).toBeCloseTo(45, 0);
     await finger(page, 1, rim(0));
-    await finger(page, 2, ['gear', 0, 0]);
+    await finger(page, 2, ['gear', 0, -16]);
     await finger(page, 3, ['brake', 0, -11]);
-    await page.waitForFunction(() => window.drive.now.gear === 2 && window.drive.now.handbrake === 0 && window.drive.world.speed > 5);
+    await page.waitForFunction(() => window.drive.now.gear === 1 && window.drive.now.handbrake === 0 && window.drive.world.speed > 5);
     expect(await page.evaluate(() => [window.drive.reader.most, window.drive.reader.strays])).toEqual([3, 0]);
     await shot(page, 'printed');
     await press(page, 'Pause');

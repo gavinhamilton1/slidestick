@@ -1,6 +1,6 @@
 import { DRIVE } from './config';
 import type { Layout } from './layout';
-import { gearLevel, type DriveReader, type Driving } from './reader';
+import { GEARS, gearLevel, type DriveReader, type Driving } from './reader';
 
 const P = DRIVE.piece;
 
@@ -30,7 +30,7 @@ export class ControlsView {
         </g>
       </g>
       <g transform="translate(${gear.x} ${gear.y})">${slot(G)}
-        ${[0, 1, 2, 3, 4].map((n) => `<text data-gear="${n}" x="-12.5" y="${G * (0.5 - gearLevel(n)) + 2.4}">${n || 'R'}</text>`).join('')}
+        ${GEARS.map((n) => `<text data-gear="${n}" x="-12.5" y="${G * (0.5 - gearLevel(n)) + 2.4}">${'RNF'[n + 1]}</text>`).join('')}
         ${cap('gear')}<text class="name" y="${G / 2 + 16}">GEAR</text></g>
       <g transform="translate(${brake.x} ${brake.y})">${slot(B)}${cap('brake')}<text class="name" y="${B / 2 + 16}">BRAKE</text></g>`;
     const part = (n: string) => this.el.querySelector<SVGElement>(`[data-part="${n}"]`)!;
@@ -48,6 +48,6 @@ export class ControlsView {
     const level = r.brakeSlide.held ? r.brakeSlide.level : 1 - d.handbrake;
     this.brake.setAttribute('transform', `translate(0 ${(P.brake.travel * (0.5 - level)).toFixed(2)})`);
     this.brake.toggleAttribute('data-held', d.handbrake > 0);
-    this.numbers.forEach((n, i) => n.toggleAttribute('data-on', d.gear === i));
+    this.numbers.forEach((n, i) => n.toggleAttribute('data-on', d.gear === GEARS[i]));
   }
 }

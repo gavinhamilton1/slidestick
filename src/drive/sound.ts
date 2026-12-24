@@ -41,7 +41,7 @@ export class DriveSound {
   resume(): void { void this.ctx.resume().catch(() => {}); }
   pause(): void { void this.ctx.suspend().catch(() => {}); }
 
-  /** `revs` is 1 at the top of a gear, and `slip` is how much the tyres are sliding, from 0 to 1. */
+  /** `revs` is 1 at top speed, and `slip` is how much the tyres are sliding, from 0 to 1. */
   update(revs: number, throttle: number, slip: number): void {
     const t = this.ctx.currentTime, hz = 42 + 105 * Math.min(1.25, revs);
     for (const o of this.notes) o.frequency.setTargetAtTime(hz, t, 0.05);

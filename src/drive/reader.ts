@@ -4,14 +4,17 @@ import { DRIVE } from './config';
 
 const P = DRIVE.piece, R = DRIVE.reading;
 
+/** Reverse, neutral or forward. In forward and reverse the car goes by itself. */
+export type Gear = -1 | 0 | 1;
+export const GEARS = [-1, 0, 1] as const;
+
 /** What the driver is doing, however they are doing it. */
 export interface Driving {
-  /** A hand is on the wheel, which is what makes the car go. */
+  /** A hand is on the wheel. */
   holding: boolean;
   /** From -1, all the way left, to 1. */
   steer: number;
-  /** 1 to 4, or 0 for reverse. */
-  gear: number;
+  gear: Gear;
   /** From 0, off, to 1. */
   handbrake: number;
 }
@@ -29,7 +32,7 @@ export function handbrakeFor(level: number): number {
 }
 
 /** Where a gear is on its slider, from 0 to 1. */
-export const gearLevel = (gear: number): number => gear / 4;
+export const gearLevel = (gear: number): number => (gear + 1) / 2;
 
 /** The middle of each control, in mm from the top left of the screen. */
 export interface Places { wheel: Point; gear: Point; brake: Point }
@@ -43,7 +46,7 @@ export interface Places { wheel: Point; gear: Point; brake: Point }
 export class DriveReader {
   /** Radians, clockwise from straight ahead. */
   angle = 0;
-  gear = 1;
+  gear: Gear = 0;
   handbrake = 0;
   strays = 0;
   most = 0;
@@ -96,8 +99,8 @@ export class DriveReader {
   }
 
   /** Puts it in a gear, for the keyboard. */
-  setGear(gear: number): void {
-    this.gear = clamp(gear, 0, 4);
+  setGear(gear: Gear): void {
+    this.gear = gear;
     if (!this.gearSlide.held) this.gearSlide.level = gearLevel(this.gear);
   }
 
@@ -120,9 +123,9 @@ export class DriveReader {
       this.angle = clamp(this.angle, -P.lock, P.lock);
     }
     this.turnedBefore = w.turned;
-    // It has to be a bit more than halfway to the next gear, and wherever it is let go it drops into the nearest.
-    const g = this.gearSlide, wants = g.level * 4;
-    if (g.held) { if (Math.abs(wants - this.gear) > 0.5 + R.gearSlack) this.gear = Math.round(wants); }
+    // It has to be a bit more than halfway to the next place, and wherever it is let go it drops into the nearest.
+    const g = this.gearSlide, wants = g.level * 2 - 1;
+    if (g.held) { if (Math.abs(wants - this.gear) > 0.5 + R.gearSlack) this.gear = (Math.round(g.level * 2) - 1) as Gear; }
     else g.level = gearLevel(this.gear);
     // A spring takes the handbrake off, and the screen can't see it once it has been let go in any case.
     const b = this.brakeSlide;
@@ -144,10 +147,10 @@ export class Driver {
     reader.settle(t, dt);
     const hands = steerFor(reader.angle), holding = reader.holding(t);
     return {
-      holding: holding || on('arrowup', 'w'),
+      holding,
       steer: holding || Math.abs(hands) > Math.abs(this.steer) ? hands : this.steer,
       gear: reader.gear,
-      handbrake: Math.max(reader.handbrake, on(' ', 'arrowdown', 's') ? 1 : 0),
+      handbrake: Math.max(reader.handbrake, on(' ') ? 1 : 0),
     };
   }
 }

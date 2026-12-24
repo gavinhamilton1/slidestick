@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: CC-BY-4.0
 //
 // A steering wheel for driving games, which clamps onto a tablet held upright: one hand steers, and the other
-// works a gear slider that clicks into five places, reverse and four gears, and a handbrake that springs back when you let it go.
+// works a gear slider that clicks into forward, neutral and reverse, and a handbrake that springs back when you let it go.
 // The clamps, sliders and pillars are the same as the DJ deck's, so this needs ../deck/Deck.scad next to it.
 //
 // Only what you touch is conductive. No glue or supports.
@@ -21,7 +21,7 @@
 use <../deck/Deck.scad>
 
 part = "assembled"; // [assembled, exploded, section_wheel, section_gear, section_brake, frame, clamps, wheel, sliders, pillars, pillars_loose]
-gear   = 1;         // assembled views: 1 to 4, or 0 for reverse
+gear   = 0;         // assembled views: 1 is forward, 0 is neutral and -1 is reverse
 pulled = 0;         // assembled views: the handbrake, from 0 to 1
 turned = 0;         // assembled views: the wheel, clockwise in degrees
 tablet = [179.5, 7]; // assembled views: how wide and thick the tablet is
@@ -38,9 +38,9 @@ fit     = 0.35;
 
 /* [Where things are] from the front left corner. src/drive/config.ts has the same, from the middle */
 wheel_at = [47, 48];
-gear_at  = [106, 57.5];   // halfway along
+gear_at  = [106, 65.5];   // halfway along
 brake_at = [131, 70];   // halfway along
-gear_travel  = 48;     // 12 between each place
+gear_travel  = 32;     // 16 between each place
 brake_travel = 22;
 lock = 135;             // each way
 
@@ -204,7 +204,7 @@ module frame() difference() {
     // gears
     translate([gear_at.x - gear_w/2, gear_y0, ledge_z]) cube([gear_w, gear_l, 50]);
     translate([gear_at.x - foot_d/2 - 1.1, gear_at.y - gear_travel/2 - foot_d/2 - 1.1, -1]) cube([foot_d + 2.2, gear_travel + foot_d + 2.2, 50]);
-    for (g = [0:4]) notch(gear_y(g) - slide_l/2 - arm_l + 1.9);
+    for (g = [-1:1]) notch(gear_y(g) - slide_l/2 - arm_l + 1.9);
     // handbrake
     translate([brake_at.x - gear_w/2, guide_y - eps, ledge_z]) cube([gear_w, brake_top - guide_y, 50]);
     translate([brake_at.x - foot_d/2 - 1.1, brake_at.y - brake_travel/2 - foot_d/2 - 1.1, -1]) cube([foot_d + 2.2, brake_travel + foot_d + 2.2, 50]);
@@ -213,13 +213,13 @@ module frame() difference() {
         // The spring slides in under these from the handbrake's end
         for (y = [pocket_y + 6, pocket_y + pocket_l/2 - 1.5, guide_y - 10]) translate([brake_at.x - pocket_w/2 - 1, y, H - bar_t]) cube([pocket_w + 2, 3, bar_t]);
     }
-    for (g = [0:4]) label(g == 0 ? "R" : str(g), 94.2, gear_y(g), 4.5);
+    for (g = [-1:1]) label(["R", "N", "F"][g + 1], 94, gear_y(g), 4.5);
     label("GEAR", gear_at.x, D - 2.7, 2.6);
     label("BRAKE", brake_at.x, D - 2.7, 2.6);
 }
 
 // ---------- views ----------
-function gear_y(g) = gear_at.y + gear_travel*(g/4 - 0.5);
+function gear_y(g) = gear_at.y + gear_travel*g/2;
 module gear_there(g = gear) translate([gear_at.x, gear_y(g), 0]) children();
 module brake_there(p = pulled) translate([brake_at.x, off_y - brake_travel*p, 0]) children();
 module spring_there(p = pulled) translate([brake_at.x, pocket_y, ledge_z + 0.15]) brake_spring(pocket_l - 1 - brake_travel*p);
@@ -262,14 +262,14 @@ else if (part == "section_gear") cut_x(gear_at.x);
 else if (part == "section_brake") cut_x(brake_at.x);
 // These should all come out empty: the frame against what moves, with the wheel at `turned`, and then the moving parts against each other
 else if (part == "clash_wheel") intersection() { frame(); translate([0, 0, eps]) wheel_there() { wheel(); translate([0, contact_r, 0]) pillar(wheel_top); } }
-else if (part == "clash_gear") intersection() { frame(); translate([0, 0, eps]) for (g = [0:4]) gear_there(g) { gear_slider(); pillar(top_z); } }
+else if (part == "clash_gear") intersection() { frame(); translate([0, 0, eps]) for (g = [-1:1]) gear_there(g) { gear_slider(); pillar(top_z); } }
 else if (part == "clash_brake") intersection() { frame(); translate([0, 0, eps]) for (p = [0, 1]) { brake_there(p) { brake_slider(); pillar(top_z); } spring_there(p); } }
 else if (part == "clash_moving") {
-    for (p = [0, 0.5, 1]) { intersection() { brake_there(p) brake_slider(); spring_there(p); } for (g = [0:4]) intersection() { brake_there(p) brake_slider(); gear_there(g) gear_slider(); } }
-    for (g = [0:4], a = [0, 90]) intersection() { gear_there(g) gear_slider(); wheel_there(a) wheel(); }
-    intersection() { clamped(); union() { wheel_there() wheel(); gear_there(0) gear_slider(); brake_there(1) brake_slider(); } }
+    for (p = [0, 0.5, 1]) { intersection() { brake_there(p) brake_slider(); spring_there(p); } for (g = [-1:1]) intersection() { brake_there(p) brake_slider(); gear_there(g) gear_slider(); } }
+    for (g = [-1:1], a = [0, 90]) intersection() { gear_there(g) gear_slider(); wheel_there(a) wheel(); }
+    intersection() { clamped(); union() { wheel_there() wheel(); gear_there(-1) gear_slider(); brake_there(1) brake_slider(); } }
 }
 // And these two shouldn't: just past the end of its turn the wheel meets the block, and between two gears the arms have to bend
 else if (part == "stop") intersection() { frame(); translate([0, 0, eps]) wheel_there(lock + 2) wheel(); }
-else if (part == "click") intersection() { frame(); translate([0, 0, eps]) gear_there(1.5) gear_slider(); }
+else if (part == "click") intersection() { frame(); translate([0, 0, eps]) gear_there(0.5) gear_slider(); }
 else assembled();

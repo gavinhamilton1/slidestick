@@ -6,7 +6,7 @@ const piece = {
   frame: { w: 150, h: 96, corner: 7, front: 13 /* holds the clamps, and is only on the printed one */ },
   needsMm: 132, // of screen from side to side, so that all of the contacts are on it
   wheel: { x: -28, y: 0, r: 43, contactR: 32 }, // the contact is at the top when it points straight ahead
-  gear: { x: 31, y: -9.5, travel: 48, across: false }, // reverse is nearest the player, and then first
+  gear: { x: 31, y: -17.5, travel: 32, across: false }, // reverse is nearest the player, then neutral, then forward
   brake: { x: 56, y: -22, travel: 22, across: false }, // off is furthest from the player
   cap: { w: 18, l: 18 }, // of a slider
   edgeMm: 15, // from the frame to the bottom of the screen, which leaves room for the front of it
@@ -16,7 +16,7 @@ const piece = {
 const reading = {
   dead: 2 * DEG, // this near to straight is straight
   curve: 1.35, // above 1 makes the middle of the wheel gentler
-  gearSlack: 0.12, // of a gear, past halfway, before it changes. Stops it flickering between two
+  gearSlack: 0.12, // of the way between two places, past halfway, before it changes. Stops it flickering
   brakeDead: 0.08, // the first part of the handbrake does nothing, so resting a finger on it is safe
   brakeFull: 0.85,
   gapMs: 250, // a hand that comes back within this never let go
@@ -30,12 +30,11 @@ const car = {
   hit: { r: 1.02, out: 1.23 }, // it collides as two circles, this far in front and behind
   wheelbase: 2.7,
   steer: 34 * DEG, steerFast: 9 * DEG, fastAt: 32, // the front wheels turn less at speed
-  // What each gear pulls with, and the fastest it goes, in m/s
-  gears: [{ pull: 7.5, top: 9.5 }, { pull: 5.2, top: 17.5 }, { pull: 3.7, top: 26.5 }, { pull: 2.8, top: 37 }],
-  reverse: { pull: 5.5, top: 6.5 },
-  bogBelow: 0.4, bogLeast: 0.16, // a high gear at a low speed hardly pulls. Parts of its top speed, and of its pull
-  engineBrake: 5.5, // changing down when you are going too fast for it
-  coast: 1.7, drag: 0.0006, // letting go of the wheel, and the air
+  // What the engine pulls with, and the fastest it goes, in m/s
+  forward: { pull: 7, top: 16 }, reverse: { pull: 5.5, top: 6.5 },
+  cornerTop: 0.5, // of its top speed with the wheel all the way round, so that it eases off by itself
+  easeOff: 9, // slowing down to that. A full turn at top speed has to fit in a road
+  coast: 2.6, drag: 0.0006, // in neutral, and the air
   throttleS: 0.15,
   grip: 11, // the most the tyres hold sideways, in m/s²
   hold: 9, // how quickly they stop a slide, per second

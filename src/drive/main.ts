@@ -12,7 +12,7 @@ import { ControlsView } from './controls';
 import './drive.css';
 import { layoutFor } from './layout';
 import { delivery, Mission, startOf } from './mission';
-import { Driver, DriveReader, type Driving } from './reader';
+import { Driver, DriveReader, type Driving, type Gear } from './reader';
 import { DriveScene } from './scene';
 import { DriveSound } from './sound';
 import { DriveWorld } from './world';
@@ -21,6 +21,7 @@ const S = DRIVE.screen, P = DRIVE.piece;
 type Phase = 'start' | 'on' | 'paused' | 'done';
 const HANDS = ['fingers', 'printed'] as const;
 const MPH = 2.237;
+const GEAR_KEYS: Readonly<Record<string, Gear>> = { arrowup: 1, w: 1, f: 1, n: 0, arrowdown: -1, s: -1, r: -1 };
 
 async function start(root: HTMLElement): Promise<void> {
   root.innerHTML = `
@@ -47,8 +48,8 @@ async function start(root: HTMLElement): Promise<void> {
 
   let phase: Phase = 'start', hands = choice('drive.hands', HANDS, 'fingers');
   let reader: DriveReader | null = null, mission: Mission | null = null, sound: DriveSound | null = null;
-  let now: Driving = { holding: false, steer: 0, gear: 1, handbrake: 0 };
-  const done = { drive: false, gear: false, brake: false };
+  let now: Driving = { holding: false, steer: 0, gear: 0, handbrake: 0 };
+  const done = { drive: false, brake: false };
   const printed = () => kind === 'touch' && hands === 'printed';
   const go = (p: Phase) => { phase = p; stage.dataset.phase = p; menu.hidden = p === 'on'; };
   const heading = (text: string) => Object.assign(document.createElement('h1'), { textContent: text });
@@ -57,7 +58,7 @@ async function start(root: HTMLElement): Promise<void> {
   function resize(): void {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    const l = layoutFor(w, h, printed() ? scale.pxPerMm : null), gear = reader?.gear ?? 1;
+    const l = layoutFor(w, h, printed() ? scale.pxPerMm : null), gear = reader?.gear ?? 0;
     letGo();
     reader = new DriveReader(l.places, l.pxPerMm, !printed());
     reader.setGear(gear);
@@ -86,7 +87,7 @@ async function start(root: HTMLElement): Promise<void> {
     letGo();
     mission = job && new Mission(job);
     world.put(job?.start ?? startOf(city));
-    reader!.setGear(1);
+    reader!.setGear(0); // so that it waits for them
     scene.goal(job?.goal ?? null);
     scene.clear();
     scene.jump();
@@ -102,8 +103,8 @@ async function start(root: HTMLElement): Promise<void> {
     const how = line('');
     const check = () => {
       resize();
-      if (kind === 'sim') how.textContent = 'Steer with the left and right arrows and hold up to drive. 1 to 4 are the gears, R is reverse and Space is the handbrake. You can drag the wheel and sliders with the mouse as well.';
-      else if (!printed()) how.textContent = 'One hand holds the wheel, which makes the car go, and the other works the gears and the handbrake.';
+      if (kind === 'sim') how.textContent = 'Steer with the left and right arrows. Up is forward, down is reverse, N is neutral and Space is the handbrake. You can drag the wheel and sliders with the mouse as well.';
+      else if (!printed()) how.textContent = 'One hand steers, and the other works the gears and the handbrake.';
       else if (stage.clientWidth < P.needsMm * scale.pxPerMm || stage.clientHeight < stage.clientWidth) how.textContent = 'The printed wheel needs a tablet of about 10.5 inches or more, held upright.';
       else {
         const more = Object.assign(document.createElement('a'), { href: '../../safety/', textContent: 'Safety notes' });
@@ -129,7 +130,7 @@ async function start(root: HTMLElement): Promise<void> {
 
   function title(): void {
     go('start');
-    menu.replaceChildren(heading('Street Shift'), line('Hold the wheel and the car goes. Change up to go faster, and pull the handbrake to slide round corners and to stop.'), ...handsChoice(), ...games(), button('Quit', toGames));
+    menu.replaceChildren(heading('Street Shift'), line('Put it in F and the car sets off by itself. N lets it roll to a stop and R goes backwards. Pull the handbrake to slide round corners and to stop.'), ...handsChoice(), ...games(), button('Quit', toGames));
   }
 
   function finished(m: Mission): void {
@@ -137,7 +138,7 @@ async function start(root: HTMLElement): Promise<void> {
     sound?.chime();
     sound?.update(0, 0, 0);
     go('done');
-    menu.replaceChildren(heading(m.job.done), line('Nice driving. That is the only job so far, so have a look round the city or do it again.'), button('Free drive', () => { mission = null; scene.goal(null); carryOn(); }, true), button('Do it again', () => begin(m.job)), button('Quit', toGames));
+    menu.replaceChildren(heading(m.job.done), line('Nice driving. That is the only job so far, so have a look round the city or do it again.'), button('Free drive', () => { mission = null; scene.goal(null); reader?.setGear(0); carryOn(); }, true), button('Do it again', () => begin(m.job)), button('Quit', toGames));
   }
 
   // ---- touches, the mouse and the keyboard ----
@@ -158,9 +159,9 @@ async function start(root: HTMLElement): Promise<void> {
     if (e.key === 'Escape') { if (!e.repeat) setPaused(phase === 'on'); return; }
     if (!playing() || e.metaKey || e.ctrlKey) return;
     if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
-    if (/^[1-4]$/.test(e.key)) reader?.setGear(Number(e.key));
-    else if (e.key.toLowerCase() === 'r') reader?.setGear(0);
-    else driver.keys.add(e.key.toLowerCase());
+    const k = e.key.toLowerCase(), gear = GEAR_KEYS[k];
+    if (gear !== undefined) reader?.setGear(gear);
+    else driver.keys.add(k);
   });
   addEventListener('keyup', (e) => driver.keys.delete(e.key.toLowerCase()));
   addEventListener('blur', letGo);
@@ -175,16 +176,16 @@ async function start(root: HTMLElement): Promise<void> {
   function tipNow(): string {
     const v = Math.abs(world.speed);
     if (v > 5) done.drive = true;
-    if (now.gear > 1 && v > 5) done.gear = true;
     if (now.handbrake > 0.5 && v > 2) done.brake = true;
-    if (world.stuck > DRIVE.car.stuckS) return kind === 'sim' ? 'Stuck? Press R for reverse' : 'Stuck? Pull the gears down to R';
-    if (now.gear === 0 && v > 1) return 'Reversing';
+    if (world.stuck > DRIVE.car.stuckS) return kind === 'sim' ? 'Stuck? Press down for reverse' : 'Stuck? Pull the gears down to R';
+    if (now.gear === -1 && v > 1) return 'Reversing';
     const far = mission ? mission.distance(world) : Infinity;
-    if (far < DRIVE.mission.ringM) return 'Handbrake on to stop';
-    if (!now.holding && v < 1 && !done.drive) return kind === 'sim' ? 'Hold the up arrow to drive' : 'Hold the wheel to drive';
-    if (!done.gear && world.revs(now.gear) > 0.8) return now.gear === 1 ? 'Now change up to second' : '';
+    // In time to stop inside the ring, if they are heading for it
+    const stopM = v ** 2 / (2 * DRIVE.car.handbrake.slow), ahead = mission ? Math.cos(mission.bearing(world)) > 0.8 : false;
+    if (far < DRIVE.mission.ringM + (ahead ? stopM : 0)) return 'Handbrake on to stop';
+    if (now.gear === 0 && v < 1) return kind === 'sim' ? 'Press up to set off' : 'Push the gears up to F to set off';
     if (mission) return `${mission.job.name} · ${Math.round(far)} m`;
-    if (done.gear && !done.brake) return 'Pull the handbrake in a corner to slide';
+    if (done.drive && !done.brake) return 'Pull the handbrake in a corner to slide';
     return '';
   }
 

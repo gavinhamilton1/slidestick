@@ -1,12 +1,12 @@
 import type { City } from './city';
 import { DRIVE } from './config';
-import type { Driving } from './reader';
+import type { Driving, Gear } from './reader';
 
 const C = DRIVE.car, H = C.handbrake;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const towards = (v: number, to: number, by: number) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
-const gearOf = (gear: number) => (gear === 0 ? C.reverse : C.gears[gear - 1]!);
+const gearOf = (gear: Gear) => (gear === -1 ? C.reverse : C.forward);
 
 export interface Place { x: number; z: number; heading: number }
 
@@ -39,22 +39,22 @@ export class DriveWorld {
   /** Sideways, to the right. */
   get slide(): number { return this.vx * Math.cos(this.heading) + this.vz * Math.sin(this.heading); }
 
-  /** How hard the engine is working in this gear, where 1 is as fast as it goes. */
-  revs(gear: number): number { return Math.abs(this.speed) / gearOf(gear).top; }
+  /** How fast the engine is going, where 1 is as fast as it goes. */
+  revs(gear: Gear): number { return Math.abs(this.speed) / gearOf(gear).top; }
 
   step(dt: number, d: Driving): void {
-    const g = gearOf(d.gear), way = d.gear === 0 ? -1 : 1;
+    const g = gearOf(d.gear), way = d.gear === -1 ? -1 : 1;
     let u = this.speed, v = this.slide;
     const brake = d.handbrake;
-    this.throttle = towards(this.throttle, d.holding ? 1 : 0, dt / C.throttleS);
+    this.throttle = towards(this.throttle, d.gear !== 0 ? 1 : 0, dt / C.throttleS);
 
     // ---- how fast ----
-    const revs = Math.max(0, u * way) / g.top;
-    if (revs < 1) {
-      // First and reverse pull away from nothing, but the others need some speed to work with.
-      const bog = d.gear < 2 ? 1 : clamp(revs / C.bogBelow, C.bogLeast, 1);
-      u += way * g.pull * bog * (1 - revs ** 5) * this.throttle * (1 - brake) * dt;
-    } else u = way * Math.max(g.top, u * way - C.engineBrake * dt);
+    // It eases off in a corner, because there is no pedal to do it with.
+    const top = g.top * (1 - (1 - C.cornerTop) * Math.abs(d.steer) * (d.gear === 1 ? 1 : 0)), revs = Math.max(0, u * way) / top;
+    if (d.gear !== 0) {
+      if (revs < 1) u += way * g.pull * (1 - revs ** 2) * this.throttle * Math.max(0, 1 - brake * 2.5) * dt; // the handbrake cuts the engine well before it is all the way on
+      else u = way * Math.max(top, u * way - C.easeOff * dt);
+    }
     const slow = C.coast * (1 - this.throttle) + H.slow * brake;
     u = towards(u, 0, (slow + C.drag * u * u) * dt);
 
@@ -86,7 +86,7 @@ export class DriveWorld {
 
     // ---- nose against a wall ----
     this.touching = Math.max(0, this.touching - dt);
-    const pushing = d.holding && brake < 0.5 && d.gear > 0 && this.touching > 0 && Math.abs(this.speed) < 0.8;
+    const pushing = d.gear === 1 && brake < 0.5 && this.touching > 0 && Math.abs(this.speed) < 0.8;
     this.stuck = pushing ? this.stuck + dt : 0;
   }
 

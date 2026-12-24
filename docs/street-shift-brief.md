@@ -8,25 +8,17 @@ It runs at `/play/drive/`. The games page doesn't link to it yet, because it nee
 
 | | Printed wheel or fingers | Keyboard |
 |---|---|---|
-| Go | Hold the wheel | Up, or W |
 | Steer | Turn the wheel | Left and right, or A and D |
-| Gears | The slider, with reverse nearest to you and then first | 1 to 4, and R for reverse |
-| Handbrake | Pull the slider towards you | Space, or down |
+| Forward, neutral and reverse | The slider, with forward furthest from you | Up or W, N, and down or S |
+| Handbrake | Pull the slider towards you | Space |
 
 With a mouse you can drag the wheel and the sliders as well.
 
-**There are no pedals.** The screen only sees the printed wheel while your hand is on it, so holding the wheel is what makes the car go, and letting go lets it roll to a stop. The gear decides how hard it pulls and how fast it can get:
+**There are no pedals and no gears to change.** Put it in forward and the car sets off by itself, up to about 35 mph, and it eases off in corners so that you only have to think about steering. Neutral lets it roll to a stop. The game always starts in neutral, so the car waits until you are ready.
 
-| Gear | Top speed | What it is for |
-|---|---|---|
-| 1 | 21 mph | Pulling away and tight corners |
-| 2 | 39 mph | Most of the city |
-| 3 | 58 mph | The long roads |
-| 4 | 78 mph | Flat out, although there is hardly room for it yet |
+The handbrake slows the car in a straight line, slides the back round in a corner, and holds it still.
 
-A high gear at a low speed hardly pulls at all, and changing down when you are going too fast slows the car. The handbrake slows it in a straight line, slides the back round in a corner, and holds it still.
-
-Reverse tops out at about 14 mph. If you choose it while you are going forwards, the car slows to a stop first and then backs up. The camera turns round to look out of the back until you choose another gear. When the nose is stuck against something the game tells you to use it.
+Reverse tops out at about 14 mph. If you choose it while you are going forwards, the car slows to a stop first and then backs up. The camera turns round to look out of the back until you choose forward or neutral. When the nose is stuck against something the game tells you to use it.
 
 ## The printed wheel
 
@@ -47,7 +39,7 @@ It is 150 x 109 mm and clamps onto a tablet held upright, from 160 to 218 mm wid
 
 - **It needs 3 touches at the most**, one for each control. A standard iPad is reported to follow 11, so there is plenty of room for a stray finger.
 - **The wheel's contact is at the top**, so where it is says how far the wheel is turned, from the moment you hold it. That only works for less than a full turn, so the wheel stops 135 degrees each way.
-- **The gear slider clicks into five places**, 12 mm apart: reverse and then the four gears. The screen can't see it once you let go, so the game remembers the last gear, and a slider let go between two counts as the nearest.
+- **The gear slider clicks into three places**, 16 mm apart: forward, neutral and reverse. The screen can't see it once you let go, so the game remembers the last one, and a slider let go between two counts as the nearest.
 - **The handbrake springs back.** The screen can't see it once you let go either, so letting go always takes the handbrake off, and the spring keeps the slider in step with that.
 
 ## What to test first
