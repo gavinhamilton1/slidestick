@@ -195,7 +195,7 @@ Everything on the sheet, which is Medieval and Robots, is now its own SVG in [as
 |---|---|---|
 | Dragon | Wings spread, breathing fire | Wings folded |
 | Guard | A five-sided shield and a torch | An eight-sided shield and no torch |
-| Drone | On a metal pole | On a column of air |
+| Drone | Hovering over its base with nothing in between | On a column of air |
 | Runner | Carrying two guns | Empty hands |
 
 The Runner's guns also deserve a thought with 6 year olds playing. Glowing hands or a wrist blaster would do the same job.

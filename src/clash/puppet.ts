@@ -113,7 +113,7 @@ export class Dragon extends Puppet {
   }
 }
 
-/** Hovers on its column with its rotors turning. Tips back and kicks as it fires. */
+/** Hovers over its base with its rotors turning. Tips back and kicks as it fires. */
 export class Drone extends Puppet {
   protected readonly mouth = [0.625, 0.445] as const;
   protected override readonly chest = [0.46, 0.33] as const;
@@ -139,7 +139,7 @@ export class Drone extends Puppet {
   protected bend(p: [number, number]): void {
     const up = ease(0.8, 0.52, p[1]);
     turn(p, 0.46, 0.5, this.lean * ease(0.62, 0.48, p[1]));
-    p[1] += (Math.sin(this.time * 2.6) * 0.014 - this.wind * 0.04) * up;
+    p[1] += (Math.sin(this.time * 2.6) * 0.022 - this.wind * 0.04) * up;
     p[0] += (Math.sin(this.time * 1.4) * 0.012 - this.lunge * 0.05 - this.hurt * 0.06) * up;
   }
 
