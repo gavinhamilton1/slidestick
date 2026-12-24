@@ -85,12 +85,9 @@ test('reverse gets you away from a wall', async ({ page }) => {
   await expect(page.getByText('Reversing')).toBeVisible();
   await page.waitForFunction((from) => window.drive.world.z < from - 4, z);
   await expect(page.locator('[data-gear="-1"]')).toHaveAttribute('data-on', '');
-  // The camera looks where the car is going, and turns back for the next gear.
-  const off = () => { const { scene, world } = window.drive; return Math.cos(scene.facing - world.heading); };
-  await page.waitForFunction(`(${off})() < -0.98`);
+  // The camera stays behind the car, facing the way that it points.
+  expect(await page.evaluate(() => { const { scene, world } = window.drive; return Math.cos(scene.facing - world.heading); })).toBeGreaterThan(0.98);
   await shot(page, 'reverse');
-  await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(`(${off})() > 0.98`);
 });
 
 test('it stops when it is paused, and carries on from there', async ({ page }) => {
