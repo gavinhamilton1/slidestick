@@ -2,12 +2,13 @@
 .beat .surface { position: absolute; inset: 0; width: 100%; touch-action: none; cursor: default; }
 .beat .surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .beat .pause { top: 8px; right: 8px; }
-.beat[data-phase='start'] :is(.above-deck, .pause) { visibility: hidden; }
+.beat .to-effects { position: absolute; z-index: 2; top: 8px; right: 60px; height: 44px; min-height: 0; padding: 0 14px; touch-action: none; }
+.beat[data-phase='start'] :is(.above-deck, .pause, .to-effects) { visibility: hidden; }
 .beat button { border: 2px solid var(--edge); border-radius: 12px; background: var(--deep); color: #fff; font: 600 17px/1.2 Barlow, system-ui, sans-serif; }
 
 /* Everything above the deck: the club, A, the waves and B. The canvas shows through it. */
 .beat .above-deck { position: absolute; inset: 0 0 auto; height: var(--room); display: grid; grid-template-rows: minmax(56px, 1fr) auto minmax(80px, 1.5fr) auto; pointer-events: none; }
-.beat .tip { align-self: start; margin: 0; padding: 12px 62px 0 14px; font: italic 800 clamp(22px, 4vw, 32px)/1.05 "Barlow Condensed", Impact, sans-serif; color: var(--lime); text-shadow: 0 2px 0 var(--deep), 0 0 8px var(--deep), 0 0 14px var(--deep); }
+.beat .tip { align-self: start; margin: 0; padding: 12px 156px 0 14px; font: italic 800 clamp(22px, 4vw, 32px)/1.05 "Barlow Condensed", Impact, sans-serif; color: var(--lime); text-shadow: 0 2px 0 var(--deep), 0 0 8px var(--deep), 0 0 14px var(--deep); }
 .beat .record { --own: var(--a); padding: 6px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; background: var(--navy); container-type: inline-size; }
 .beat .record[data-side='B'] { --own: var(--b); }
 .beat .info { display: flex; align-items: center; gap: 8px; }

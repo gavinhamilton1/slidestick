@@ -147,6 +147,12 @@ test('the effects buttons do whatever you give them, and remember it', async ({ 
   await ready(page);
   await fingers(page);
   const loud = () => page.evaluate(() => Math.max(...window.beat.sound!.levels(28)));
+  const button = page.getByRole('button', { name: 'Effects', exact: true });
+  await button.click();
+  await expect(page.locator('.effects button')).toHaveCount(30);
+  await page.getByRole('button', { name: 'Back to the deck' }).click();
+  await expect(page.locator('.menu')).toBeHidden();
+  // It is in the pause menu as well.
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Effects buttons' }).click();
   await expect(page.locator('.effects button')).toHaveCount(30);
@@ -425,6 +431,8 @@ test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
     expect(boxes.waves).toBeGreaterThanOrEqual(80);
     expect(boxes.wide).toEqual([0, 0]);
     expect(boxes.title).toBeGreaterThan(110);
+    const [effects, pause] = await Promise.all(['.to-effects', '.pause'].map((q) => page.locator(q).boundingBox()));
+    expect(effects!.x + effects!.width).toBeLessThan(pause!.x);
     await shot(page, `deck-${width}`);
     await page.locator('[data-side=A]').getByRole('button', { name: 'Music' }).click();
     await fits('music');

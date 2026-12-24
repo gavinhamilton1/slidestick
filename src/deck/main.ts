@@ -286,6 +286,8 @@ async function start(root: HTMLElement): Promise<void> {
   /** The music carries on behind it, so that you can hear each one on what you are playing. */
   let trying = 0;
   function chooseEffects(): void {
+    letGo();
+    keys.clear();
     void sound!.resume();
     go('on');
     menu.className = 'menu center music';
@@ -322,7 +324,10 @@ async function start(root: HTMLElement): Promise<void> {
     row.append(...settingsButtons(applySettings));
     menu.replaceChildren(heading('Paused'), button('Carry on', () => setPaused(false), true), button('Effects buttons', chooseEffects), ...handsChoice(), row, button('Quit', toGames));
   }
-  stage.append(pauseButton(() => setPaused(true)));
+  const effectsButton = button('Effects', () => { if (phase === 'on' && !menu.hidden && menu.querySelector('.effects')) closeMenu(); else chooseEffects(); });
+  effectsButton.classList.add('to-effects');
+  effectsButton.addEventListener('click', (e) => { if (e.detail) effectsButton.blur(); }); // so that Space still plays
+  stage.append(effectsButton, pauseButton(() => setPaused(true)));
 
   function applySettings(): void {
     const s = loadSettings();

@@ -108,7 +108,7 @@ The deck has the twelve controls that you use most on a real one:
 
 You can also tap a record's wave, its name or its big **A** or **B** to choose it. Tapping the small wave under the name also jumps to that part of the track. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
 
-To change what an effects button does, pause and choose **Effects buttons**. The music carries on while you choose, so you can hear each one as you tap it. There are 30 of them:
+To change what an effects button does, tap **Effects** at the top of the screen. The music carries on while you choose, so you can hear each one as you tap it. There are 30 of them:
 
 - **Eleven change the record** for as long as you hold the button: echo, big hall, two stutters, reverse, slow stop, chop, wobble, jet, phone and old game. The track carries on underneath, so it is still in time with the other one when you let go.
 - **Eight are drum beats**, such as house, hip hop, drum and bass, rock and a drum roll. They follow the speed of whatever is playing for as long as you hold the button.
