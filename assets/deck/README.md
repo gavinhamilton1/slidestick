@@ -34,4 +34,4 @@ The rest are in `box/`. I only compressed these, and the music is otherwise as t
 | `got-funk.m4a` | [Got Funk](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `monarch-of-the-street.m4a` | [Monarch of the street](https://archive.org/details/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469) | Loyalty Freak Music | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
-`model.webp` is a picture of `models/deck/Deck.scad`, which `scripts/posters.mjs` uses.
+`model.webp` is a picture of the deck with the twelve controls that are on the screen, from `scripts/deck-picture.scad`, and `scripts/posters.mjs` uses it. The deck to print still has the first eight.
