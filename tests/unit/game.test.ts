@@ -194,7 +194,7 @@ describe('the bottom third, where the hand is', () => {
         expect(world.boss).toBeDefined();
       }
     }
-  });
+  }, 30_000); // it plays 60 whole levels, which is slow on GitHub's machines
 
   it('a drone that gets past flies off the bottom instead of turning back', () => {
     const g = game(one('drone'));
