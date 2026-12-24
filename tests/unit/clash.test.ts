@@ -8,7 +8,7 @@ import { baseName, JOB_NAMES, ROSTER, seeded, type Pick, type Side } from '../..
 import { boardSet } from '../../src/piece';
 
 const C = CONFIG.clash, CARDS = CONFIG.clash.cards;
-const DRAGON = 0, HERO = 1, SCOUT = 2, GUARD = 3; // the A squad
+const DRAGON = 0, KNIGHT = 1, SCOUT = 2, GUARD = 3; // the A squad
 const DRONE = 4, RUNNER = 5, ROVER = 6, BLOCKER = 7; // the B squad
 const picks = (a: number, b: number): [Pick, Pick] => [{ id: a, box: 0 }, { id: b, box: 0 }];
 const aim = (teal: boolean, orange: boolean): [number, number] => [teal ? 0 : 1, orange ? 0 : 1];
@@ -68,38 +68,38 @@ describe('Portal Clash rules', () => {
   it('takes the attack off their defence and fills the vault on a hit', () => {
     const w = world(), r = w.play(picks(DRAGON, RUNNER), aim(true, false));
     expect(r.hits).toEqual([true, false]);
-    expect(r.before).toEqual([CARDS.dragon.defence, CARDS.hero.defence]);
-    expect(r.after).toEqual([CARDS.dragon.defence, CARDS.hero.defence - CARDS.dragon.attack]);
+    expect(r.before).toEqual([CARDS.dragon.defence, CARDS.knight.defence]);
+    expect(r.after).toEqual([CARDS.dragon.defence, CARDS.knight.defence - CARDS.dragon.attack]);
     expect(w.state.energy).toEqual([1, 0]);
   });
 
   it('rests a piece for a round after it plays, and the Dragon and Drone for two', () => {
     const w = world();
     w.play(picks(DRAGON, DRONE), aim(false, false));
-    expect(w.choices(0)).toEqual([HERO, SCOUT, GUARD]);
+    expect(w.choices(0)).toEqual([KNIGHT, SCOUT, GUARD]);
     expect(w.choices(1)).toEqual([RUNNER, ROVER, BLOCKER]);
     expect(w.whyNot(DRAGON)).toBe('resting');
     expect(w.state.rest[DRAGON]).toBe(2);
     expect(() => w.play(picks(DRAGON, ROVER))).toThrow();
-    w.play(picks(HERO, ROVER), aim(false, false));
+    w.play(picks(KNIGHT, ROVER), aim(false, false));
     expect(w.choices(0)).toEqual([SCOUT, GUARD]); // the Dragon has one more to go
     expect(w.choices(1)).toEqual([RUNNER, BLOCKER]);
     w.play(picks(SCOUT, RUNNER), aim(false, false));
-    expect(w.choices(0)).toEqual([DRAGON, HERO, GUARD]);
+    expect(w.choices(0)).toEqual([DRAGON, KNIGHT, GUARD]);
     expect(w.choices(1)).toEqual([DRONE, ROVER, BLOCKER]);
   });
 
   it('never leaves a side with nothing to play', () => {
     const w = world();
-    out(w, GUARD, SCOUT, HERO);
+    out(w, GUARD, SCOUT, KNIGHT);
     w.play(picks(DRAGON, ROVER), aim(false, false));
     expect(w.choices(0)).toEqual([DRAGON]); // the only one left
     const v = world();
     out(v, GUARD, SCOUT);
     v.play(picks(DRAGON, ROVER), aim(false, false));
-    expect(v.choices(0)).toEqual([HERO]);
-    v.play(picks(HERO, RUNNER), aim(false, false));
-    expect(v.choices(0)).toEqual([DRAGON, HERO]); // both have a round to go
+    expect(v.choices(0)).toEqual([KNIGHT]);
+    v.play(picks(KNIGHT, RUNNER), aim(false, false));
+    expect(v.choices(0)).toEqual([DRAGON, KNIGHT]); // both have a round to go
     expect(v.whyNot(SCOUT)).toBe('out');
   });
 
@@ -129,8 +129,8 @@ describe('Portal Clash rules', () => {
       expect(w.state.blocked[0]).toBeNull();
       expect(w.boxes(1)).toHaveLength(2);
       expect(w.boxes(1)).not.toContain(box);
-      expect(() => w.play([{ id: HERO, box: 1 }, { id: RUNNER, box }])).toThrow();
-      const r = w.play([{ id: HERO, box: 1 }, { id: RUNNER, box: w.boxes(1)[seed % 2]! }]);
+      expect(() => w.play([{ id: KNIGHT, box: 1 }, { id: RUNNER, box }])).toThrow();
+      const r = w.play([{ id: KNIGHT, box: 1 }, { id: RUNNER, box: w.boxes(1)[seed % 2]! }]);
       expect(r.blocked).toEqual([null, box]);
       expect(r.to[0]).not.toBe(box); // and nothing is fired at it
       expect(w.state.blocked).toEqual([null, null]);
@@ -144,7 +144,7 @@ describe('Portal Clash rules', () => {
   it('has no order of playing the pieces that always wins', () => {
     const random = seeded(3);
     const any = (c: number[]) => c[Math.floor(random() * c.length)]!;
-    for (const order of [[SCOUT, DRAGON, HERO, GUARD], [SCOUT, HERO, DRAGON, GUARD], [DRAGON, SCOUT, HERO, GUARD]]) {
+    for (const order of [[SCOUT, DRAGON, KNIGHT, GUARD], [SCOUT, KNIGHT, DRAGON, GUARD], [DRAGON, SCOUT, KNIGHT, GUARD]]) {
       let won = 0;
       for (let i = 0; i < 1500; i++) {
         const w = world(i + 1);
@@ -155,7 +155,7 @@ describe('Portal Clash rules', () => {
     }
   });
 
-  it('fires at every box from the crystal with half the power, once each for the Dragon and the Hero', () => {
+  it('fires at every box from the crystal with half the power, once each for the Dragon and the Knight', () => {
     const w = world(), on = (id: number, them: number): [Pick, Pick] => [{ id, box: CRYSTAL }, { id: them, box: 2 }];
     expect(w.state.pieces.map((_, id) => w.hasCrystal(id))).toEqual([true, true, false, false, true, true, false, false]);
     for (const id of [GUARD, SCOUT]) expect(() => w.play(on(id, RUNNER))).toThrow();
@@ -163,13 +163,13 @@ describe('Portal Clash rules', () => {
     const r = w.play(on(DRAGON, RUNNER), [0, 1]); // wherever it was aimed
     expect(r.hits).toEqual([true, false]);
     expect(r.to).toEqual([2, 1]);
-    expect(r.after).toEqual([CARDS.dragon.defence, CARDS.hero.defence - 2]);
+    expect(r.after).toEqual([CARDS.dragon.defence, CARDS.knight.defence - 2]);
     expect(w.state.energy).toEqual([1, 0]);
     expect(w.hasCrystal(DRAGON)).toBe(false);
     expect(w.hasCrystal(DRONE)).toBe(true);
-    expect(w.power(HERO, CRYSTAL)).toBe(2); // half of 3, rounded up
-    w.play(on(HERO, DRONE), [0, CRYSTAL]);
-    expect(w.state.pieces[HERO]!.defence).toBe(CARDS.hero.defence - 2); // and it can be hit there, for half of the Drone's 4
+    expect(w.power(KNIGHT, CRYSTAL)).toBe(2); // half of 3, rounded up
+    w.play(on(KNIGHT, DRONE), [0, CRYSTAL]);
+    expect(w.state.pieces[KNIGHT]!.defence).toBe(CARDS.knight.defence - 2); // and it can be hit there, for half of the Drone's 4
     w.play(picks(SCOUT, ROVER), aim(false, false));
     expect(() => w.play(on(DRAGON, BLOCKER))).toThrow();
   });
@@ -216,8 +216,8 @@ describe('Portal Clash rules', () => {
     const w = world();
     w.state.energy = [C.vault - 1, 2];
     out(w, DRAGON, SCOUT, GUARD);
-    w.state.pieces[HERO]!.defence = 1;
-    const r = w.play(picks(HERO, BLOCKER), aim(true, true));
+    w.state.pieces[KNIGHT]!.defence = 1;
+    const r = w.play(picks(KNIGHT, BLOCKER), aim(true, true));
     expect(r.filled).toEqual([C.vault, 3]);
     expect(r.over).toEqual({ winner: 0, why: 'crystal' });
     expect(w.choices(1)).toEqual([]);
@@ -226,11 +226,11 @@ describe('Portal Clash rules', () => {
   it('plays on when both vaults fill together, until one side hits on its own', () => {
     const w = world();
     w.state.energy = [C.vault - 1, C.vault - 1];
-    const r = w.play(picks(HERO, RUNNER), aim(true, true));
+    const r = w.play(picks(KNIGHT, RUNNER), aim(true, true));
     expect(r.tied).toBe(true);
     expect(r.over).toBeNull();
     for (const both of [true, false]) {
-      const next = w.play(both ? picks(GUARD, BLOCKER) : picks(HERO, RUNNER), aim(both, both));
+      const next = w.play(both ? picks(GUARD, BLOCKER) : picks(KNIGHT, RUNNER), aim(both, both));
       expect(next.over).toBeNull();
       expect(next.tied).toBe(false); // that was news once
       expect(next.gained).toEqual([false, false]);
@@ -241,7 +241,7 @@ describe('Portal Clash rules', () => {
 
   it('is won by knocking everyone out, and drawn if both sides go together', () => {
     const w = world();
-    out(w, DRAGON, HERO, SCOUT, ROVER, DRONE, RUNNER);
+    out(w, DRAGON, KNIGHT, SCOUT, ROVER, DRONE, RUNNER);
     w.state.pieces[BLOCKER]!.defence = w.state.pieces[GUARD]!.defence = 1;
     const both = w.clone();
     expect(w.play(picks(GUARD, BLOCKER), aim(true, false)).over).toEqual({ winner: 0, why: 'out' });

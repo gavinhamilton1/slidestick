@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Gavin Hamilton
 // SPDX-License-Identifier: CC-BY-4.0
 //
-// A board game set: a dragon, a hero and two pawns for each player. They have no trigger, but
+// A board game set: a dragon, a knight and two pawns for each player. They have no trigger, but
 // each has the loose pillar that tells a lift from letting go.
 // There are three more sets with the same four jobs: robots (a drone, a runner, a blocker and a
 // rover), magic (a phoenix, a sorcerer, a dwarf and a witch) and military (a jet, a ranger, a tank
@@ -21,7 +21,7 @@
 /* [View] */
 part   = "set";    // [set, pieces, figure, base, pillar, ring, section]
 theme  = "medieval"; // [medieval, robots, magic, military]
-who    = "dragon"; // [dragon, hero, guard, scout, drone, runner, blocker, rover, phoenix, sorcerer, dwarf, witch, jet, ranger, tank, soldier]
+who    = "dragon"; // [dragon, knight, guard, scout, drone, runner, blocker, rover, phoenix, sorcerer, dwarf, witch, jet, ranger, tank, soldier]
 layout = 0;        // [0:A1 flyer, 1:A2 attacker, 2:A3 scout, 3:A4 defender, 4:B1 flyer, 5:B2 attacker, 6:B3 scout, 7:B4 defender]
 
 /* [Twist lock] */
@@ -59,7 +59,7 @@ jobs = ["FLYER", "ATTACKER", "SCOUT", "DEFENDER"];
 cast = theme == "robots" ? ["drone", "runner", "rover", "blocker"]
      : theme == "magic" ? ["phoenix", "sorcerer", "witch", "dwarf"]
      : theme == "military" ? ["jet", "ranger", "soldier", "tank"]
-     : ["dragon", "hero", "scout", "guard"];
+     : ["dragon", "knight", "scout", "guard"];
 // Where the job and the squad fit between the pads: turn, then [size, x, y] for each. A fourth
 // number narrows the letters of the longer ones.
 labels = [[  0, [3.6,  0.0,  5.9], [5, 0.0, -10.1]],
@@ -197,7 +197,7 @@ module dragon() finish() {
     translate([13.3*cos(318), 13.3*sin(318), 0]) rotate(48) hull() { gem([0, 0, 1], 1.8, 4); gem([4, 0, 4.4], 0.6, 4); gem([0, 0, 5], 0.8, 4); }
 }
 
-module hero() finish() {
+module knight() finish() {
     stack([[0, 13.4, 13.4, 0], [10, 12.5, 12.5, 0], [19, 7.4, 8, 0], [28, 7.2, 10, 0], [31, 4.4, 5.4, 0], [33, 3.4, 3.4, 0]]);
     // cape, thrown back
     hull() { translate([-12, 0, 0]) cylinder(r = 4, h = eps, $fn = 6); gem([-5, 6.4, 28], 2, 6); gem([-5, -6.4, 28], 2, 6);
@@ -283,7 +283,7 @@ module drone() finish() {
     }
 }
 
-// the hero's job: carries the core home, in the pack on its back
+// the knight's job: carries the core home, in the pack on its back
 module runner() finish() {
     twisted([[0, 13.6], [7, 13.2], [13, 10], [17, 6.2], [20.4, 3]], 7, 22);                                // a rock to stride over
     // legs, in mid stride
@@ -397,7 +397,7 @@ module phoenix() finish() {
     }
 }
 
-// the hero's job: the biggest of them, with a staff in one hand and a flame in the other
+// the knight's job: the biggest of them, with a staff in one hand and a flame in the other
 module sorcerer() finish() {
     stack([[0, 13.6, 13.6, 0], [4, 13.2, 13.2, 0], [14, 10.2, 11, 0], [24, 8, 9.6, 0], [32, 7, 10.4, 0], [36, 5, 7, 0], [38.6, 3.6, 3.8, 0.4]]);
     // open front of the robe
@@ -515,7 +515,7 @@ module jet() finish() {
     }
 }
 
-// the hero's job: a special forces soldier, ready for anything
+// the knight's job: a special forces soldier, ready for anything
 module ranger() finish() {
     twisted([[0, 13.6], [7, 13.2], [13, 10.8], [17, 7.4], [20, 4.4]], 7, 22);                                 // rock
     translate([5.4, 3.4, 0]) cylinder(r1 = 7, r2 = 3.6, h = 19.6, $fn = 7);
@@ -598,7 +598,7 @@ module helmet(at, r) translate(at) {
 }
 
 module figure(w) {
-    if (w == "dragon") dragon(); if (w == "hero") hero(); if (w == "guard") guard(); if (w == "scout") scout();
+    if (w == "dragon") dragon(); if (w == "knight") knight(); if (w == "guard") guard(); if (w == "scout") scout();
     if (w == "drone") drone(); if (w == "runner") runner(); if (w == "blocker") blocker(); if (w == "rover") rover();
     if (w == "phoenix") phoenix(); if (w == "sorcerer") sorcerer(); if (w == "dwarf") dwarf(); if (w == "witch") witch();
     if (w == "jet") jet(); if (w == "ranger") ranger(); if (w == "tank") tank(); if (w == "soldier") soldier();

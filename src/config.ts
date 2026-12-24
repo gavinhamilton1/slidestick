@@ -131,16 +131,16 @@ const clash = {
   // Defence is the piece's life: a hit takes the attack off it.
   cards: {
     dragon: { attack: 4, defence: 8 },
-    hero: { attack: 3, defence: 9 },
+    knight: { attack: 3, defence: 9 },
     scout: { attack: 2, defence: 5 },
     guard: { attack: 1, defence: 10 },
   },
   vault: 10, // hits to fill it, which wins the Time Crystal. Redraw its pictures if you change it: scripts/vault-gauges.mjs
-  rest: { dragon: 2, hero: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
+  rest: { dragon: 2, knight: 1, scout: 1, guard: 1 }, // rounds a piece sits out after it plays
   battles: 2, // won to win a best of 3
   // Who can fire from the Time Crystal, once each in a battle. It hits every box at this much of their attack, rounded up.
   // While they're up there, a shot has this chance of hitting them, and does this much of its usual damage, rounded up.
-  crystal: { kinds: ['dragon', 'hero'] as readonly string[], power: 0.5, hit: 1 / 3, taken: 0.5 },
+  crystal: { kinds: ['dragon', 'knight'] as readonly string[], power: 0.5, hit: 1 / 3, taken: 0.5 },
   chargeS: 0.8, // holding a piece still for this long charges it
   leakS: 0.5, // a full charge drains away in this long once it's let go
   graceS: 0.12, // a piece can flicker out for this long without losing any charge

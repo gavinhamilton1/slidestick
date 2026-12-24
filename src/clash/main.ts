@@ -327,8 +327,8 @@ async function start(root: HTMLElement): Promise<void> {
   function notCrystal(side: Side, id: number): string {
     if (onCrystal(other(side))) return `${look.name(other(side))} is on the crystal!`;
     if (world.hasCrystal(id)) return '';
-    const { name } = look.champion(id), { dragon, hero } = look.figures(side).cast;
-    return world.state.used[id] ? `The ${name} has had its crystal shot!` : `Only the ${dragon.name} and the ${hero.name} can use the crystal!`;
+    const { name } = look.champion(id), { dragon, knight } = look.figures(side).cast;
+    return world.state.used[id] ? `The ${name} has had its crystal shot!` : `Only the ${dragon.name} and the ${knight.name} can use the crystal!`;
   }
   /** There is only room for one, so whoever gets there first has it. The computer chooses before you do. */
   function onCrystal(side: Side): boolean {

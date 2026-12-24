@@ -111,7 +111,7 @@ test('two people with a mouse: each charges in secret, and pieces rest afterward
   await expect(card(page, 1, 'Runner')).toContainText(/1\s*Runner.*Recharging/);
 });
 
-test('the Dragon and the Hero can each fire from the crystal once', async ({ page }) => {
+test('the Dragon and the Knight can each fire from the crystal once', async ({ page }) => {
   await page.goto('/play/clash/?sim=1&debug=1&seed=5');
   await page.getByRole('button', { name: 'Person' }).click();
   await page.getByRole('button', { name: 'Start' }).click();
@@ -120,7 +120,7 @@ test('the Dragon and the Hero can each fire from the crystal once', async ({ pag
   await expect(gems(0)).toHaveCount(2);
   await card(page, 0, 'Guard').click();
   await press(page, 0, CRYSTAL);
-  await expect(says(page)).toHaveText('Only the Dragon and the Hero can use the crystal!');
+  await expect(says(page)).toHaveText('Only the Dragon and the Knight can use the crystal!');
   await page.mouse.up();
   await card(page, 0, 'Dragon').click();
   await expect(says(page)).toHaveText('Teal: press and hold a box or the crystal!');
@@ -190,7 +190,7 @@ test('against the computer, all the way to the end and into another game', async
 
 const pickSet = (page: Page, who: string, set: string) => page.getByRole('group', { name: who, exact: true }).getByRole('button', { name: set }).click();
 const NAMES = {
-  Medieval: ['Dragon', 'Hero', 'Scout', 'Guard'], Robots: ['Drone', 'Runner', 'Rover', 'Blocker'],
+  Medieval: ['Dragon', 'Knight', 'Scout', 'Guard'], Robots: ['Drone', 'Runner', 'Rover', 'Blocker'],
   Magic: ['Phoenix', 'Sorcerer', 'Witch', 'Dwarf'], Military: ['Jet', 'Ranger', 'Soldier', 'Tank'],
 };
 
@@ -344,7 +344,7 @@ test.describe('on a touchscreen with printed pieces', () => {
     await lift(other);
     await expect.poll(() => page.evaluate(() => window.clash.charge.level[0])).toBe(0);
 
-    // The Hero is on A2 and the Rover is on B3.
+    // The Knight is on A2 and the Rover is on B3.
     const both = [...pads(1, await middle(page, 0, 0)), ...pads(6, await middle(page, 1, 2))];
     await holdUntil(both, 'clash');
     expect((await state(page)).rest).toEqual([0, 1, 0, 0, 0, 0, 1, 0]);
@@ -429,7 +429,7 @@ test.describe('on an 11 inch tablet', () => {
     await expect.poll(who).toEqual([null, null]);
     const guard = pads(3, crystal);
     await send('touchstart', guard);
-    await expect(says(page)).toHaveText('Only the Dragon and the Hero can use the crystal!');
+    await expect(says(page)).toHaveText('Only the Dragon and the Knight can use the crystal!');
     await expect(saysFar(page)).toHaveText('Hold a piece in a box!');
     await lift(guard);
     // Once Teal has used one of the B squad, the rest of those are Teal's too.
@@ -476,7 +476,7 @@ test.describe('on a touchscreen without printed pieces', () => {
     await send('touchstart', [[m.x, m.y]]);
     await expect(says(page)).toHaveText('Tap a card first!');
     await lift([[m.x, m.y]]);
-    await card(page, 0, 'Hero').tap();
+    await card(page, 0, 'Knight').tap();
     await expect(says(page)).toHaveText('Hold a finger in a box, or on the crystal!');
     await expect(page.locator('.team[data-side="0"]')).toHaveAttribute('data-ask', '');
     // Two fingers side by side are as good as one.
@@ -487,8 +487,8 @@ test.describe('on a touchscreen without printed pieces', () => {
     await expect(says(page)).toHaveText('Lift your finger!');
     await lift(two);
     await expect(says(page)).toHaveText('Tap a card!');
-    await card(page, 0, 'Hero').tap();
-    await expect(says(page)).toHaveText('The Hero is resting for this round.');
+    await card(page, 0, 'Knight').tap();
+    await expect(says(page)).toHaveText('The Knight is resting for this round.');
   });
 
   test('one player has the figures and the other uses fingers', async ({ page }) => {

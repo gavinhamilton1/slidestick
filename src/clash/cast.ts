@@ -2,7 +2,7 @@ import type { Texture } from 'pixi.js';
 import type { SetName } from '../ui/squads';
 import type { Kind } from './pieces';
 import type { Shapes } from './pictures';
-import { Blocker, Dragon, Drone, Dwarf, Guard, Hero, Jet, Phoenix, Ranger, Rover, Runner, Scout, Soldier, Sorcerer, Tank, Witch, type Puppet } from './puppet';
+import { Blocker, Dragon, Drone, Dwarf, Guard, Knight, Jet, Phoenix, Ranger, Rover, Runner, Scout, Soldier, Sorcerer, Tank, Witch, type Puppet } from './puppet';
 
 /** Who is who on the screen. The rules only know the four jobs. */
 
@@ -48,7 +48,7 @@ export interface FigureSet {
 /** What each job is for, whoever has it. */
 export const ABOUT: Record<Kind, string> = {
   dragon: 'Hits the hardest, but needs a longer rest.',
-  hero: 'Good at attack and defence.',
+  knight: 'Good at attack and defence.',
   scout: 'If it survives, it blocks one of their boxes next round.',
   guard: 'The hardest to knock out.',
 };
@@ -58,7 +58,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     robot: false, from: 'castle',
     cast: {
       dragon: { name: 'Dragon', art: 'dragon', make: (t) => new Dragon(t), face: 1, size: 1, weapon: { type: 'fire' } },
-      hero: { name: 'Hero', art: 'hero', make: (t) => new Hero(t), face: 1, size: 1.02, weapon: { type: 'arrow', count: 1, size: 1.35 } },
+      knight: { name: 'Knight', art: 'knight', make: (t) => new Knight(t), face: 1, size: 1.02, weapon: { type: 'arrow', count: 1, size: 1.35 } },
       scout: { name: 'Scout', art: 'scout', make: (t) => new Scout(t), face: 1, size: 0.96, weapon: { type: 'arrow', count: 3, size: 0.8 } },
       guard: { name: 'Guard', art: 'guard', make: (t) => new Guard(t), face: 1, size: 0.84, weapon: { type: 'arrow', count: 1, size: 0.8 } },
     },
@@ -67,7 +67,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     robot: true, from: 'factory',
     cast: {
       dragon: { name: 'Drone', art: 'drone', make: (t, s) => new Drone(t, s), face: 1, size: 1, weapon: { type: 'beam', width: 1 } },
-      hero: { name: 'Runner', art: 'runner', make: (t) => new Runner(t), face: -1, size: 1.02, weapon: { type: 'bolt', count: 3, size: 0.95 } },
+      knight: { name: 'Runner', art: 'runner', make: (t) => new Runner(t), face: -1, size: 1.02, weapon: { type: 'bolt', count: 3, size: 0.95 } },
       scout: { name: 'Rover', art: 'rover', make: (t) => new Rover(t), face: -1, size: 0.8, weapon: { type: 'bolt', count: 2, size: 0.8 } },
       guard: { name: 'Blocker', art: 'blocker', make: (t) => new Blocker(t), face: -1, size: 0.86, weapon: { type: 'beam', width: 0.55 } },
     },
@@ -76,7 +76,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     robot: false, from: 'castle',
     cast: {
       dragon: { name: 'Phoenix', art: 'phoenix', make: (t) => new Phoenix(t), face: 1, size: 1.08, weapon: { type: 'fire' } },
-      hero: { name: 'Sorcerer', art: 'sorcerer', make: (t) => new Sorcerer(t), face: 1, size: 1.1, weapon: { type: 'spell', count: 1, size: 1.4 } },
+      knight: { name: 'Sorcerer', art: 'sorcerer', make: (t) => new Sorcerer(t), face: 1, size: 1.1, weapon: { type: 'spell', count: 1, size: 1.4 } },
       scout: { name: 'Witch', art: 'witch', make: (t) => new Witch(t), face: 1, size: 1.04, weapon: { type: 'star', count: 3, size: 0.42 } },
       guard: { name: 'Dwarf', art: 'dwarf', make: (t) => new Dwarf(t), face: 1, size: 0.9, weapon: { type: 'hammer', count: 1, size: 0.62 } },
     },
@@ -85,7 +85,7 @@ export const FIGURES: Record<SetName, FigureSet> = {
     robot: false, from: 'factory',
     cast: {
       dragon: { name: 'Jet', art: 'jet', make: (t) => new Jet(t), face: 1, size: 1.1, weapon: { type: 'missile', count: 2, size: 1.1 } },
-      hero: { name: 'Ranger', art: 'ranger', make: (t) => new Ranger(t), face: 1, size: 1.02, weapon: { type: 'tracer', count: 4, size: 1.05 } },
+      knight: { name: 'Ranger', art: 'ranger', make: (t) => new Ranger(t), face: 1, size: 1.02, weapon: { type: 'tracer', count: 4, size: 1.05 } },
       scout: { name: 'Soldier', art: 'soldier', make: (t) => new Soldier(t), face: 1, size: 1.02, weapon: { type: 'flare', count: 2, size: 0.85 } },
       guard: { name: 'Tank', art: 'tank', make: (t) => new Tank(t), face: 1, size: 0.88, weapon: { type: 'shell', count: 1, size: 1.1 } },
     },

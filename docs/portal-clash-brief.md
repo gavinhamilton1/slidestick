@@ -37,7 +37,7 @@ Portal Clash has its own page at `/play/clash/`, with four sets of four champion
 | Time Crystal | The one prize that both sides are after |
 | Resting, recharging | Sitting out after playing. Robots recharge and everybody else rests |
 | Scouted | The Scout's or Rover's bonus: if it survives the round, one of the other side's boxes is blocked for the next one |
-| Crystal shot | Once each in a battle, a Dragon and a Hero can go on the Time Crystal and fire at all three boxes with half the power. A hit on them there does half the damage |
+| Crystal shot | Once each in a battle, a Dragon and a Knight can go on the Time Crystal and fire at all three boxes with half the power. A hit on them there does half the damage |
 | Next hit wins | What happens when both vaults fill in the same round |
 
 Say "out" or "knocked out", or "out of power" for robots, and never "killed" or "dead". Don't call defence "health" or "HP".
@@ -47,16 +47,16 @@ Say "out" or "knocked out", or "out of power" for robots, and never "killed" or 
 | Job in the code | Medieval | Robots | Magic | Military | Attack | Defence | What it is for |
 |---|---|---|---|---|---|
 | `dragon` | Dragon | Drone | Phoenix | Jet | 4 | 8 | Hits the hardest, but rests for 2 rounds |
-| `hero` | Hero | Runner | Sorcerer | Ranger | 3 | 9 | Good at both |
+| `knight` | Knight | Runner | Sorcerer | Ranger | 3 | 9 | Good at both |
 | `scout` | Scout | Rover | Witch | Soldier | 2 | 5 | If it survives, it blocks one of the other side's boxes for the next round |
 | `guard` | Guard | Blocker | Dwarf | Tank | 1 | 10 | The hardest to knock out |
 
 Hits needed to knock out a piece with full defence:
 
-| Attacker | Dragon | Hero | Scout | Guard |
+| Attacker | Dragon | Knight | Scout | Guard |
 |---|---|---|---|---|
 | **Dragon** | 2 | 3 | 2 | 3 |
-| **Hero** | 3 | 3 | 2 | 4 |
+| **Knight** | 3 | 3 | 2 | 4 |
 | **Scout** | 4 | 5 | 3 | 5 |
 | **Guard** | 8 | 9 | 5 | 10 |
 
@@ -74,11 +74,11 @@ The table uses the medieval names, and so do the rules below. The other sets hav
 
 ### The crystal shot
 
-Once each in a battle, a side's Dragon and its Hero (or the Drone, Phoenix, Jet, Runner, Sorcerer and Ranger) can be held on the Time Crystal instead of in a box.
+Once each in a battle, a side's Dragon and its Knight (or the Drone, Phoenix, Jet, Runner, Sorcerer and Ranger) can be held on the Time Crystal instead of in a box.
 
 - The crystal splits the attack three ways, so it hits all three of the other side's boxes, blocked or not. It always finds their piece and always earns 1 energy.
 - It does half the damage, rounded up, so it takes 2 off for either of them.
-- The piece on the crystal can still be hit. The chance is always 1 in 3, even when a Scout has blocked one of its side's boxes, and a hit does half the damage, rounded up. That means 2 from a Dragon or a Hero and 1 from a Scout or a Guard, and it still earns 1 energy. A shot that misses goes through to an empty box.
+- The piece on the crystal can still be hit. The chance is always 1 in 3, even when a Scout has blocked one of its side's boxes, and a hit does half the damage, rounded up. That means 2 from a Dragon or a Knight and 1 from a Scout or a Guard, and it still earns 1 energy. A shot that misses goes through to an empty box.
 - There is only room for one piece, so whoever starts holding there first has it for that round. The computer makes its mind up before you do, so if it is there first you have to use a box. Two people sharing a mouse choose in turn, so Teal gets the first chance.
 - It rests afterwards like any other turn, and a piece that is knocked out loses its go.
 - A small crystal on a piece's card shows that it still has its go. When a card like that is chosen, a ring turns round the Time Crystal.
@@ -115,7 +115,7 @@ With both sides picking at random, the winners finish with about 3 of their 4 pi
 |---|---|---|
 | Dragon | 93% | 82% |
 | Guard | 91% | 79% |
-| Hero | 89% | 74% |
+| Knight | 89% | 74% |
 | Scout | 57% | 29% |
 
 The Scout has the least defence, so it is the one that goes. With a vault of 6 the winners kept nearly everybody, and with 12 the losers were down to one or two.
@@ -124,7 +124,7 @@ The Scout has the least defence, so it is the one that goes. With a vault of 6 t
 
 Not one we have found. Every order of preferring the four pieces was played against a side picking at random, 4,000 battles each:
 
-- With both sides using the crystal now and then, the best orders win about 54%. Leaving the Hero and the Dragon until last wins about 43%, and everything else is in between.
+- With both sides using the crystal now and then, the best orders win about 54%. Leaving the Knight and the Dragon until last wins about 43%, and everything else is in between.
 - **Using both crystal shots matters, and when you use them hardly does.** Against somebody who also uses both, rushing to the crystal wins about 50%. Against somebody who forgets one now and then it wins about 56%, and against somebody who never goes there about 66%. That is why the cards and the crystal remind you.
 - Four goes each, one for every piece, was tried in an earlier simulation. Rushing the crystal then won about 68% against somebody who used it now and then.
 - The hard computer beats the easy one about 59% of the time, mostly because it never forgets its crystal shots. Luck still matters more than choices, which suits younger players.
@@ -153,7 +153,7 @@ Which box you choose still makes no difference to the odds, except for the cryst
 | Sounds | Soft and magical | Hard and mechanical |
 
 - Attacks always come from the champion, or from the printed piece that is standing in for it.
-- The Dragon breathes fire, and the Hero, Scout and Guard fire spirit arrows. The Drone and Blocker fire lasers, and the Runner and Rover fire pulse bolts.
+- The Dragon breathes fire, and the Knight, Scout and Guard fire spirit arrows. The Drone and Blocker fire lasers, and the Runner and Rover fire pulse bolts.
 - The Phoenix breathes fire, the Sorcerer sends one big spell, the Witch flicks three stars and the Dwarf throws a spinning hammer. The Jet fires two missiles, the Ranger four tracers, the Soldier two flares and the Tank one big shell.
 - A robot that is knocked out loses power and goes dark, and the screen says "Out of power!". Anybody else turns into light, with "Out of the battle!".
 - Everything a side owns is in its colour, so an orange Dragon breathes orange fire and a teal Drone has a teal laser. The battlefield turns round when that puts both sides on their own ground, and if they come from the same place it stays as it is drawn.
@@ -162,6 +162,8 @@ Which box you choose still makes no difference to the odds, except for the cryst
 ## The artwork
 
 ![The concept sheet the artwork comes from](images/portal-clash-concept.webp)
+
+The sheet calls the Knight the Hero, which is what I called it to begin with.
 
 Everything on the sheet, which is Medieval and Robots, is now its own SVG in [assets/clash/](../assets/clash/), and [overview.png](../assets/clash/overview.png) shows them all.
 
@@ -187,7 +189,7 @@ Everything on the sheet, which is Medieval and Robots, is now its own SVG in [as
 - The numbers on the cards are drawn in, and match `src/config.ts` today. Change both together, or use the blank cards.
 - **Load only what you need.** Together they are about 12 MB before compression, and the board alone is nearly 1 MB. Turn the big ones into bitmaps once at the size you need, and don't redraw the SVG every frame.
 
-**What was put right from the sheet:** four of the six box numbers were wrong, the card marked Dragon had a picture of the Hero, and the small lettering was garbled.
+**What was put right from the sheet:** four of the six box numbers were wrong, the card marked Dragon had a picture of the Knight, and the small lettering was garbled.
 
 **Where the art and the printed figures differ.** The figure in your hand should match the one on the screen, so these are worth another look before anyone prints a set for this game. The game uses the artwork:
 
@@ -232,7 +234,7 @@ The printed pieces are called **Squadbits**. Each one is a **figure** twisted on
 | Piece | What the figure looks like | Height on its base |
 |---|---|---|
 | Dragon | Sitting up, long neck, two tall horns, folded wings with three points | 70 mm |
-| Hero | Crested helmet, cape, both hands on a sword pointing down | 60 mm |
+| Knight | Crested helmet, cape, both hands on a sword pointing down | 60 mm |
 | Scout | Pointed hood with the face in shadow, holding a staff with a crystal on top | 50 mm |
 | Guard | Short and round, brimmed helmet, eight-sided shield | 44 mm |
 | Drone | Four round rotors and a camera in its nose, held up on a column of air | 61 mm |
@@ -259,11 +261,11 @@ The model is [Slidestick-figures.scad](../models/Slidestick/Slidestick-figures.s
 | Base | Job | Medieval | Robots | Magic | Military |
 |---|---|---|---|---|---|
 | A1 and B1 | Flyer | Dragon | Drone | Phoenix | Jet |
-| A2 and B2 | Attacker | Hero | Runner | Sorcerer | Ranger |
+| A2 and B2 | Attacker | Knight | Runner | Sorcerer | Ranger |
 | A3 and B3 | Scout | Scout | Rover | Witch | Soldier |
 | A4 and B4 | Defender | Guard | Blocker | Dwarf | Tank |
 
-In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROSTER`. The jobs there go by the first set's names, so the flyer is `dragon`, the attacker is `hero`, the scout is `scout` and the defender is `guard`.
+In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROSTER`. The jobs there go by the first set's names, so the flyer is `dragon`, the attacker is `knight`, the scout is `scout` and the defender is `guard`.
 
 ![The eight bases from underneath](images/bases.png)
 
@@ -350,12 +352,12 @@ To run it, use `npm run dev` and open `/play/clash/`. You can add `?sim=1` for a
 - If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
 - Ask Gavin before you commit, push or publish. A push to `main` goes live on tapbits.fun by itself.
 - The code is MIT and the models are CC BY 4.0, so only add things that can be shared that way.
-- Keep `dragon`, `hero`, `scout` and `guard` as the names in the code for every set. The names, pictures and sounds of each set belong with the screen.
+- Keep `dragon`, `knight`, `scout` and `guard` as the names in the code for every set. The names, pictures and sounds of each set belong with the screen.
 - Try two real pieces, which is eight touches, on a real tablet in the Touch Lab before settling how much a piece can move or drop out while it charges.
 
 ## What is settled and what isn't
 
-**Gavin decided:** the name and the story, one Time Crystal, four sets of figures with Magic and Military added after the first two, every piece resting after it plays, the charge ring, a team vault with 10 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, a crystal shot each for the Dragon and the Hero, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
+**Gavin decided:** the name and the story, one Time Crystal, four sets of figures with Magic and Military added after the first two, every piece resting after it plays, the charge ring, a team vault with 10 parts, winning as soon as it is full with no Guard fight, a longer rest for the Dragon and Drone, stats at the box, attacks only from the champions, the numbers for each piece, the Scout blocking one box before the next round and having to survive to do it, a crystal shot each for the Dragon and the Knight, large lettering for instructions, the ages, the look of the concept sheet, a best of three, shots that go in turn and through the crystal, printed pieces taking the champion's place on the screen, using PixiJS, the concept art on the screen where it differs from the prints, and how the effects feel.
 
 **Still open:**
 

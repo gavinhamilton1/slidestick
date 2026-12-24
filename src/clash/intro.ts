@@ -33,7 +33,7 @@ const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).
   {
     title: 'Hold to charge',
     text: HOLD[hands],
-    art: `${img(`slab-${key}-2`, 'left:27%;top:8%;height:88%')}<svg viewBox="0 0 100 100" style="left:23%;top:0;height:100%"><circle cx="50" cy="50" r="44" fill="none" stroke="#10123e" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="6" stroke-dasharray="200 300" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>${who(ours.hero, 0, 'left:35%;top:4%;height:84%')}`,
+    art: `${img(`slab-${key}-2`, 'left:27%;top:8%;height:88%')}<svg viewBox="0 0 100 100" style="left:23%;top:0;height:100%"><circle cx="50" cy="50" r="44" fill="none" stroke="#10123e" stroke-width="10"/><circle cx="50" cy="50" r="44" fill="none" stroke="${ink}" stroke-width="6" stroke-dasharray="200 300" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>${who(ours.knight, 0, 'left:35%;top:4%;height:84%')}`,
   },
   {
     title: 'Fire!',
@@ -57,7 +57,7 @@ const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).
   }];
 };
 
-const KINDS: readonly Kind[] = ['dragon', 'hero', 'scout', 'guard'];
+const KINDS: readonly Kind[] = ['dragon', 'knight', 'scout', 'guard'];
 
 export function introCard(look: Look, hands: Hands): HTMLElement[] {
   const how = document.createElement('ol');

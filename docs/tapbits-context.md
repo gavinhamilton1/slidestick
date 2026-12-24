@@ -90,11 +90,11 @@ There are four sets of figures, and **the same eight bases for all of them**: A1
 | Base | Job | Medieval | Robots | Magic | Military |
 |---|---|---|---|---|---|
 | A1 and B1 | Flyer | Dragon | Drone | Phoenix | Jet |
-| A2 and B2 | Attacker | Hero | Runner | Sorcerer | Ranger |
+| A2 and B2 | Attacker | Knight | Runner | Sorcerer | Ranger |
 | A3 and B3 | Scout | Scout | Rover | Witch | Soldier |
 | A4 and B4 | Defender | Guard | Blocker | Dwarf | Tank |
 
-In the code the jobs go by the first set's names: `dragon` is the flyer, `hero` the attacker, `scout` the scout and `guard` the defender.
+In the code the jobs go by the first set's names: `dragon` is the flyer, `knight` the attacker, `scout` the scout and `guard` the defender.
 
 ![The sixteen figures](images/all-figures.png)
 
@@ -154,11 +154,11 @@ The game for Squadbits, and the most finished of the three. Everything about it,
 | Job | Attack | Defence | Special |
 |---|---|---|---|
 | Dragon | 4 | 8 | Rests for two rounds after playing. Can use the crystal |
-| Hero | 3 | 9 | Can use the crystal |
+| Knight | 3 | 9 | Can use the crystal |
 | Scout | 2 | 5 | If it survives the round, one of the other side's boxes is blocked for the next one |
 | Guard | 1 | 10 | The hardest to knock out |
 
-- Every other piece rests for one round. The Dragon and the Hero can each go **on the Time Crystal** once in a battle, which hits all three boxes at half power. While they're up there they have a 1 in 3 chance of being hit, and a hit does half the damage.
+- Every other piece rests for one round. The Dragon and the Knight can each go **on the Time Crystal** once in a battle, which hits all three boxes at half power. While they're up there they have a 1 in 3 chance of being hit, and a hit does half the damage.
 - A game is one battle or the best of three. Gavin finds that it takes 3 to 4 minutes in real play.
 - It has been simulated thousands of times to look for a way to always win, and there isn't one that we have found. **Run those simulations again if you change the numbers.**
 

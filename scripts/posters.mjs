@@ -52,7 +52,7 @@ const POSTERS = {
     ${img('clash/effects/portal', 360, 330, 520, { css: 'opacity:.85;mix-blend-mode:screen' })}
     ${img('clash/champions/dragon', 175, 215, 420)}${img('clash/champions/drone', 560, 200, 350, { flip: true })}
     ${img('clash/prize/time-crystal', 362, 430, 300, { css: 'filter:drop-shadow(0 0 34px #b9a3ff)' })}
-    ${img('clash/champions/hero', 150, 575, 310)}${img('clash/champions/runner', 575, 580, 320)}
+    ${img('clash/champions/knight', 150, 575, 310)}${img('clash/champions/runner', 575, 580, 320)}
     ${foot('#0b0d2c')}`,
 };
 /** Beat Deck has the printed deck, which is a picture of the 3D model, in a club that is `w` wide with its floor at `far`. */

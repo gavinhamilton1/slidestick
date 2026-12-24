@@ -10,7 +10,7 @@ export type Colour = 'teal' | 'orange';
 const HUE: Record<Colour, number> = { teal: 186, orange: 28 };
 /** The first pictures were only drawn in one colour, so these are dyed for the other. Newer ones come in both. */
 const DRAWN = new Map<string, Colour>([
-  ...['dragon', 'hero', 'scout', 'guard', 'fire', 'arrow', 'vault-teal'].map((n) => [n, 'teal'] as const),
+  ...['dragon', 'knight', 'scout', 'guard', 'fire', 'arrow', 'vault-teal'].map((n) => [n, 'teal'] as const),
   ...['drone', 'runner', 'rover', 'blocker', 'bolt', 'vault-orange'].map((n) => [n, 'orange'] as const),
 ]);
 const drawnIn = (name: string) => DRAWN.get(name.replace('face-', ''));

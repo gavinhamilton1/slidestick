@@ -26,7 +26,7 @@ const bases = await Promise.all(Array.from({ length: 8 }, async (_, n) => {
   return `<svg viewBox="-20 -20 40 40"><path d="${plinth}" fill="#4a4e60"/><circle r="4.8" fill="#10123d"/>${pads}<path d="${label}" fill="#d3f531" fill-rule="evenodd"/></svg>`;
 }));
 rmSync(dir, { recursive: true });
-const JOBS = [['Flyer', 'Dragon, Drone,<br>Phoenix or Jet'], ['Attacker', 'Hero, Runner,<br>Sorcerer or Ranger'], ['Scout', 'Scout, Rover,<br>Witch or Soldier'], ['Defender', 'Guard, Blocker,<br>Dwarf or Tank']];
+const JOBS = [['Flyer', 'Dragon, Drone,<br>Phoenix or Jet'], ['Attacker', 'Knight, Runner,<br>Sorcerer or Ranger'], ['Scout', 'Scout, Rover,<br>Witch or Soldier'], ['Defender', 'Guard, Blocker,<br>Dwarf or Tank']];
 const row = (from, name, colour) => bases.slice(from, from + 4).map((svg, i) => `<div>${svg}<p style="color:${colour}">${name}${i + 1}</p></div>`).join('');
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });

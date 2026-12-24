@@ -156,7 +156,7 @@ export class Drone extends Puppet {
 }
 
 /** Stands tall with a streaming cape and plume. Draws himself up, then thrusts. */
-export class Hero extends Puppet {
+export class Knight extends Puppet {
   protected readonly mouth = [0.56, 0.5] as const;
   protected override readonly chest = [0.55, 0.36] as const;
 

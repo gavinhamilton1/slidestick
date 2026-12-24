@@ -1,17 +1,17 @@
 /** The eight pieces, four to a side, in the order of their printed bases: A1 to A4, then B1 to B4. Nothing here knows about the screen. */
 
-export type Kind = 'dragon' | 'guard' | 'hero' | 'scout';
+export type Kind = 'dragon' | 'guard' | 'knight' | 'scout';
 export type Side = 0 | 1;
 
 export const SIDE_NAMES = ['Teal', 'Orange'] as const;
 export const SIDE_COLOURS = ['#35b6c9', '#f08a24'] as const;
 /** The jobs, which are under the bases. In the code they go by the first set's names. */
 export const JOB_NAMES: Record<Kind, string> = {
-  dragon: 'Flyer', hero: 'Attacker', scout: 'Scout', guard: 'Defender',
+  dragon: 'Flyer', knight: 'Attacker', scout: 'Scout', guard: 'Defender',
 };
 export const ROSTER: readonly { kind: Kind; side: Side }[] = [
-  { kind: 'dragon', side: 0 }, { kind: 'hero', side: 0 }, { kind: 'scout', side: 0 }, { kind: 'guard', side: 0 },
-  { kind: 'dragon', side: 1 }, { kind: 'hero', side: 1 }, { kind: 'scout', side: 1 }, { kind: 'guard', side: 1 },
+  { kind: 'dragon', side: 0 }, { kind: 'knight', side: 0 }, { kind: 'scout', side: 0 }, { kind: 'guard', side: 0 },
+  { kind: 'dragon', side: 1 }, { kind: 'knight', side: 1 }, { kind: 'scout', side: 1 }, { kind: 'guard', side: 1 },
 ];
 /** What is under a base, such as A1. */
 export const baseName = (id: number): string => `${id < 4 ? 'A' : 'B'}${(id % 4) + 1}`;

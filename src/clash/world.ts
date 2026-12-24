@@ -7,7 +7,7 @@ import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '
  * side. A hit takes the attack off their defence and puts 1 energy in the
  * team's vault, and the first side with a full vault takes the Time Crystal. If
  * both fill in the same round, the next side to hit without being hit wins.
- * Once each in a battle, a Dragon and a Hero can go on the crystal instead, and
+ * Once each in a battle, a Dragon and a Knight can go on the crystal instead, and
  * fire at all three boxes with half the power. A hit on them up there does half as well.
  * Nothing here knows about the screen.
  */
