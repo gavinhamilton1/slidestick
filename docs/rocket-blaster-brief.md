@@ -6,7 +6,7 @@ This is everything an artist or an image generator needs to draw Rocket Blaster 
 
 ## The game
 
-Rocket Blaster is a space shooter for one player, seen from straight above on a tablet held upright. The player holds a **Slidestick**, which is a 3D printed controller that sits on the glass, and the Slidestick is the rocket: slide it to move, twist it to turn and press the button to fire. There are three levels of a few minutes each, and it is suitable for children.
+Rocket Blaster is a space shooter for one player, seen from straight above on a tablet held upright. The player holds a **Slidebit**, which is a 3D printed controller that sits on the glass, and the Slidebit is the rocket: slide it to move, twist it to turn and press the button to fire. There are three levels of a few minutes each, and it is suitable for children.
 
 You are flying up through an asteroid belt. Rocks tumble down at you, then alien drones and gun turrets join in, and at the end there is an alien mining station with a shield ring around it. The ring has one gap that keeps turning, and you can only damage the station through the gap. Break it and you go on to the nebula, where everything is alive, and then to the alien stronghold, where everything is armour.
 
@@ -22,7 +22,7 @@ You are flying up through an asteroid belt. Rocks tumble down at you, then alien
 
 ## The real piece covers the rocket
 
-The Slidestick is a teardrop about 36 mm wide and 41.5 mm long, with its narrow end pointing the way the rocket points. It hides whatever is drawn under it, so the parts of the rocket the player really sees are outside it:
+The Slidebit is a teardrop about 36 mm wide and 41.5 mm long, with its narrow end pointing the way the rocket points. It hides whatever is drawn under it, so the parts of the rocket the player really sees are outside it:
 
 - a **shield ring** 54 mm across, which goes all the way round the piece
 - a small **pointer** at the front of the ring, showing where shots go

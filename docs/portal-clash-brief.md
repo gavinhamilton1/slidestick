@@ -273,7 +273,7 @@ In the code a piece's id is 0 to 3 for A1 to A4 and 4 to 7 for B1 to B4, in `ROS
 - **A piece only shows up while a hand is on it.** Let go and it disappears, even if it is still standing there. This is why the game is built around holding.
 - **Never need more than two pieces on the screen.** Two use eight touches, a standard iPad is reported to see about 11 and most tablets about 10.
 - **Boxes should be 38 mm**, so that a base fits with a little to spare.
-- Sizes in mm are a guess until the screen has been measured, which Rocket Blaster and Puck Duel do by themselves the first time a Slidestick is held still on it.
+- Sizes in mm are a guess until the screen has been measured, which Rocket Blaster and Puck Duel do by themselves the first time a Slidebit is held still on it.
 
 **Nobody has tried these figures and bases with Portal Clash on a real screen yet.** The tests imitate their touches.
 
@@ -346,7 +346,7 @@ To run it, use `npm run dev` and open `/play/clash/`. You can add `?sim=1` for a
 - Keep the rules out of the drawing code, and the screen out of the rules.
 - Don't add libraries, engines or files from elsewhere without asking Gavin. PixiJS is agreed for all three games.
 - Write in British English for an 8 year old and the adult with them. Use plain, connected sentences with no em-dashes and no emojis.
-- There is only one Slidestick, so never mention versions of it.
+- There is only one Slidebit, so never mention versions of it.
 - If real touches don't match what is written here, say so and suggest a change. Don't work round it quietly.
 - Ask Gavin before you commit, push or publish. A push to `main` goes live on tapbits.fun by itself.
 - The code is MIT and the models are CC BY 4.0, so only add things that can be shared that way.

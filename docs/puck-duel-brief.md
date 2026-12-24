@@ -6,9 +6,9 @@ This is everything an artist or an image generator needs to draw Puck Duel witho
 
 ## The game
 
-Puck Duel is a bit like air hockey for two players, who sit at opposite ends of a tablet lying flat between them. One player can also take on the computer. Each player holds a **Slidestick**, which is a 3D printed controller that sits on the glass: slide it to move, twist it to turn and press the button to fire.
+Puck Duel is a bit like air hockey for two players, who sit at opposite ends of a tablet lying flat between them. One player can also take on the computer. Each player holds a **Slidebit**, which is a 3D printed controller that sits on the glass: slide it to move, twist it to turn and press the button to fire.
 
-What makes it different is that your Slidestick is both the goal and the shooter. A glowing ring surrounds it, and the opening at the front of the ring is your goal. Shots come out of the same opening, so you have to open yourself up to score. The rest of the ring is a wall that bounces pucks away. The first to three goals wins, or whoever is ahead after two minutes, and if it is level, the player who spent longer with their goal open to the other side takes it.
+What makes it different is that your Slidebit is both the goal and the shooter. A glowing ring surrounds it, and the opening at the front of the ring is your goal. Shots come out of the same opening, so you have to open yourself up to score. The rest of the ring is a wall that bounces pucks away. The first to three goals wins, or whoever is ahead after two minutes, and if it is level, the player who spent longer with their goal open to the other side takes it.
 
 Lift off or let go and you are **frozen** for three seconds with your goal open.
 
@@ -25,7 +25,7 @@ Lift off or let go and you are **frozen** for three seconds with your goal open.
 
 ## The real piece covers the middle of the ring
 
-The Slidestick is a teardrop about 36 mm wide and 41.5 mm long, with its narrow end pointing at the opening. It hides whatever is under it, so **the ring around it is the main thing the players see**. The picture of the piece itself only shows for people using a mouse or their fingers.
+The Slidebit is a teardrop about 36 mm wide and 41.5 mm long, with its narrow end pointing at the opening. It hides whatever is under it, so **the ring around it is the main thing the players see**. The picture of the piece itself only shows for people using a mouse or their fingers.
 
 ## What to draw
 

@@ -8,7 +8,7 @@ It was written on 22 December 2026. Where it disagrees with the code, the code i
 
 Touchscreens give you nothing to hold on to, so Tapbits are 3D printed pieces that you play with on the glass. The first was the **Slidebit**, a 3D printed controller that sits on the glass of a tablet: slide it to move, twist it to turn, press the button on top to fire and lift it off to pause. It is printed in conductive PLA with no electronics, and the screen sees its pads as fingertips.
 
-**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidebit until 22 December 2026, when it had grown to cover more than the controller. **Slidebit now only means the controller**, so don't use it for the project, and don't call the figures Slidebits.
+**Tapbits** is the name of the whole project: the site, the app, the printed pieces and the games. It was called Slidestick until 22 December 2026, when it had grown to cover more than the controller. The controller kept that name until 24 December 2026 and is now the **Slidebit**. **Slidebit only means the controller**, so don't use it for the project, and don't call the figures Slidebits. The repo, the model files and the code still use `slidestick`.
 
 The project has three parts:
 

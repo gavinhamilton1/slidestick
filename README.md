@@ -5,7 +5,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 - **The Slidebit** is a controller. You slide it to move, twist it to turn, press the button on top to fire and lift it off to pause.
 - **The figures** are sixteen board game pieces in four sets: medieval, robots, magic and the military. Each one stands on a base that the screen can recognise.
 
-The project was called Slidebit when that was all there was, so the repo and a few other places still use the name.
+The controller used to be called Slidestick, and so did the whole project when that was all there was, so the repo, the model files and a few other places still use the name.
 
 This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
