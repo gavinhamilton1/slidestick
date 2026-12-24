@@ -51,24 +51,26 @@ describe('deck reader', () => {
     expect(c.turned).toBeCloseTo(30, 0);
   });
 
-  it('reads both sliders from end to end', () => {
+  it('reads every slider from end to end', () => {
     const { reader, send } = rig();
     for (const [k, level] of [[-0.5, 0], [0.5, 1]] as const) {
-      send([{ id: 1, x: D.cross.x + k * D.cross.travel, y: D.cross.y }, { id: 2, x: D.volume.x, y: D.volume.y - k * D.volume.travel }]);
+      send([{ id: 1, x: D.cross.x + k * D.cross.travel, y: D.cross.y }, { id: 2, x: D.volume.x, y: D.volume.y - k * D.volume.travel },
+        { id: 3, x: D.tempo.x, y: D.tempo.y - k * D.tempo.travel }]);
       for (const name of SLIDES) expect(reader.slides[name].level).toBeCloseTo(level);
     }
   });
 
-  it('counts every quick hit of a pad while the platter is scratched', () => {
+  it('counts every quick press of a button while the jog wheel is scratched, and every time it is let go', () => {
     const { reader, send, turn, next } = rig(), hits: string[] = [];
-    reader.onPad = (name) => hits.push(name);
+    reader.onPad = (name, down) => hits.push(`${name} ${down}`);
     for (let i = 0; i < 20; i++) {
-      const pad = i % 2 ? D.pad2 : D.pad1;
+      const pad = i % 2 ? D.cue : D.play;
       send([turn('platter', i * 5), { id: next(), x: pad.x, y: pad.y }], 50);
       send([turn('platter', i * 5)], 50);
     }
-    expect(hits).toHaveLength(20);
-    expect(reader.pads.pad1.presses).toBe(10);
+    expect(hits).toHaveLength(40);
+    expect(hits.slice(0, 4)).toEqual(['play true', 'play false', 'cue true', 'cue false']);
+    expect(reader.pads.play.presses).toBe(10);
     expect([reader.most, reader.strays]).toEqual([2, 0]);
   });
 
@@ -86,13 +88,13 @@ describe('deck reader', () => {
         const s = D[name], by = k * s.travel;
         check({ id: next(), x: s.x + (s.across ? by : 0), y: s.y + (s.across ? 0 : by) }, name);
       }
-      for (const name of ['pad1', 'pad2'] as const) check({ id: next(), x: D[name].x, y: D[name].y }, name);
+      for (const name of ['play', 'cue'] as const) check({ id: next(), x: D[name].x, y: D[name].y }, name);
     }
   });
 
   it('counts touches that are not on a control', () => {
     const { reader, send } = rig();
-    send([{ id: 5, x: -65, y: 45 }]); send([{ id: 5, x: -64, y: 45 }]);
+    send([{ id: 5, x: -8, y: 40 }]); send([{ id: 5, x: -7, y: 40 }]);
     expect(reader.strays).toBe(1);
   });
 

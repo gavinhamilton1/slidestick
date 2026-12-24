@@ -2,9 +2,9 @@ import { CONFIG } from '../config';
 import type { TouchFrame, TouchPoint } from '../piece';
 
 const D = CONFIG.deck;
-export const TURNS = ['platter', 'gain', 'filter'] as const;
-export const SLIDES = ['cross', 'volume'] as const;
-export const PADS = ['pad1', 'pad2'] as const;
+export const TURNS = ['platter', 'bass', 'filter'] as const;
+export const SLIDES = ['tempo', 'volume', 'cross'] as const;
+export const PADS = ['play', 'cue'] as const;
 export type TurnName = (typeof TURNS)[number];
 export type SlideName = (typeof SLIDES)[number];
 export type PadName = (typeof PADS)[number];
@@ -59,7 +59,7 @@ export class Control {
 
 type Middle = Point & { r: number; error: number };
 
-/** The platter or a knob. */
+/** The jog wheel or a knob. */
 export class Turn extends Control {
   /** Degrees turned since the start, clockwise. */
   turned = 0;
@@ -111,7 +111,7 @@ export class Turn extends Control {
   }
 }
 
-/** The crossfader, from 0 at the left to 1, or the volume, from 0 at the bottom to 1. */
+/** The crossfader, from 0 at the left to 1, or an upright slider, from 0 at the bottom to 1. */
 export class Slide extends Control {
   level = 0.5;
   /** Where a finger took hold of it. */
@@ -138,7 +138,7 @@ export class Slide extends Control {
   }
 }
 
-/** A drum pad. */
+/** The play or cue button. */
 export class Pad extends Control {
   constructor(private readonly where: Point & { w: number; h: number }, private readonly fingers: boolean) { super(); }
   covers(p: Point): boolean {
@@ -158,22 +158,28 @@ export class DeckReader {
   strays = 0;
   /** The most touches there have been at once. */
   most = 0;
-  onPad: ((name: PadName) => void) | null = null;
+  onPad: ((name: PadName, down: boolean) => void) | null = null;
   private readonly stray = new Set<number>();
 
   /** `origin` is the middle of the frame, in px. With `fingers`, the deck is only drawn on the screen. */
   constructor(private readonly origin: Point, private readonly pxPerMm: number, fingers = false) {
-    this.turns = { platter: new Turn(D.platter, fingers), gain: new Turn(D.gain, fingers), filter: new Turn(D.filter, fingers) };
-    this.slides = { cross: new Slide(D.cross, fingers), volume: new Slide(D.volume, fingers) };
-    this.pads = { pad1: new Pad(D.pad1, fingers), pad2: new Pad(D.pad2, fingers) };
-    // Pads first, because they are the ones that are hit in a hurry.
+    this.turns = { platter: new Turn(D.platter, fingers), bass: new Turn(D.bass, fingers), filter: new Turn(D.filter, fingers) };
+    this.slides = { tempo: new Slide(D.tempo, fingers), cross: new Slide(D.cross, fingers), volume: new Slide(D.volume, fingers) };
+    this.pads = { play: new Pad(D.play, fingers), cue: new Pad(D.cue, fingers) };
+    // Buttons first, because they are the ones that are hit in a hurry.
     this.all = [...Object.values(this.pads), ...Object.values(this.turns), ...Object.values(this.slides)];
   }
+
+  private nameOf(p: Pad): PadName { return p === this.pads.play ? 'play' : 'cue'; }
 
   handleFrame(f: TouchFrame): void {
     const now = new Set(f.touches.map((p) => p.id));
     this.most = Math.max(this.most, now.size);
-    for (const c of this.all) if (c.id !== null && !now.has(c.id)) c.up(f.t);
+    for (const c of this.all) {
+      if (c.id === null || now.has(c.id)) continue;
+      c.up(f.t);
+      if (c instanceof Pad) this.onPad?.(this.nameOf(c), false);
+    }
     for (const id of this.stray) if (!now.has(id)) this.stray.delete(id);
     for (const p of f.touches) {
       if (this.stray.has(p.id)) continue;
@@ -183,7 +189,7 @@ export class DeckReader {
         c = this.all.find((k) => k.covers(at));
         if (!c || c.held) { this.stray.add(p.id); this.strays++; continue; }
         c.down(p, at, f.t, !(c instanceof Pad));
-        if (c instanceof Pad) this.onPad?.(c === this.pads.pad1 ? 'pad1' : 'pad2');
+        if (c instanceof Pad) this.onPad?.(this.nameOf(c), true);
       }
       c.move(at);
     }

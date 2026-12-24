@@ -110,8 +110,10 @@ function offline(): Plugin {
       sequential: true, // the games have to be built first
       handler() {
         const skip = /^(_headers|robots\.txt|404\.html|share\.png|sw\.js|Slidestick.*)$|\.DS_Store$/;
+        // The record box is too big to save, so its tracks are fetched when somebody picks them.
+        const box = readdirSync('assets/deck/box').map((f) => `assets/${f.replace('.m4a', '-')}`);
         const names = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
-          .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').replace(/^dist\//, '')).filter((n) => !skip.test(n)).sort();
+          .map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/').replace(/^dist\//, '')).filter((n) => !skip.test(n) && !(n.endsWith('.m4a') && box.some((b) => n.includes(b)))).sort();
         for (const page of OWN_PAGES) if (!names.includes(page)) throw new Error(`${page} is missing from the offline files`);
         const worker = readFileSync('src/sw.js', 'utf8'), hash = createHash('sha256').update(worker);
         for (const n of names) hash.update(n).update(readFileSync(`dist/${n}`));

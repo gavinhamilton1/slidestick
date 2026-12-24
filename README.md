@@ -7,7 +7,7 @@ Touchscreens are great for tapping and swiping but they give you nothing to hold
 
 The project was called Slidestick when that was all there was, so the repo and a few other places still use the name.
 
-This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck** for one, which has a printed DJ deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
+This repo has the 3D models, the code that tracks the pieces and four games: **Rocket Blaster** for one player, **Puck Duel** for two, **Portal Clash** for two, which uses the printed figures, and **Beat Deck**, which is a DJ playpen with a printed deck of its own. All of the games also play with your fingers or a mouse and keyboard, so you can try them before you print anything.
 
 > **Where this is today:** I am still testing the Slidestick's design. The centre pad is now a loose pillar, which has been much more reliable on a screen than the spring I started with. The trigger was sticking on my last print, so it now has more room and a stronger hinge that I haven't printed yet. If you print one now you are very welcome to, but expect the design to change.
 
@@ -89,20 +89,32 @@ It has a page of its own at [tapbits.fun/play/clash](https://tapbits.fun/play/cl
 
 ### Beat Deck
 
-You are the DJ, and notes run down the screen to your deck in time with the music. Play each one as it reaches the white line. It is played upright, like Rocket Blaster.
+Beat Deck is a playpen for mixing music rather than a game, so there is no score and nothing to get wrong. There are two records, A and B, and you play them together and mix from one to the other. It is played upright, like Rocket Blaster.
 
-- **Pads:** the left one is the kick drum and the right one is the snare. Tap it when the note lands in its ring.
-- **Record:** push it back and forth for as long as the blue strip lasts.
-- **Volume and crossfader:** slide them the way the arrows point. The crossfader mixes from one track into the other.
-- **Knobs:** turn them the way the arrows point.
+The deck has the eight controls that you use most on a real one:
 
-Easy only uses the pads and the record, Medium adds the two sliders and Hard adds the knobs. Miss a note and the music goes dull until your next hit. Every ten in a row makes each note worth more, up to four times. If your sound comes through wireless headphones or a speaker it will be late, so run the **Sound check** from the menu first and tap along with the clicks.
+- **Jog wheel:** hold it to stop the record, turn it back and forth to scratch, or nudge it along.
+- **Play:** starts and stops the record.
+- **Cue:** while the record is playing it goes back to the marked spot and stops. While it is stopped it marks the spot, or if you are already there it plays for as long as you hold it.
+- **Tempo:** up is faster and down is slower, by up to 16%, and the mark in the middle is the normal speed.
+- **Volume, bass and filter:** the filter takes away the high notes when you turn it left and the low notes when you turn it right.
+- **Crossfader:** slides between A and B, and in the middle you hear all of both.
 
-With a keyboard, F and J are the pads and the arrow keys work everything else.
+Tap the big **A** or **B** on the screen to choose which record the deck works. The crossfader always works on both. **Sync** changes the speed of a record to match the other one and lines up their beats, and you can see it happen because the waves meet in the middle of the screen.
 
-There is a deck to print in [models/deck](models/deck/), with a record that turns, two knobs, two sliders and pads on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
+The music comes from three places:
 
-The music is by Tricks & Traps, from [Free Rhythm Game Music Pack 1](https://opengameart.org/content/free-rhythm-game-music-pack-1), and it is free for anybody to use (CC0). I cut the tracks down and changed their speed slightly so that they mix, which `scripts/deck-music.py` does.
+- **Record box:** 20 tracks that come with it, from house and disco to techno, drum and bass and hip hop, with links to where each one is from. The first four work without the internet and the rest load when you pick them.
+- **My music:** your own files, which stay on your device and are never uploaded. You will need to add them again the next time you open the page.
+- **Audius:** a search of [Audius](https://audius.co), where artists share their own music. This is off until a grown-up turns it on in the settings on the games page, because anybody can upload to it. I leave out tracks that are marked as explicit, but not everything is marked. What you type goes to Audius.
+
+It doesn't work with Spotify, because their rules for developers don't allow mixing and they don't give out the sound itself.
+
+With a keyboard, Space is play, C is the cue, A and B choose the record, S is sync, the arrow keys work the crossfader and volume, and comma and full stop nudge the record.
+
+There is a deck to print in [models/deck](models/deck/), with a jog wheel and knobs that turn, three sliders and two buttons on springs. It needs a 10 to 11 inch tablet held upright. I haven't printed it yet, so treat it as a first draft; [tapbits.fun/play/#deck](https://tapbits.fun/play/#deck) shows whether the screen follows each part of it.
+
+The credits for the music are in [assets/deck](assets/deck/).
 
 ### Install it as an app
 
@@ -259,7 +271,7 @@ If you don't have a printed piece, use `PieceSimulator` in place of `TouchSource
 | `src/clash/` | Portal Clash's rules, drawing and computer opponent |
 | `docs/` | [Context for the whole project](docs/tapbits-context.md) and [a brief on Portal Clash](docs/portal-clash-brief.md), its rules and its pieces, for anyone (or any AI agent) working on them, and briefs for making graphics for [Rocket Blaster](docs/rocket-blaster-brief.md) and [Puck Duel](docs/puck-duel-brief.md) |
 | `src/ui/` | The games page, menus and the Touch Lab |
-| `src/deck/` | Beat Deck: the notes, scoring, sound and drawing |
+| `src/deck/` | Beat Deck: reading the deck, the player and mixer, finding the beat, the music and the drawing |
 | `models/Slidestick/` | The Slidestick to print, and the OpenSCAD source for it and the figures |
 | `models/figures/` | The board game figures and their bases to print |
 | `models/deck/` | The DJ deck to print |

@@ -1,72 +1,53 @@
 import { CONFIG } from '../config';
-import type { SlideName, TurnName } from './reader';
-import type { Playing, Values } from './world';
 
-const G = CONFIG.deck.game;
-export type Held = Record<TurnName | SlideName, boolean>;
+const M = CONFIG.deck.mix;
+
+/** What a deck's own controls are set to. The sliders go from 0 to 1 and the knobs from -1 to 1. */
+export interface Settings { tempo: number; volume: number; bass: number; filter: number }
+export type Setting = keyof Settings;
+export const KNOBS: readonly Setting[] = ['bass', 'filter'];
+export const fresh = (): Settings => ({ tempo: 0.5, volume: 1, bass: 0, filter: 0 });
+
+/** Where a control is, in degrees for a knob or from 0 to 1 for a slider, and whether it's being held. */
+export type Where = Record<Setting, { held: boolean; at: number }>;
 
 /**
- * One control's effect on the sound. It moves with the control while it is held, from wherever the
- * sound was, and drifts back once it is let go. So a slider that was left at the wrong end never spoils the music.
+ * One set of controls works both decks, so when you change deck they are nearly always in the wrong place.
+ * Each setting moves with its control from wherever the setting was, and never jumps to where the control is.
  */
-class Follower {
-  private anchor: { v: number; at: number } | null = null;
-  constructor(public now: number) {}
-
-  update(dt: number, held: boolean, v: number, rest: number, turn: boolean): void {
-    if (!held) {
-      this.anchor = null;
-      this.now += (rest - this.now) * (1 - Math.exp(-dt / G.easeS));
-      return;
-    }
-    this.anchor ??= { v, at: this.now };
-    const { v: from, at } = this.anchor, by = v - from;
-    if (turn) this.now = Math.min(1, Math.max(-1, at + by / G.fullTurnDeg));
-    // All of the slider that is left covers all of the sound that is left.
-    else if (by >= 0) this.now = from > 0.99 ? at : at + ((1 - at) * by) / (1 - from);
-    else this.now = from < 0.01 ? at : at + (at * by) / from;
-  }
-}
-
-/** Turns what the player is doing into what should be heard. */
 export class Mixer {
-  /** 0 is all of the first track and 1 is all of the second. */
-  private readonly crossed = new Follower(0);
-  private readonly loud = new Follower(1);
-  private readonly filtered = new Follower(0);
-  private readonly gained = new Follower(0);
-  private restMix = 0;
-  private handed = false;
-  private restVolume = 1;
-  private lastPlatter: number | null = null;
-  /** Speed of the platter, where 1 is a record playing normally and less than 0 is backwards. */
-  scratch = 0;
+  readonly decks: [Settings, Settings] = [fresh(), fresh()];
+  active: 0 | 1 = 0;
+  private readonly grips = new Map<Setting, { at: number; value: number }>();
 
-  get mix(): number { return this.crossed.now; }
-  get volume(): number { return this.loud.now; }
-  get filter(): number { return this.filtered.now; }
-  get gain(): number { return this.gained.now; }
+  choose(deck: 0 | 1): void { this.active = deck; this.grips.clear(); }
+  reset(deck: 0 | 1): void { this.decks[deck] = fresh(); if (deck === this.active) this.grips.clear(); }
 
-  /** A slide has finished, well or badly, so the music goes where it was meant to. */
-  finished(n: Playing): void {
-    if (n.control === 'cross') this.restMix = n.dir > 0 ? 1 : 0;
-    if (n.control === 'volume') this.restVolume = n.dir > 0 ? 1 : G.quietVolume;
-  }
-
-  /** On easy nobody has to move the crossfader, so it moves by itself, once. */
-  handOver(): void {
-    if (!this.handed) this.restMix = 1;
-    this.handed = true;
-  }
-
-  update(dt: number, v: Values, held: Held): void {
-    this.crossed.update(dt, held.cross, v.cross, this.restMix, false);
-    this.loud.update(dt, held.volume, v.volume, this.restVolume, false);
-    this.filtered.update(dt, held.filter, v.filter, 0, true);
-    this.gained.update(dt, held.gain, v.gain, 0, true);
-    const by = held.platter && this.lastPlatter !== null ? v.platter - this.lastPlatter : 0;
-    this.lastPlatter = held.platter ? v.platter : null;
-    const speed = dt > 0 ? by / dt / G.scratchDegPerS : 0;
-    this.scratch += (speed - this.scratch) * (1 - Math.exp(-dt / 0.03));
+  /** Moves the settings, and says which ones changed. */
+  update(where: Where): Setting[] {
+    const now = this.decks[this.active], changed: Setting[] = [];
+    for (const k of Object.keys(where) as Setting[]) {
+      const { held, at } = where[k];
+      if (!held) { this.grips.delete(k); continue; }
+      const grip = this.grips.get(k) ?? { at, value: now[k] };
+      this.grips.set(k, grip);
+      const by = at - grip.at;
+      let v: number;
+      if (KNOBS.includes(k)) {
+        v = Math.max(-1, Math.min(1, grip.value + by / M.knobDeg));
+        // Turning back works straight away, however far past the end it went.
+        if (Math.abs(grip.value + by / M.knobDeg) > 1) { grip.at = at; grip.value = v; }
+      } else {
+        // All of the slider that is left covers all of the setting that is left.
+        const room = by >= 0 ? 1 - grip.at : grip.at, left = by >= 0 ? 1 - grip.value : grip.value;
+        v = room < 0.01 ? grip.value : grip.value + (left * by) / room;
+      }
+      if (Math.abs(v - now[k]) > 1e-4) { now[k] = v; changed.push(k); }
+    }
+    return changed;
   }
 }
+
+/** Close to the middle counts as the middle, or nobody would ever get back to it. */
+export const knob = (v: number): number => (Math.abs(v) < M.snap.knob ? 0 : v);
+export const tempoRate = (v: number): number => 1 + (Math.abs(v - 0.5) < M.snap.tempo ? 0 : (v - 0.5) * 2 * M.tempoRange);

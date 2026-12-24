@@ -1,139 +1,261 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { CONFIG } from '../../src/config';
+import type { Mixer } from '../../src/deck/mixer';
+import type { DeckState } from '../../src/deck/player.worklet';
 import type { DeckReader } from '../../src/deck/reader';
 import type { DeckSound } from '../../src/deck/sound';
-import type { DeckWorld } from '../../src/deck/world';
 
-interface Beat { reader: DeckReader; origin: { x: number; y: number }; pxPerMm: number; world: DeckWorld | null; sound: DeckSound | null; time: number }
+interface Beat { reader: DeckReader; origin: { x: number; y: number }; pxPerMm: number; deck: typeof CONFIG.deck; mixer: Mixer; sound: DeckSound | null; state(d: 0 | 1): DeckState }
 declare global { interface Window { beat: Beat } }
 
 test.use({ viewport: { width: 820, height: 1180 }, launchOptions: { args: ['--mute-audio'] } });
 test.beforeEach(({ page }) => { page.on('pageerror', (e) => { throw e; }); });
 
-async function open(page: Page, query: string, level: string): Promise<void> {
+const state = (page: Page, d: 0 | 1) => page.evaluate((i) => window.beat.state(i as 0 | 1), d);
+const shot = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/beat-${name}.png` }); };
+async function ready(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForFunction(() => window.beat.sound?.records.every((r) => r), undefined, { timeout: 25_000 });
+}
+async function open(page: Page, query: string): Promise<void> {
   await page.goto(`/play/deck/?debug${query}`);
   await page.waitForSelector('[data-drawn]');
-  await page.getByRole('button', { name: level }).click();
 }
-async function play(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.locator('.beat')).toHaveAttribute('data-phase', 'playing', { timeout: 20_000 });
-}
+/** Puts fingers on the deck, in mm from its middle. */
+const fingers = (page: Page) => page.evaluate(() => {
+  const down = new Map<number, Touch>();
+  Object.assign(window, { finger: (type: string, id: number, x: number, y: number) => {
+    const { origin: o, pxPerMm: s } = window.beat, target = document.querySelector('.surface')!, box = target.getBoundingClientRect();
+    const t = new Touch({ identifier: id, target, clientX: box.left + o.x + x * s, clientY: box.top + o.y + y * s });
+    if (type === 'touchend') down.delete(id); else down.set(id, t);
+    const touches = [...down.values()];
+    target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: [t] }));
+  } });
+});
+const finger = (page: Page, type: string, id: number, x: number, y: number) =>
+  page.evaluate((a) => (window as unknown as { finger(...a: unknown[]): void }).finger(...a), [type, id, x, y] as const);
 
-test('the end of a set is played, scored and remembered', async ({ page }) => {
-  await open(page, '&sim=1&auto&from=67', 'Hard');
-  await play(page);
-  await expect(page.locator('.beat')).toHaveAttribute('data-phase', 'over', { timeout: 25_000 });
-  await expect(page.getByRole('img', { name: '5 out of 5 stars' })).toBeVisible();
-  const total = await page.locator('.total').textContent();
-  expect(await page.evaluate(() => window.beat.world!.counts.miss)).toBe(0);
-  await page.getByRole('button', { name: 'Change music' }).click();
-  await expect(page.getByText(`Your best is ${total}`)).toBeVisible();
+test('two records play together, and sync lines up their beats', async ({ page }) => {
+  await open(page, '&sim=1');
+  await ready(page);
+  await expect(page.getByText('Press play on the deck')).toBeVisible();
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.beat.state(0).at > 60_000);
+  await page.keyboard.press('b');
+  await expect(page.getByRole('button', { name: 'Use deck B' })).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(170);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.beat.state(1).playing);
+  await page.locator('[data-side=A] [data-do=sync]').click();
+  await expect(page.locator('[data-side=A] [data-do=sync]')).toHaveAttribute('aria-pressed', 'true');
+  // Tempo on B, which A has to follow
+  await page.evaluate(() => { const { deck: d, origin: o, pxPerMm: s } = window.beat, t = document.querySelector('.surface')!, box = t.getBoundingClientRect(); Object.assign(window, { at: [box.left + o.x + d.tempo.x * s, box.top + o.y + d.tempo.y * s, s] }); });
+  const [x, y, s] = await page.evaluate(() => (window as unknown as { at: number[] }).at) as [number, number, number];
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 10 * s, { steps: 5 }); await page.mouse.up();
+  await page.waitForTimeout(3000);
+  const { off, rates } = await page.evaluate(() => {
+    const now = performance.now(), at = ([0, 1] as const).map((d) => { const r = window.beat.sound!.records[d]!, st = window.beat.sound!.state(d, now); return { beats: (st.at - r.first) / r.beat, bpm: r.bpm! * st.rate }; });
+    return { off: Math.abs((((at[0]!.beats - at[1]!.beats) % 1) + 1.5) % 1 - 0.5), rates: at.map((a) => a.bpm) };
+  });
+  expect(off).toBeLessThan(0.03);
+  expect(rates[1]).toBeGreaterThan(130);
+  expect(rates[0]).toBeCloseTo(rates[1]!, 0);
+  await shot(page, 'playing');
 });
 
-test('the music starts where the notes expect it, and stops with the game', async ({ page }) => {
-  await open(page, '&sim=1', 'Easy');
-  await play(page);
-  const lead = await page.evaluate(() => window.beat.time);
-  expect(lead).toBeLessThan(-1.5);
-  const starts = await page.evaluate(() => (window.beat.sound as unknown as { now: { start: number }[] }).now.map((t) => t.start));
-  for (const s of starts) { expect(s).toBeGreaterThan(0.249); expect(s).toBeLessThan(0.31); }
-  await page.waitForFunction(() => window.beat.time > 1);
+test('the built in tracks are the speed that they say', async ({ page }) => {
+  await open(page, '&sim=1');
+  await ready(page);
+  // The beat finder is told the speed of these, so this tries it without.
+  const found = await page.evaluate(async () => {
+    const out: (number | null)[] = [], s = window.beat.sound!;
+    for (const n of performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.endsWith('.m4a'))) {
+      await s.load(0, await (await fetch(n)).arrayBuffer(), undefined, 0.22);
+      out.push(s.records[0]!.bpm);
+    }
+    return out;
+  });
+  expect(found).toEqual([127.5, 127.5]);
+});
+
+for (const part of [0, 1, 2, 3]) {
+  test(`every track in the record box plays, part ${part + 1}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await open(page, '&sim=1');
+    await ready(page);
+    const a = page.locator('[data-side=A]'), rows = page.locator('.tracks li'), music = a.getByRole('button', { name: 'Music' });
+    await music.click();
+    await expect(rows).toHaveCount(20);
+    if (!part) { await rows.last().scrollIntoViewIfNeeded(); await shot(page, 'record-box-end'); }
+    for (let i = part * 5; i < part * 5 + 5; i++) {
+      const row = rows.nth(i), title = await row.locator('b').innerText(), bpm = Number(/([\d.]+) BPM/.exec(await row.locator('span').innerText())![1]);
+      expect(await row.getByRole('link').count(), title).toBe(2);
+      await row.getByRole('button').click();
+      await expect(a.locator('b').first()).toHaveText(title, { timeout: 25_000 });
+      const got = await page.evaluate(() => { const r = window.beat.sound!.records[0]!; return { bpm: r.bpm, seconds: r.length / r.rate }; });
+      expect(got.bpm, title).toBeCloseTo(bpm, 1);
+      expect(got.seconds, title).toBeGreaterThan(60);
+      await music.click();
+    }
+  });
+}
+
+test('fingers scratch, cue and turn at the same time, and no slider jumps to a finger', async ({ page }) => {
+  await open(page, '&sim=0');
+  await ready(page);
+  await fingers(page);
+  const d = await page.evaluate(() => window.beat.deck);
+  await finger(page, 'touchstart', 1, d.play.x, d.play.y); await finger(page, 'touchend', 1, d.play.x, d.play.y);
+  await page.waitForFunction(() => window.beat.state(0).at > 90_000);
+  // Holding the jog wheel stops the record, and turning it back plays it backwards.
+  await finger(page, 'touchstart', 1, d.platter.x + 28, d.platter.y);
+  await page.waitForTimeout(150);
+  const held = (await state(page, 0)).at;
+  await page.waitForTimeout(250);
+  expect(Math.abs((await state(page, 0)).at - held)).toBeLessThan(600);
+  for (let i = 1; i <= 10; i++) { const a = (-i * 9 * Math.PI) / 180; await finger(page, 'touchmove', 1, d.platter.x + 28 * Math.cos(a), d.platter.y + 28 * Math.sin(a)); await page.waitForTimeout(16); }
+  await finger(page, 'touchstart', 2, d.filter.x, d.filter.y - 8);
+  await page.waitForTimeout(60);
+  for (let i = 1; i <= 6; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 12; await finger(page, 'touchmove', 2, d.filter.x + 8 * Math.cos(a), d.filter.y + 8 * Math.sin(a)); }
+  await page.waitForTimeout(200);
+  const back = await page.evaluate(() => ({ at: window.beat.state(0).at, rate: window.beat.sound!.records[0]!.rate, filter: window.beat.mixer.decks[0].filter }));
+  expect((back.at - held) / back.rate).toBeCloseTo(-90 / 200, 1);
+  expect(back.filter).toBeCloseTo(90 / 135, 1);
+  await finger(page, 'touchend', 1, 0, 0); await finger(page, 'touchend', 2, 0, 0);
+  // Anywhere on a slider takes hold of it where it is.
+  await finger(page, 'touchstart', 3, d.volume.x, d.volume.y);
+  await page.waitForTimeout(60);
+  expect(await page.evaluate(() => window.beat.mixer.decks[0].volume)).toBe(1);
+  await finger(page, 'touchmove', 3, d.volume.x, d.volume.y + 25);
+  await page.waitForTimeout(60);
+  expect(await page.evaluate(() => window.beat.mixer.decks[0].volume)).toBeCloseTo(0.5, 1);
+  await finger(page, 'touchend', 3, 0, 0);
+  // Cue goes back to the first beat and stops there.
+  await finger(page, 'touchstart', 4, d.cue.x, d.cue.y); await finger(page, 'touchend', 4, 0, 0);
+  await page.waitForTimeout(200);
+  const end = await state(page, 0);
+  expect([end.playing, Math.round(end.at)]).toEqual([false, Math.round(end.cue)]);
+});
+
+/** A few seconds of clicks, as a WAV file. */
+function clicks(bpm: number, seconds: number): Buffer {
+  const rate = 22050, n = rate * seconds, b = Buffer.alloc(44 + n * 2), gap = (60 / bpm) * rate;
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) { const t = i % gap; b.writeInt16LE(Math.round(Math.sin(t * 0.03) * Math.exp(-t / 900) * 26000), 44 + i * 2); }
+  return b;
+}
+
+test('your own files go on a deck, and one that is broken says so', async ({ page }) => {
+  await open(page, '&sim=1');
+  await ready(page);
+  const a = page.locator('[data-side=A]');
+  await a.getByRole('button', { name: 'Music' }).click();
+  await expect(page.getByRole('heading', { name: 'Music for A' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Audius' })).toHaveCount(0);
+  await shot(page, 'record-box');
+  await page.getByRole('button', { name: 'My music' }).click();
+  const asked: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('blob:')) asked.push(r.url()); });
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'The Clicks - One Hundred.wav', mimeType: 'audio/wav', buffer: clicks(100, 20) }, { name: 'broken.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('not music') },
+  ]);
+  await page.getByRole('button', { name: /One Hundred/ }).click();
+  await expect(a).toContainText('The Clicks · 100.0 BPM', { timeout: 15_000 });
+  await a.getByRole('button', { name: 'Music' }).click();
+  await page.getByRole('button', { name: /broken/ }).click();
+  await expect(a).toContainText("This browser can't play that file");
+  await expect(a).toContainText('One Hundred'); // which is still there to play
+  expect(asked.filter((u) => !/worker/.test(u))).toEqual([]);
+});
+
+test('Audius is off until a grown-up turns it on, and leaves out what it should', async ({ page }) => {
+  const asked: string[] = [];
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('https://api.audius.co/**', (r) => {
+    asked.push(r.request().url());
+    if (r.request().url().includes('/stream')) return r.fulfill({ body: clicks(120, 15), contentType: 'audio/wav', headers: cors });
+    const track = (id: string, more = {}) => ({ id, title: `Track ${id}`, duration: 200, permalink: `/x/${id}`, user: { name: 'Somebody' }, ...more });
+    return r.fulfill({ json: { data: [track('one', { title: `Track one ${'with a very long name '.repeat(6)}` }), track('two', { parental_warning_type: 'Explicit' }), track('three', { license: 'All rights reserved' })] }, headers: cors });
+  });
+  await page.goto('/play/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const setting = page.getByRole('group', { name: 'Search for music on Audius' });
+  await expect(setting.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true');
+  await setting.getByRole('button', { name: 'On' }).click();
+  await setting.scrollIntoViewIfNeeded();
+  await shot(page, 'setting');
+  await open(page, '&sim=1');
+  await ready(page);
+  expect(asked).toEqual([]);
+  await page.locator('[data-side=B]').getByRole('button', { name: 'Music' }).click();
+  await page.getByRole('button', { name: 'Audius' }).click();
+  await expect(page.locator('.tracks li')).toHaveCount(1);
+  expect(await page.locator('.tracks').evaluate((l) => l.scrollWidth - l.clientWidth)).toBe(0);
+  await expect(page.getByRole('link', { name: /Where Track one/ })).toBeInViewport({ ratio: 1 });
+  await shot(page, 'audius');
+  await page.getByRole('searchbox').fill('a & b');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => asked.length).toBe(2);
+  expect(new URL(asked[1]!).searchParams.get('query')).toBe('a & b');
+  await page.getByRole('button', { name: /Track one/ }).click();
+  await expect(page.locator('[data-side=B]')).toContainText('Somebody · 120.0 BPM', { timeout: 15_000 });
+});
+
+test('it stops when it is paused, and carries on from there', async ({ page }) => {
+  await open(page, '&sim=1');
+  await ready(page);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.beat.state(0).at > 40_000);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
-  const at = await page.evaluate(() => window.beat.time);
-  await page.waitForTimeout(500);
-  expect(Math.abs(await page.evaluate(() => window.beat.time) - at)).toBeLessThan(0.05);
-  await page.getByRole('button', { name: 'Resume' }).click();
-  await page.waitForFunction((t) => window.beat.time > t + 0.3, at);
+  await page.waitForTimeout(200);
+  const { at } = await state(page, 0);
+  await page.waitForTimeout(400);
+  expect(Math.abs((await state(page, 0)).at - at)).toBeLessThan(200);
+  await page.getByRole('button', { name: 'Carry on' }).click();
+  await page.waitForFunction((t) => window.beat.state(0).at > t + 10_000, at);
 });
 
-test('the keyboard hits the pads on the beat', async ({ page }) => {
-  await open(page, '&sim=1', 'Easy');
-  await play(page);
-  // Pressed from inside the page, so that a busy computer can't make them late.
-  await page.evaluate(() => new Promise<void>((done) => {
-    const step = () => {
-      const { world, time } = window.beat, n = world!.notes.find((k) => k.state !== 'done')!;
-      if (time >= world!.startS(n)) dispatchEvent(new KeyboardEvent('keydown', { code: n.control === 'pad1' ? 'KeyF' : 'KeyJ' }));
-      if (world!.notes.filter((k) => k.state === 'done').length >= 4) done(); else requestAnimationFrame(step);
-    };
-    step();
-  }));
-  const { counts, score } = await page.evaluate(() => window.beat.world!);
-  expect(counts.miss).toBe(0);
-  expect(score).toBeGreaterThan(200);
-});
-
-test('two fingers can hit both pads while a third scratches, and a slider never jumps to a finger', async ({ page }) => {
-  await open(page, '&sim=0', 'Hard');
-  await play(page);
-  const got = await page.evaluate(() => {
-    const { origin: o, pxPerMm: s, reader: r } = window.beat, target = document.querySelector('.surface')!, box = target.getBoundingClientRect();
-    const down = new Map<number, Touch>();
-    const send = (type: string, id: number, x: number, y: number) => {
-      const t = new Touch({ identifier: id, target, clientX: box.left + o.x + x * s, clientY: box.top + o.y + y * s });
-      if (type === 'touchend') down.delete(id); else down.set(id, t);
-      const touches = [...down.values()];
-      target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: [t] }));
-    };
-    send('touchstart', 1, -60, -10); send('touchmove', 1, -34, -36);
-    send('touchstart', 2, 15, 5); send('touchstart', 3, 40, 5);
-    const held = [r.turns.platter, r.pads.pad1, r.pads.pad2].map((c) => c.held), turned = r.turns.platter.turned;
-    for (const id of [1, 2, 3]) send('touchend', id, 0, 0);
-    const before = r.slides.cross.level;
-    send('touchstart', 4, 0, 39.5);
-    const touched = r.slides.cross.level;
-    send('touchmove', 4, 25, 39.5);
-    return { held, turned, before, touched, after: r.slides.cross.level };
-  });
-  expect(got.held).toEqual([true, true, true]);
-  expect(got.turned).toBeCloseTo(90, 0);
-  expect([got.before, got.touched]).toEqual([0, 0]);
-  expect(got.after).toBeCloseTo(0.5, 1);
-});
-
-test('the sound check measures how late the taps are', async ({ page }) => {
-  await open(page, '&sim=1', 'Easy');
-  await page.getByRole('button', { name: 'Sound check' }).click();
-  await page.evaluate(() => new Promise<void>((done) => {
-    const tap = document.querySelector('.tap')!;
-    // Every 600 ms, starting 600 ms after the check does.
-    const s = window.beat.sound as unknown as { ctx: AudioContext }, first = s.ctx.currentTime + 0.6;
-    let n = 0;
-    const step = () => {
-      if (s.ctx.currentTime > first + n * 0.6 + 0.2) { tap.dispatchEvent(new MouseEvent('mousedown', { cancelable: true })); n++; }
-      if (n < 15) requestAnimationFrame(step); else done();
-    };
-    step();
-  }));
-  await expect(page.getByText(/Your taps were \d+ ms late/)).toBeVisible({ timeout: 5000 });
-  const delay = await page.evaluate(() => Number(localStorage.getItem('rocket-blaster.deck.delay')));
-  expect(delay).toBeGreaterThan(0.1); expect(delay).toBeLessThan(0.3);
-});
-
-test('the menu fits, and keeps clear of a printed deck', async ({ page }) => {
+test('everything fits, and keeps clear of a printed deck', async ({ page }) => {
+  test.setTimeout(60_000);
   for (const [width, height, sim] of [[820, 1180, 0], [690, 760, 0], [1280, 700, 1], [390, 780, 0]] as const) {
     await page.setViewportSize({ width, height });
-    await open(page, `&sim=${sim}`, 'Easy');
-    for (const printed of sim ? [false] : [false, true]) {
-      if (printed) await page.getByRole('button', { name: 'Printed deck' }).click();
-      const { over, bottom, room } = await page.locator('.menu').evaluate((m) => ({
-        over: m.scrollHeight - m.clientHeight, bottom: m.getBoundingClientRect().bottom, room: window.beat.origin.y - 51 * window.beat.pxPerMm,
-      }));
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/beat-menu-${width}${printed ? '-printed' : ''}.png` });
-      if (width === 820 || !printed) expect(over, `${width} by ${height}, printed ${printed}`).toBeLessThanOrEqual(0);
-      if (width === 820 && printed) expect(bottom).toBeLessThanOrEqual(room);
-      if (printed) await page.getByRole('button', { name: 'Fingers' }).click();
-    }
+    await page.goto('/play/');
+    await page.evaluate(() => localStorage.clear());
+    await open(page, `&sim=${sim}`);
+    const printed = width === 820;
+    const room = () => page.evaluate(() => window.beat.origin.y - (window.beat.deck.frame.h / 2) * window.beat.pxPerMm);
+    const fits = async (name: string) => {
+      const m = await page.locator('.menu').evaluate((e) => ({ over: e.scrollHeight - e.clientHeight, bottom: e.getBoundingClientRect().bottom }));
+      expect(m.over, `${name}, ${width} by ${height}`).toBeLessThanOrEqual(0);
+      if (printed && name !== 'start') expect(m.bottom).toBeLessThanOrEqual(await room());
+    };
+    await fits('start');
+    await shot(page, `start-${width}`);
+    if (printed) { await page.getByRole('button', { name: 'Printed deck' }).click(); await fits('printed'); }
+    await ready(page);
+    const boxes = await page.evaluate(() => ({
+      bottom: document.querySelector('[data-side=B]')!.getBoundingClientRect().bottom, waves: document.querySelector('.waves')!.clientHeight,
+      wide: [...document.querySelectorAll('.record')].map((i) => i.scrollWidth - i.clientWidth), title: document.querySelector('.info p')!.clientWidth,
+    }));
+    expect(boxes.bottom).toBeLessThanOrEqual(await room());
+    expect(boxes.waves).toBeGreaterThanOrEqual(80);
+    expect(boxes.wide).toEqual([0, 0]);
+    expect(boxes.title).toBeGreaterThan(110);
+    await shot(page, `deck-${width}`);
+    await page.locator('[data-side=A]').getByRole('button', { name: 'Music' }).click();
+    await fits('music');
+    await page.getByRole('button', { name: 'Back to the deck' }).click();
   }
 });
 
-test('the whole game runs under the security rules that the website is served with', async ({ page }) => {
+test('it all runs under the security rules that the website is served with', async ({ page }) => {
   const refused: string[] = [];
   page.on('console', (m) => { if (/Content Security|Refused/.test(m.text())) refused.push(m.text()); });
   await page.goto('http://localhost:5198/play/deck/?sim=1&debug');
-  await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.locator('.beat')).toHaveAttribute('data-phase', 'playing', { timeout: 20_000 });
-  await page.waitForFunction(() => (window.beat.sound as unknown as { scratcher: unknown }).scratcher !== null);
+  await ready(page);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.beat.state(0).at > 40_000);
   expect(refused).toEqual([]);
 });

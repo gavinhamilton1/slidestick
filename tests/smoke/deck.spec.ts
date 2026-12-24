@@ -15,9 +15,9 @@ test('the deck test follows every control', async ({ page }) => {
   const top = (await page.locator('.surface').boundingBox())!.y;
   const at = (x: number, y: number) => [o.x + x * s, top + o.y + y * s] as const;
   // The whole deck is on the screen, below the results.
-  expect(o.y - 51 * s).toBeGreaterThan(0);
-  expect(at(0, 51)[1]).toBeLessThanOrEqual(1180);
-  for (const name of ['platter', 'gain', 'filter']) {
+  expect(o.y - 57 * s).toBeGreaterThan(0);
+  expect(at(0, 57)[1]).toBeLessThanOrEqual(1180);
+  for (const name of ['platter', 'bass', 'filter']) {
     const { x, y, contactR: r } = deck[name]!;
     const spot = (a: number) => at(x + r * Math.cos(a), y + r * Math.sin(a));
     await page.mouse.move(...spot(0));
@@ -29,15 +29,17 @@ test('the deck test follows every control', async ({ page }) => {
   const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
     await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps: 6 }); await page.mouse.up();
   };
-  const { cross, volume, pad1, pad2 } = deck as Record<'cross' | 'volume' | 'pad1' | 'pad2', Spot>;
+  const { cross, volume, tempo, play, cue } = deck as Record<'cross' | 'volume' | 'tempo' | 'play' | 'cue', Spot>;
   await drag(at(cross.x, cross.y), at(cross.x - cross.travel / 2, cross.y));
   await expect(page.locator('[data-id="cross"] span')).toHaveText('0%, no cut-outs');
   await drag(at(volume.x, volume.y), at(volume.x, volume.y - volume.travel / 2));
   await expect(page.locator('[data-id="volume"] span')).toHaveText('100%, no cut-outs');
-  for (let i = 0; i < 3; i++) await page.mouse.click(...at(pad1.x, pad1.y));
-  await page.mouse.click(...at(pad2.x, pad2.y));
-  await expect(page.locator('[data-id="pad1"] span')).toHaveText('3 hits');
-  await expect(page.locator('[data-id="pad2"] span')).toHaveText('1 hit');
+  await drag(at(tempo.x, tempo.y), at(tempo.x, tempo.y + tempo.travel / 2));
+  await expect(page.locator('[data-id="tempo"] span')).toHaveText('0%, no cut-outs');
+  for (let i = 0; i < 3; i++) await page.mouse.click(...at(play.x, play.y));
+  await page.mouse.click(...at(cue.x, cue.y));
+  await expect(page.locator('[data-id="play"] span')).toHaveText('3 presses');
+  await expect(page.locator('[data-id="cue"] span')).toHaveText('1 press');
   await expect(page.locator('[data-id="stray"]')).toContainText('No touches away');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/deck.png` });
 });

@@ -8,7 +8,7 @@ import { loadSettings } from './settings';
 const D = CONFIG.deck;
 const TAU = Math.PI * 2;
 const NAMES: Record<ControlName, string> = {
-  platter: 'Platter', gain: 'Gain', filter: 'Filter', cross: 'Crossfader', volume: 'Volume', pad1: 'Left pad', pad2: 'Right pad',
+  platter: 'Jog wheel', bass: 'Bass', filter: 'Filter', tempo: 'Tempo', volume: 'Volume', cross: 'Crossfader', play: 'Play', cue: 'Cue',
 };
 const COLOURS = { turn: '#7ee0a1', slide: '#ffd166', pad: '#c792ff' };
 
@@ -20,7 +20,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
       <canvas class="surface" aria-label="Touch surface"></canvas>
       <aside class="panel">
         <header><button data-id="back">Back</button><h1>Deck test</h1><button data-id="reset">Start again</button></header>
-        <p class="hint">${kind === 'sim' ? 'Drag the platter, knobs and sliders with the mouse, and click the pads.'
+        <p class="hint">${kind === 'sim' ? 'Drag the jog wheel, knobs and sliders with the mouse, and click the buttons.'
     : 'Stand the deck on the outline. The screen only sees a control while you are touching it.'}
           A cut-out is when the screen loses a control that you are still holding, so we want none.</p>
         <ul class="pieces">${Object.entries(NAMES).map(([id, name]) => `<li data-id="${id}"><strong>${name}</strong><span></span></li>`).join('')}</ul>
@@ -42,7 +42,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     const w = surface.clientWidth;
     origin = { x: w / 2, y: surface.clientHeight - (D.edgeMm + D.frame.h / 2) * s };
     reader = new DeckReader(origin, s);
-    reader.onPad = (name) => drums.hit(name, reader.slides.volume.level);
+    reader.onPad = (name, down) => { if (down) drums.hit(name, reader.slides.volume.level); };
     setText($('scale'), w < D.frame.w * s ? 'The deck is wider than this screen. It needs a 10 to 11 inch iPad, held upright.'
       : kind === 'sim' || calibrated ? '' : 'The screen size is a guess. If the outline is not the same size as the deck, hold a Slidestick still in Puck Duel first to measure it.');
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { deckTest: { reader, origin, scale: s, deck: D } });
@@ -84,7 +84,7 @@ export function mountDeckTest(root: HTMLElement): () => void {
     }
     for (const id of PADS) {
       const c = reader.pads[id];
-      show(id, c.held, c.presses ? `${c.presses} hit${c.presses === 1 ? '' : 's'}` : 'Hit it 20 times');
+      show(id, c.held, c.presses ? `${c.presses} press${c.presses === 1 ? '' : 'es'}` : 'Press it 20 times');
     }
     setText($('stray'), `${reader.strays || 'No'} touch${reader.strays === 1 ? '' : 'es'} away from the controls. The most at once was ${reader.most}.`);
   };
@@ -127,7 +127,7 @@ function draw(canvas: HTMLCanvasElement, o: Point, s: number, reader: DeckReader
   for (const t of touches) { ctx.beginPath(); ctx.arc(t.x, t.y, 6, 0, TAU); ctx.fill(); }
 }
 
-/** A kick on the left pad and a snare on the right, as loud as the volume slider. */
+/** A kick for play and a snare for cue, as loud as the volume slider. */
 class Drums {
   private ctx: AudioContext | null = null;
 
@@ -135,7 +135,7 @@ class Drums {
     if (loadSettings().muted || typeof AudioContext === 'undefined') return;
     const ctx = (this.ctx ??= new AudioContext());
     void ctx.resume().catch(() => {});
-    const t = ctx.currentTime, kick = name === 'pad1', length = kick ? 0.35 : 0.18, gain = ctx.createGain();
+    const t = ctx.currentTime, kick = name === 'play', length = kick ? 0.35 : 0.18, gain = ctx.createGain();
     gain.gain.setValueAtTime(Math.max(0.001, level * 0.8), t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + length);
     gain.connect(ctx.destination);

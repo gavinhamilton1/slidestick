@@ -10,7 +10,7 @@ import { canTouch, hasMouse } from './input';
 import { options } from './menuParts';
 import { showInstall } from './pwa';
 import { loadSquad, saveSquad, SET_NAMES, SETS, SQUAD_NAMES, SQUADS } from './squads';
-import { loadBest, loadControls, saveControls, settingsButtons, type Controls } from './settings';
+import { loadAudius, loadBest, loadControls, saveAudius, saveControls, settingsButtons, type Controls } from './settings';
 
 const TEETH = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="-2.6" y="-11" width="5.2" height="6" rx="1.2" transform="rotate(${a})"/>`).join('');
 const GEAR = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor">${TEETH}</g><circle r="5.6" fill="none" stroke="currentColor" stroke-width="4.4"/></svg>`;
@@ -53,6 +53,8 @@ export function mountTitle(root: HTMLElement): () => void {
         <div data-squads></div>
         <p>The printed figures twist onto A and B bases, and this tells the games which figures are on them.</p>
         <div class="row" data-settings></div>
+        <div data-audius></div>
+        <p>This is one for a grown-up. It adds a search for Beat Deck, so what you type goes to audius.co and the music comes from there. Anybody can upload to it, and although I leave out tracks that are marked as explicit, not all of them are marked.</p>
         <a class="button" href="#pieces">Piece identifier</a>
         <div data-install></div>
       </dialog>
@@ -65,6 +67,7 @@ export function mountTitle(root: HTMLElement): () => void {
   dialog.querySelector('[data-settings]')!.append(...settingsButtons());
   dialog.querySelector('[data-squads]')!.append(...SQUADS.map((squad) =>
     options(SQUAD_NAMES[squad], SETS, (v) => SET_NAMES[v], () => loadSquad(squad), (v) => saveSquad(squad, v))));
+  dialog.querySelector('[data-audius]')!.append(options('Search for music on Audius', ['off', 'on'], (v) => (v === 'on' ? 'On' : 'Off'), () => (loadAudius() ? 'on' : 'off'), (v) => saveAudius(v === 'on')));
   showInstall(dialog.querySelector<HTMLElement>('[data-install]')!);
 
   const help = dialog.querySelector<HTMLElement>('[data-help]')!;

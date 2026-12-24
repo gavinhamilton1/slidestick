@@ -158,7 +158,13 @@ The game for the figures, and the most finished of the three. Everything about i
 
 ### Beat Deck
 
-One player is the DJ. Notes run down a track to the deck at the bottom of an upright screen, and each is played as it reaches the line: tap the kick and snare pads, scratch the record, slide the volume and crossfader, and turn the gain and filter knobs. Easy uses the pads and record, Medium adds the sliders and Hard adds the knobs. There are two sets of about two and a half minutes, each of which mixes one CC0 track by Tricks & Traps into another. The deck is drawn on the screen for fingers or a mouse. The printed deck is 150 x 102 mm and hasn't been tested yet.
+This is a playpen rather than a game, with no score, levels or losing. There are two records, A and B, whose waves scroll next to each other above a deck at the bottom of an upright screen. The deck has eight controls: jog wheel, play, cue, tempo, volume, bass, filter and crossfader. A switch on the screen chooses which record the deck works, and the crossfader always works on both. Sync matches the speeds and lines up the beats.
+
+- **Controls never jump.** One deck works both records, so each setting moves from where it was when the control moves. A printed crossfader is the exception, because where it is always counts.
+- **The music** comes from a record box of tracks that are free to use, your own files, which never leave the device, or Audius, which is off until a grown-up turns it on in the settings. Only use tracks that the artist or their label shared themselves, because the licences on other uploads are often wrong. It has to suit children.
+- **Spotify isn't possible.** Their developer rules don't allow mixing and there is no way to get at the sound.
+- `player.worklet.js` plays both records on one clock, `beats.ts` works out the speed of a track and `mixer.ts` has the settings.
+- The deck is drawn on the screen for fingers or a mouse, in the same places as on the printed one. The printed deck is 150 x 114 mm and hasn't been tested yet. It counts as one piece, but each control that is being held is a touch.
 
 ### The games page and the test tools
 
@@ -184,7 +190,7 @@ There isn't one style for the whole project yet, so each game has its own:
 | Rocket Blaster | Neon outlines on black | Ice blue `#7fe3ff`, violet `#b9a3ff`, green `#b6ff6b`, red `#ff5d5d` |
 | Puck Duel | A neon sports arena at night, with light tubes, dark metal and lots of sparks | Blue `#5fd4ff`, orange `#ffa64d`, green `#b6ff6b` |
 | Portal Clash | Colourful cartoon with thick outlines and big effects | Teal `#35b6c9`, orange `#f08a24`, lime `#d2f632`, gold `#ffd166`, navy `#10123e` |
-| Beat Deck | A night club with a crowd and a runway of glowing notes | Lime `#d3f531`, pink `#f5306f`, cyan `#5fd4ff`, orange `#fb9a3c`, violet `#c792ff`, navy `#0a0b2a` |
+| Beat Deck | A night club with a crowd, glowing waves and a big record. A is cyan and B is pink | Lime `#d3f531`, pink `#f5306f`, cyan `#5fd4ff`, orange `#fb9a3c`, violet `#c792ff`, navy `#0a0b2a` |
 
 - **Two people sit at opposite ends of the tablet**, so anything both of them need to read is shown twice, once facing each way.
 - **Instructions on the board are large, stylised and short.**

@@ -6,45 +6,59 @@ import { slidestick, TouchSource } from '../piece';
 import '../ui/style.css';
 import '../ui/catalogue.css';
 import { inputKind, loadScale } from '../ui/input';
-import { button, choice, line, options, pauseButton } from '../ui/menuParts';
+import { button, choice, line, onTap, options, pauseButton } from '../ui/menuParts';
 import { keepPortrait } from '../ui/portrait';
 import { saveForOffline } from '../ui/pwa';
 import { loadSettings, settingsButtons } from '../ui/settings';
-import { isNonNegative, load, save } from '../ui/storage';
-import { AutoPlayer } from './auto';
-import { LEVELS, makeChart, type Level, type Note } from './chart';
+import { save } from '../ui/storage';
+import { showChooser } from './chooser';
 import './deck.css';
-import { Mixer, type Held } from './mixer';
-import { DeckReader, SLIDES, TURNS, type PadName } from './reader';
+import { Mixer, tempoRate, type Where } from './mixer';
+import { RECORD_BOX, type Track } from './music';
+import { DeckReader, type PadName } from './reader';
 import { DeckScene } from './scene';
-import { beatS, mixBar, SETS, SONGS } from './songs';
-import { DeckSound } from './sound';
-import { DeckWorld, type Values } from './world';
+import { DeckSound, side } from './sound';
 
-const D = CONFIG.deck, G = D.game;
-type Phase = 'menu' | 'loading' | 'playing' | 'paused' | 'over' | 'check';
-const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-const HOW: Record<Level, string> = {
-  easy: 'Hit the pads and scratch the record.',
-  medium: 'Pads, record, volume and crossfader.',
-  hard: 'The whole deck, knobs and all.',
-};
+const D = CONFIG.deck, M = D.mix, S = D.screen;
+type Side = 0 | 1;
+type Phase = 'start' | 'on' | 'paused';
 const HANDS = ['fingers', 'deck'] as const;
-const isDelay = (v: unknown): v is number => typeof v === 'number' && v >= G.check.minS && v <= G.check.maxS;
+const LETTERS = ['A', 'B'] as const, BOTH = [0, 1] as const;
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** What is on the screen for one deck, over the drawing. */
+function makePanel(name: string) {
+  const el = document.createElement('section');
+  el.className = 'record';
+  el.dataset.side = name;
+  el.setAttribute('aria-label', `Deck ${name}`);
+  el.innerHTML = `
+    <div class="info">
+      <button type="button" class="letter" aria-label="Use deck ${name}" aria-pressed="false">${name}</button>
+      <p><b></b><span></span></p>
+      <button type="button" data-do="music">Music</button>
+      <button type="button" data-do="sync" aria-pressed="false">Sync</button>
+      <button type="button" data-do="reset">Reset</button>
+    </div>
+    <div class="whole"><canvas width="1000" height="60"></canvas><i></i></div>`;
+  const $ = <T extends HTMLElement = HTMLElement>(q: string) => el.querySelector<T>(q)!;
+  return { el, letter: $('.letter'), title: $('b'), about: $('span'), music: $('[data-do=music]'), sync: $<HTMLButtonElement>('[data-do=sync]'), reset: $('[data-do=reset]'), whole: $('.whole'), canvas: $<HTMLCanvasElement>('canvas'), here: $('.whole i') };
+}
 
 async function start(root: HTMLElement): Promise<void> {
   root.innerHTML = `
-    <div class="beat" data-phase="menu">
+    <div class="beat" data-phase="start">
       <div class="surface" aria-label="Beat Deck"></div>
-      <div class="hud">
-        <p class="score"><b>0</b><span></span></p>
-        <div class="track"><p></p><i class="hype" role="meter" aria-label="Crowd"><i></i></i><i class="far"><i></i></i></div>
-      </div>
+      <div class="above-deck"><p class="tip" role="status"></p><div class="waves"></div></div>
       <section class="menu center"></section>
     </div>`;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
-  const stage = $('.beat'), surface = $('.surface'), menu = $('.menu');
-  const params = new URLSearchParams(location.search), debug = params.has('debug'), auto = params.has('auto') ? new AutoPlayer() : null;
+  const stage = $('.beat'), surface = $('.surface'), menu = $('.menu'), top = $('.above-deck'), tip = $('.tip'), waves = $('.waves');
+  const panels = [makePanel('A'), makePanel('B')] as const;
+  waves.before(panels[0].el);
+  waves.after(panels[1].el);
+  const debug = new URLSearchParams(location.search).has('debug');
   const kind = inputKind(), scale = loadScale(kind, slidestick);
   const toGames = () => { location.href = '../'; };
   const portrait = keepPortrait(stage, toGames);
@@ -54,7 +68,7 @@ async function start(root: HTMLElement): Promise<void> {
   await Promise.all([
     app.init({
       preference: 'webgl', resizeTo: surface, autoDensity: true, antialias: true, autoStart: false, sharedTicker: false,
-      resolution: Math.min(G.maxPixelRatio, devicePixelRatio || 1), background: '#0a0b2a', powerPreference: 'high-performance',
+      resolution: Math.min(S.maxPixelRatio, devicePixelRatio || 1), background: '#0a0b2a', powerPreference: 'high-performance',
     }),
     // The lettering is drawn as pictures, so it has to be here first.
     document.fonts.load('italic 800 40px "Barlow Condensed"').catch(() => {}),
@@ -62,27 +76,19 @@ async function start(root: HTMLElement): Promise<void> {
   app.ticker.stop();
   app.renderer.events.setTargetElement(null as unknown as HTMLElement);
   surface.append(app.canvas);
-  const scene = new DeckScene(app);
+  const scene = new DeckScene(app), mixer = new Mixer();
 
-  let phase: Phase = 'menu';
-  let set = SETS.find((s) => s.id === choice('deck.set', SETS.map((s) => s.id), SETS[0]!.id))!;
-  let level = choice<Level>('deck.level', LEVELS, 'easy');
+  let phase: Phase = 'start';
   let hands = choice('deck.hands', HANDS, 'fingers');
   let sound: DeckSound | null = null;
-  let notes: Note[] = [], world: DeckWorld | null = null, mixer = new Mixer();
   let reader: DeckReader;
-  let pxPerMm = 1, spin = 0, scratchKey = 1, turn = 0;
+  const tracks: [Track | null, Track | null] = [null, null];
+  const loading: [symbol | null, symbol | null] = [null, null];
+  const wrong: [string, string] = ['', ''];
   const wantsPrinted = () => kind === 'touch' && hands === 'deck';
-  const best = () => load(`deck.best.${set.id}.${level}`, isNonNegative) ?? 0;
-  const go = (p: Phase) => { phase = p; stage.dataset.phase = p; menu.hidden = p === 'playing'; };
+  const go = (p: Phase) => { phase = p; stage.dataset.phase = p; menu.hidden = p === 'on'; };
   const heading = (text: string) => Object.assign(document.createElement('h1'), { textContent: text });
-  /** Browsers only allow sound after a tap, so this is called from one. */
-  const wake = () => {
-    sound ??= new DeckSound(loadSettings().muted);
-    sound.delay = load('deck.delay', isDelay) ?? 0;
-    void sound.resume();
-    return sound;
-  };
+  const state = (d: Side, at = performance.now()) => sound!.state(d, at);
 
   // ---- the size of everything ----
 
@@ -91,81 +97,186 @@ async function start(root: HTMLElement): Promise<void> {
     app.resize();
     const w = surface.clientWidth, h = surface.clientHeight;
     if (!w || !h) return;
-    const printed = wantsPrinted(), room = D.frame.w + G.roomMm * 2;
-    pxPerMm = printed ? scale.pxPerMm : Math.min(w / room, (h * G.deckShare) / (D.frame.h + G.roomMm * 2));
-    const origin = { x: w / 2, y: h - ((printed ? D.edgeMm : G.roomMm) + D.frame.h / 2) * pxPerMm };
-    const before = reader as DeckReader | undefined;
+    const printed = wantsPrinted(), pxPerMm = printed ? scale.pxPerMm : Math.min(w / (D.frame.w + S.roomMm * 2), (h * S.deckShare) / (D.frame.h + S.roomMm * 2));
+    const origin = { x: w / 2, y: h - ((printed ? D.edgeMm : S.roomMm) + D.frame.h / 2) * pxPerMm };
+    const cross = (reader as DeckReader | undefined)?.slides.cross.level ?? 0.5;
+    letGo();
     reader = new DeckReader(origin, pxPerMm, !printed);
-    reader.slides.cross.level = before?.slides.cross.level ?? 0;
-    reader.slides.volume.level = before?.slides.volume.level ?? 1;
-    for (const k of TURNS) reader.turns[k].turned = before?.turns[k].turned ?? 0;
-    reader.onPad = hit;
-    scene.resize(w, h, { origin, pxPerMm, printed });
-    // The menu keeps clear of a real deck, or it would press the buttons.
+    reader.slides.cross.level = cross;
+    reader.onPad = press;
+    showSettings();
+    // The menus and buttons keep clear of a real deck, or it would press them.
     stage.toggleAttribute('data-printed', printed);
-    stage.style.setProperty('--room', `${Math.round(origin.y - (D.frame.h / 2) * pxPerMm)}px`);
-    if (debug) Object.assign(window, { beat: { reader, origin, pxPerMm, deck: D, get world() { return world; }, get sound() { return sound; }, get time() { return sound?.time(performance.now()); } } });
+    stage.style.setProperty('--room', `${Math.round(origin.y - (D.frame.h / 2 + S.roomMm) * pxPerMm)}px`);
+    scene.resize(w, h, { origin, pxPerMm, printed, clubH: panels[0].el.offsetTop, waves: { top: waves.offsetTop, height: waves.offsetHeight } });
+    if (debug) Object.assign(window, { beat: { reader, origin, pxPerMm, deck: D, mixer, get sound() { return sound; }, state } });
   }
   new ResizeObserver(resize).observe(surface);
+  new ResizeObserver(resize).observe(waves);
   addEventListener('resize', resize);
 
-  // ---- playing ----
-
-  let eventAt = 0; // when the touch happened, which is a little before we hear of it
-  function hit(pad: PadName): void {
-    if (phase !== 'playing' || !world || !sound) return;
-    sound.drum(pad);
-    scene.hit(pad);
-    world.pad(pad, sound.time(eventAt));
+  /** The sliders on a drawn deck go to where the chosen track has them. */
+  function showSettings(): void {
+    const now = mixer.decks[mixer.active];
+    if (!wantsPrinted()) for (const k of ['tempo', 'volume'] as const) if (!reader.slides[k].held) reader.slides[k].level = now[k];
   }
 
-  async function play(): Promise<void> {
-    const s = wake();
-    save('deck.set', set.id); save('deck.level', level); save('deck.hands', hands);
-    go('loading');
-    menu.classList.add('small');
-    menu.replaceChildren(line('Getting the records out…'));
-    try {
-      await s.load(set);
-    } catch (e) {
-      console.error(e);
-      menu.replaceChildren(line('The music did not load. Check your internet and try again.'), button('Try again', () => { void play(); }, true), button('Back', showMenu));
-      return;
+  // ---- what the controls do ----
+
+  const done = { play: false, choose: false, cross: false, sync: false };
+  let holding: Side | null = null; // the deck whose record is being held
+  let lag = 0, turnedAt = 0;
+  const cueing: Side[] = []; // so that letting go always reaches the deck it was pressed for
+
+  function press(pad: PadName, down: boolean): void {
+    const d = mixer.active;
+    if (!down) { if (pad === 'cue') for (const c of cueing.splice(0)) sound?.tell(c, 'cueUp'); return; }
+    if (phase !== 'on' || !sound || !sound.records[d]) return;
+    void sound.resume(); // a phone call can stop it
+    if (pad === 'play') { sound.tell(d, 'play'); done.play = true; } else { cueing.push(d); sound.tell(d, 'cueDown'); }
+  }
+  function letGo(): void {
+    if (holding !== null) sound?.tell(holding, 'held', false);
+    holding = null; lag = 0;
+    press('cue', false);
+  }
+
+  function choose(d: Side): void {
+    if (d === mixer.active) return;
+    letGo();
+    mixer.choose(d);
+    showSettings();
+    if (d === 1) done.choose = true;
+  }
+
+  /** Keeps going at the speed that sync gave it. */
+  function keepSpeed(d: Side): void {
+    mixer.decks[d].tempo = Math.min(1, Math.max(0, 0.5 + (state(d).rate - 1) / (2 * M.tempoRange)));
+    sound!.tell(d, 'tempo', tempoRate(mixer.decks[d].tempo));
+    showSettings();
+  }
+  function setSync(d: Side, on: boolean): void {
+    if (!sound) return;
+    const other = (1 - d) as Side;
+    if (on && state(other).sync) keepSpeed(other);
+    if (!on) keepSpeed(d);
+    sound.tell(d, 'sync', on);
+    if (on) done.sync = true;
+  }
+  function reset(d: Side): void {
+    mixer.reset(d);
+    sound?.tell(d, 'sync', false);
+    sound?.tell(d, 'tempo', 1);
+    showSettings();
+  }
+
+  /** The knobs, sliders and jog wheel, once a frame. */
+  function useDeck(dt: number): void {
+    const s = sound!, d = mixer.active, { turns, slides } = reader, wheel = turns.platter;
+    const where: Where = {
+      tempo: { held: slides.tempo.held, at: slides.tempo.level }, volume: { held: slides.volume.held, at: slides.volume.level },
+      bass: { held: turns.bass.held, at: turns.bass.turned }, filter: { held: turns.filter.held, at: turns.filter.turned },
+    };
+    if (mixer.update(where).includes('tempo')) {
+      if (state(d).sync) s.tell(d, 'sync', false);
+      s.tell(d, 'tempo', tempoRate(mixer.decks[d].tempo));
     }
-    if ((phase as Phase) !== 'loading') return;
-    notes = makeChart(set, level);
-    const from = debug ? Number(params.get('from')) || 0 : 0;
-    notes = notes.filter((n) => n.at >= from * 4);
-    mixer = new Mixer();
-    if (from * 4 >= mixBar(set) * 4 + G.mixBars * 2) mixer.handOver();
-    scene.clear();
-    if (!wantsPrinted()) { reader.slides.cross.level = 0; reader.slides.volume.level = 1; }
-    world = new DeckWorld(notes, level, beatS(set), (n, g) => {
-      s.missed(g === 'miss');
-      scene.graded(n, g);
-      if (n.kind === 'slide') {
-        mixer.finished(n);
-        const slide = reader.slides[n.control as 'cross'];
-        if (!wantsPrinted() && !slide.held) slide.level = n.dir > 0 ? 1 : 0; // ready for the next one
+    showSettings();
+    // The wheel moves the record as far as it turns, spread over a few moments because touches come in steps.
+    const nudge = keys.has('.') ? 1 : keys.has(',') ? -1 : 0, held = (wheel.held || nudge !== 0) && s.records[d] !== null;
+    if (held && holding === null) { holding = d; lag = 0; turnedAt = wheel.turned; s.tell(d, 'held', true); }
+    if (!held && holding !== null) { s.tell(holding, 'held', false); holding = null; }
+    if (holding !== null) {
+      if (wheel.held) lag += wheel.turned - turnedAt;
+      turnedAt = wheel.turned;
+      const go = lag * (1 - Math.exp(-dt / M.speedS)), speed = nudge ? (nudge * D.key.nudgeDegPerS) / M.degPerS : go / Math.max(dt, 0.001) / M.degPerS;
+      lag -= go;
+      s.tell(holding, 'speed', Math.max(-M.maxSpeed, Math.min(M.maxSpeed, speed)));
+    }
+    const on = (k: string) => (keys.has(k) ? 1 : 0), clamp = (v: number) => Math.min(1, Math.max(0, v));
+    slides.cross.level = clamp(slides.cross.level + (on('ArrowRight') - on('ArrowLeft')) * D.key.crossPerS * dt);
+    mixer.decks[d].volume = clamp(mixer.decks[d].volume + (on('ArrowUp') - on('ArrowDown')) * D.key.volumePerS * dt);
+    if (Math.abs(slides.cross.level - 0.5) > 0.3) done.cross = true;
+    s.mix(mixer.decks, slides.cross.level);
+  }
+
+  // ---- the records ----
+
+  async function put(d: Side, track: Track): Promise<void> {
+    const me = (loading[d] = Symbol(track.title)), s = sound!;
+    wrong[d] = '';
+    try {
+      const bytes = await track.open();
+      if (loading[d] !== me) return;
+      if (!(await s.load(d, bytes, track.bpm, track.skipS, () => loading[d] === me))) return;
+      tracks[d] = track;
+      if (holding === d) letGo();
+      reset(d);
+      drawWhole(d);
+    } catch (e) {
+      if (loading[d] !== me) return;
+      console.error(e);
+      wrong[d] = !navigator.onLine ? 'There is no internet, so that did not load.'
+        : e instanceof DOMException && e.name === 'EncodingError' ? 'This browser can\'t play that file.'
+          : e instanceof TypeError ? 'That did not load. Check your internet and try again.' : (e as Error).message;
+    }
+    loading[d] = null;
+  }
+
+  function drawWhole(d: Side): void {
+    const { canvas } = panels[d], ctx = canvas.getContext('2d')!, r = sound!.records[d]!, { width: w, height: h } = canvas;
+    ctx.clearRect(0, 0, w, h);
+    for (const [data, colour, size] of [[r.low, d ? '#f5306f' : '#5fd4ff', 1], [r.high, 'rgba(255,255,255,.55)', 0.55]] as const) {
+      ctx.fillStyle = colour;
+      for (let x = 0; x < w; x += 4) {
+        let v = 0;
+        for (let i = Math.floor((x / w) * data.length); i < ((x + 4) / w) * data.length; i++) v = Math.max(v, data[i] ?? 0);
+        const tall = Math.max(2, (v / 255) * h * size);
+        ctx.fillRect(x, (h - tall) / 2, 3, tall);
       }
-      if (world!.combo > 0 && world!.combo % G.comboStep === 0) scene.shout(`${world!.combo} IN A ROW`);
-    });
-    counted = -Infinity;
-    s.start(notes, G.readyS + G.countInBeats * beatS(set), from);
-    go('playing');
+    }
+  }
+
+  panels.forEach((p, i) => {
+    const d = i as Side;
+    onTap(p.letter, () => choose(d));
+    onTap(p.music, () => chooseMusic(d));
+    onTap(p.sync, () => setSync(d, !state(d).sync));
+    onTap(p.reset, () => reset(d));
+    const seek = (e: PointerEvent) => {
+      const r = sound?.records[d], box = p.whole.getBoundingClientRect();
+      if (phase === 'on' && r) sound!.tell(d, 'seek', Math.min(0.999, Math.max(0, (e.clientX - box.left) / box.width)) * r.length);
+    };
+    p.whole.addEventListener('pointerdown', (e) => { p.whole.setPointerCapture(e.pointerId); seek(e); });
+    p.whole.addEventListener('pointermove', (e) => { if (e.buttons) seek(e); });
+  });
+  // Space is for playing, so a button that was clicked doesn't keep it.
+  top.addEventListener('click', (e) => { if (e.detail) (document.activeElement as HTMLElement | null)?.blur(); });
+
+  // ---- the menus ----
+
+  function closeMenu(): void { menu.className = 'menu center'; go('on'); }
+
+  function chooseMusic(d: Side): void {
+    letGo();
+    keys.clear();
+    menu.className = 'menu center music';
+    menu.hidden = false;
+    showChooser(menu, LETTERS[d], (t) => { closeMenu(); void put(d, t); }, closeMenu);
   }
 
   function setPaused(on: boolean): void {
-    if (on === (phase === 'paused') || (phase !== 'playing' && phase !== 'paused')) return;
+    if (phase === 'start' || on === (phase === 'paused')) return;
     keys.clear();
-    if (!on) { void sound!.resume(); go('playing'); return; }
+    letGo();
+    if (!on) { void sound!.resume(); closeMenu(); return; }
     void sound!.pause();
     go('paused');
+    menu.className = 'menu center';
     const row = document.createElement('div');
     row.className = 'row';
     row.append(...settingsButtons(applySettings));
-    menu.classList.add('small');
-    menu.replaceChildren(heading('Paused'), button('Resume', () => setPaused(false), true), button('Start again', () => { void play(); }), button('Change music', showMenu), row, button('Quit', toGames));
+    menu.replaceChildren(heading('Paused'), button('Carry on', () => setPaused(false), true), ...handsChoice(), row, button('Quit', toGames));
   }
   stage.append(pauseButton(() => setPaused(true)));
 
@@ -175,184 +286,110 @@ async function start(root: HTMLElement): Promise<void> {
     scene.still = s.reducedMotion;
   }
 
-  function finish(): void {
-    go('over');
-    const w = world!, old = best(), record = w.score > old;
-    if (record) save(`deck.best.${set.id}.${level}`, w.score);
-    if (w.stars >= 3) sound!.cheer();
-    const stars = document.createElement('p'), score = document.createElement('p');
-    stars.className = 'stars';
-    stars.setAttribute('role', 'img');
-    stars.setAttribute('aria-label', `${w.stars} out of ${G.stars.length} stars`);
-    stars.innerHTML = G.stars.map((_, i) => `<i ${i < w.stars ? 'data-on' : ''}>★</i>`).join('');
-    score.className = 'total';
-    score.textContent = w.score.toLocaleString('en');
-    menu.classList.remove('small');
-    menu.replaceChildren(
-      heading(['Keep practising', 'Good start', 'Nice mixing', 'Great set', 'Brilliant set', 'Superstar DJ'][w.stars]!), stars, score,
-      line(record ? 'That is your best score yet' : `Your best is ${old.toLocaleString('en')}`),
-      line(`${w.counts.perfect} perfect, ${w.counts.good} good, ${w.counts.miss} missed. The longest run was ${w.bestCombo}.`),
-      button('Play again', () => { void play(); }, true), button('Change music', showMenu), button('Quit', toGames),
-    );
-  }
-
-  // ---- the menu ----
-
-  function showMenu(): void {
-    sound?.stop();
-    void sound?.resume();
-    world = null;
-    scene.clear();
-    go('menu');
-    menu.classList.remove('small');
-    const about = line(''), record = line(''), row = document.createElement('div');
-    const fresh = () => {
-      about.textContent = HOW[level];
-      const top = best();
-      record.textContent = `${set.songs.map((s) => SONGS[s].name).join(' into ')}${top ? `. Your best is ${top.toLocaleString('en')}` : ''}`;
-    };
-    fresh();
+  function handsChoice(): HTMLElement[] {
     const size = line('');
-    const checkSize = () => {
+    const check = () => {
       resize();
-      size.hidden = kind === 'touch' && !wantsPrinted();
-      size.textContent = kind === 'sim' ? 'F and J hit the pads, and the arrow keys do the rest. You can also drag everything with the mouse.'
-        : surface.clientWidth < D.frame.w * pxPerMm ? 'The printed deck is wider than this screen. It needs a 10 to 11 inch tablet.' : 'Stand your deck on the outline at the bottom.';
+      size.textContent = kind === 'sim' ? 'Drag everything with the mouse. Space plays, C is the cue, A and B choose the record, S is sync, and the arrow keys work the crossfader and volume.'
+        : !wantsPrinted() ? 'Touch the deck on the screen with your fingers.'
+          : surface.clientWidth < D.frame.w * scale.pxPerMm ? 'The printed deck is wider than this screen. It needs a 10 to 11 inch tablet.' : 'Stand your deck on the outline at the bottom.';
     };
-    row.className = 'row';
-    row.append(button('Sound check', check), ...settingsButtons(applySettings));
-    menu.replaceChildren(
-      heading('Beat Deck'),
-      Object.assign(line('Notes run down to the deck. Play each one as it reaches the line.'), { className: 'intro' }),
-      options('Music', SETS.map((s) => s.id), (id) => SETS.find((s) => s.id === id)!.name, () => set.id, (id) => { set = SETS.find((s) => s.id === id)!; fresh(); }),
-      record,
-      options('Level', LEVELS, (l) => LEVEL_NAMES[l], () => level, (l) => { level = l; fresh(); }),
-      about,
-      ...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'deck' ? 'Printed deck' : 'Fingers'), () => hands, (h) => { hands = h; checkSize(); })] : []),
-      size,
-      button('Play', () => { void play(); }, true), row, button('Quit', toGames),
-    );
-    checkSize();
+    check();
+    return [...(kind === 'touch' ? [options('Play with', HANDS, (h) => (h === 'deck' ? 'Printed deck' : 'Fingers'), () => hands, (h) => { hands = h; save('deck.hands', h); check(); })] : []), size];
   }
 
-  /** Wireless headphones and speakers play everything late, so this measures by how much. */
-  function check(): void {
-    const s = wake(), C = G.check;
-    s.delay = 0;
-    go('check');
-    menu.classList.remove('small');
-    const offs: number[] = [], note = line('Tap the big button in time with the clicks. This finds out how late your sound is, which matters with wireless headphones and speakers.');
-    const tap = document.createElement('button'), clicks = s.check(C.clicks, C.everyS);
-    tap.type = 'button'; tap.className = 'tap'; tap.textContent = 'Tap';
-    const on = (e: Event) => { e.preventDefault(); offs.push(clicks.off(e.timeStamp)); tap.textContent = String(offs.length); };
-    tap.addEventListener('touchstart', on, { passive: false });
-    tap.addEventListener('mousedown', on);
-    tap.addEventListener('keydown', (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) on(e); });
-    menu.replaceChildren(heading('Sound check'), note, tap, button('Back', showMenu));
-    tap.focus();
-    const wait = setInterval(() => {
-      if (phase !== 'check' || !tap.isConnected) { clearInterval(wait); return; }
-      if (!clicks.done(performance.now())) return;
-      clearInterval(wait);
-      const good = offs.slice(C.ignore).sort((a, b) => a - b), late = good[Math.floor(good.length / 2)]!;
-      const again = button('Try again', check);
-      if (good.length < C.needed) { menu.replaceChildren(heading('Sound check'), line('There were not enough taps to be sure. Tap along with every click.'), again, button('Back', showMenu)); return; }
-      const delay = Math.min(C.maxS, Math.max(C.minS, late));
-      save('deck.delay', delay);
-      menu.replaceChildren(heading('Sound check'), line(`Your taps were ${Math.abs(Math.round(delay * 1000))} ms ${delay < 0 ? 'early' : 'late'}, and the notes now allow for that.`), button('Done', showMenu, true), again);
-    }, 100);
+  /** Browsers only allow sound after a tap, so this is called from one. */
+  async function begin(): Promise<void> {
+    sound ??= new DeckSound(loadSettings().muted);
+    void sound.resume();
+    applySettings();
+    try {
+      await sound.ready;
+    } catch (e) {
+      console.error(e);
+      menu.replaceChildren(heading('Beat Deck'), line('The decks could not start. They need an up to date browser, and an address that starts with https.'), button('Quit', toGames));
+      return;
+    }
+    closeMenu();
+    for (const d of BOTH) if (!tracks[d]) void put(d, RECORD_BOX[d]!);
   }
 
   // ---- touches, the mouse and the keyboard ----
 
-  new TouchSource(surface).onFrame((f) => { eventAt = f.t; feed(f); });
-  const feed: DeckReader['handleFrame'] = (f) => {
-    const first = SLIDES.filter((k) => reader.slides[k].presses === 0);
-    reader.handleFrame(f);
-    // A printed slider could have been anywhere until it was touched.
-    if (wantsPrinted()) for (const k of first) if (reader.slides[k].held) world?.found(k, reader.slides[k].level);
-  };
+  new TouchSource(surface).onFrame((f) => { if (phase === 'on' && menu.hidden) reader.handleFrame(f); });
   if (kind === 'sim') {
     let id = 0, down = false;
     const send = (e: PointerEvent) => {
       const box = surface.getBoundingClientRect();
-      eventAt = e.timeStamp;
-      feed({ t: e.timeStamp, kind: down ? 'move' : 'end', touches: down ? [{ id, x: e.clientX - box.left, y: e.clientY - box.top }] : [], changed: [id] });
+      reader.handleFrame({ t: e.timeStamp, kind: down ? 'move' : 'end', touches: down ? [{ id, x: e.clientX - box.left, y: e.clientY - box.top }] : [], changed: [id] });
     };
-    surface.addEventListener('pointerdown', (e) => { id++; down = true; surface.setPointerCapture(e.pointerId); send(e); });
+    surface.addEventListener('pointerdown', (e) => { if (phase !== 'on' || !menu.hidden) return; id++; down = true; surface.setPointerCapture(e.pointerId); send(e); });
     surface.addEventListener('pointermove', (e) => { if (down) send(e); });
     for (const type of ['pointerup', 'pointercancel'] as const) surface.addEventListener(type, (e) => { down = false; send(e); });
   }
   const keys = new Set<string>();
   addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !e.repeat) { setPaused(phase !== 'paused'); return; }
-    if (phase !== 'playing' || e.metaKey || e.ctrlKey) return;
-    if (e.code.startsWith('Arrow')) { e.preventDefault(); keys.add(e.code); }
+    if (e.key === 'Escape' && !e.repeat) { if (phase === 'on' && !menu.hidden) closeMenu(); else setPaused(phase !== 'paused'); return; }
+    const onButton = !!(e.target as HTMLElement).closest?.('button, a, input');
+    if (phase !== 'on' || !menu.hidden || e.metaKey || e.ctrlKey || (onButton && e.key === ' ')) return;
+    if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
     if (e.repeat) return;
-    eventAt = e.timeStamp;
-    if (e.code === 'KeyF') hit('pad1');
-    if (e.code === 'KeyJ') hit('pad2');
+    const k = e.key.toLowerCase();
+    if (k === ' ') press('play', true);
+    else if (k === 'c') press('cue', true);
+    else if (k === 'a' || k === 'b') choose(k === 'a' ? 0 : 1);
+    else if (k === 's' && canSync()) setSync(mixer.active, !state(mixer.active).sync);
+    else keys.add(e.key);
   });
-  addEventListener('keyup', (e) => keys.delete(e.code));
-  addEventListener('blur', () => { keys.clear(); });
-
-  /** The arrow keys work whichever control is needed at the moment, and the record otherwise. */
-  function useKeys(dt: number, held: Held): void {
-    if (keys.size === 0) return;
-    const on = (k: string) => (keys.has(k) ? 1 : 0), across = on('ArrowRight') - on('ArrowLeft'), up = on('ArrowUp') - on('ArrowDown');
-    const now = world?.notes.find((n) => n.state === 'active')?.control ?? 'platter';
-    if (now === 'cross' || now === 'volume') {
-      const s = reader.slides[now];
-      s.level = Math.min(1, Math.max(0, s.level + (now === 'cross' ? across : up) * G.key.slidePerS * dt));
-      held[now] = true;
-    } else if (now === 'gain' || now === 'filter') {
-      reader.turns[now].turned += (across || up) * G.key.turnDegPerS * dt;
-      held[now] = true;
-    } else {
-      // Held down it goes back and forth by itself, or it would only be a spin.
-      turn += dt;
-      if (turn > 0.16) { turn = 0; scratchKey = -scratchKey; }
-      reader.turns.platter.turned += scratchKey * G.key.scratchDegPerS * dt;
-      held.platter = true;
-    }
-  }
+  addEventListener('keyup', (e) => { keys.delete(e.key); if (e.key.toLowerCase() === 'c') press('cue', false); });
+  addEventListener('blur', () => { keys.clear(); press('cue', false); });
 
   // ---- every frame ----
 
+  const canSync = () => BOTH.every((d) => sound?.records[d]?.beat);
   const show = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
-  const [scoreEl, comboEl, trackEl, hypeEl, farEl] = [$('.score b'), $('.score span'), $('.track p'), $('.hype i'), $('.far i')];
-  let last = performance.now(), counted = -Infinity;
+
+  function showPanel(d: Side, now: number): void {
+    const p = panels[d], r = sound?.records[d] ?? null, t = tracks[d], s = r ? state(d, now) : null;
+    p.el.toggleAttribute('data-active', d === mixer.active);
+    p.letter.setAttribute('aria-pressed', String(d === mixer.active));
+    show(p.title, loading[d] ? 'Getting it ready…' : t?.title ?? 'No music yet');
+    const change = s ? Math.round((s.rate - 1) * 1000) / 10 : 0;
+    show(p.about, wrong[d] || (r && s && t ? [t.artist, r.bpm ? `${(Math.round(r.bpm * s.rate * 10) / 10).toFixed(1)} BPM` : 'No steady beat', change ? `${change > 0 ? '+' : ''}${change.toFixed(1)}%` : '', `${clock((r.length - s.at) / r.rate)} left`].filter(Boolean).join(' · ') : ''));
+    p.el.toggleAttribute('data-wrong', wrong[d] !== '');
+    p.sync.disabled = !canSync();
+    p.sync.setAttribute('aria-pressed', String(s?.sync ?? false));
+    p.here.style.left = `${r && s ? (s.at / r.length) * 100 : 0}%`;
+  }
+
+  /** One thing at a time to try, until they have tried them all. */
+  function tipNow(playing: readonly boolean[]): string {
+    if (phase !== 'on' || BOTH.some((d) => loading[d])) return '';
+    if (!done.play) return 'Press play on the deck';
+    if (!done.choose) return 'Now tap the big B, and the deck works the other record';
+    if (!playing[0] || !playing[1]) return done.cross ? '' : 'Play both records together';
+    if (!done.sync) return 'Tap Sync to line up the beats';
+    if (!done.cross) return 'Slide the crossfader from one to the other';
+    return '';
+  }
+
+  let last = performance.now(), hype = 0.2, dance = 0;
   function frame(dt: number, now: number): void {
-    const time = phase === 'menu' || phase === 'loading' || phase === 'check' || !sound ? now / 1000 : sound.time(now), beat = beatS(set);
-    const held = Object.fromEntries([...TURNS.map((k) => [k, reader.turns[k].held]), ...SLIDES.map((k) => [k, reader.slides[k].held])]) as Held;
-    if (phase === 'playing' && world && sound) {
-      useKeys(dt, held);
-      if (auto) {
-        auto.update(dt, time, world, (p) => { eventAt = now; hit(p); });
-        Object.assign(held, auto.held);
-        for (const k of TURNS) reader.turns[k].turned = auto.values[k];
-        for (const k of SLIDES) reader.slides[k].level = auto.values[k];
-      }
-      const values = { ...Object.fromEntries(TURNS.map((k) => [k, reader.turns[k].turned])), ...Object.fromEntries(SLIDES.map((k) => [k, reader.slides[k].level])) } as Values;
-      world.update(time, values, held);
-      const bar = Math.floor(time / (beat * 4));
-      if (bar >= mixBar(set) + G.mixBars / 2) mixer.handOver();
-      mixer.update(dt, values, held);
-      sound.mix(mixer, held.platter);
-      const first = (notes[0]?.at ?? 0) * beat - (notes[0]?.at ?? 0) % 4 * beat, left = Math.ceil((first - time) / beat);
-      if (left !== counted && left >= 0 && left <= G.countInBeats) scene.count(left ? String(left) : 'PLAY!');
-      counted = left;
-      show(scoreEl, world.score.toLocaleString('en'));
-      show(comboEl, world.combo > 1 ? `${world.combo} in a row${world.multiplier > 1 ? `, score x${world.multiplier}` : ''}` : '');
-      show(trackEl, SONGS[set.songs[mixer.mix > 0.5 ? 1 : 0]].name);
-      hypeEl.style.width = `${world.hype * 100}%`;
-      const end = world.endS(world.notes.at(-1)!);
-      farEl.style.width = `${Math.min(1, Math.max(0, time / end)) * 100}%`;
-      if (world.over && time > end + G.endS) finish();
-    }
-    if (!held.platter && phase !== 'paused') spin = (spin + dt * G.scratchDegPerS) % 360;
-    const levels = sound?.running && phase !== 'menu' ? sound.levels(28) : Array.from({ length: 28 }, (_, i) => 0.3 + 0.2 * Math.sin(now / 600 + i * 0.7));
-    scene.draw(dt, time, world, reader, levels, beat, G.levels[level].seeS, scene.still ? 0 : spin);
+    if (phase === 'on' && sound) useDeck(dt);
+    for (const d of BOTH) showPanel(d, now);
+    const idle = { at: 0, v: 0, playing: false, preview: false, rate: 1, cue: 0, sync: false };
+    const states = [sound ? state(0, now) : idle, sound ? state(1, now) : idle] as const, records = sound?.records ?? ([null, null] as const);
+    const cross = reader.slides.cross.level, loud = BOTH.map((d) => (states[d].playing ? side(d ? 1 - cross : cross) * mixer.decks[d].volume : 0));
+    show(tip, tipNow(states.map((s) => s.playing)));
+    // Everybody dances to the louder one.
+    const lead: Side = loud[1]! > loud[0]! ? 1 : 0, r = records[lead];
+    if (loud[lead]! > 0.05 && r?.beat) dance = (states[lead].at - r.first) / r.beat; else dance += dt * 0.8;
+    const levels = sound?.running ? sound.levels(28) : Array.from({ length: 28 }, (_, i) => 0.25 + 0.15 * Math.sin(now / 600 + i * 0.7));
+    const wants = Math.min(1, 0.15 + 0.6 * Math.max(...loud) + 0.25 * Math.min(...loud));
+    hype += (wants - hype) * Math.min(1, dt * 1.5);
+    const settings = { ...mixer.decks[mixer.active] };
+    if (states[mixer.active].sync) settings.tempo = Math.min(1, Math.max(0, 0.5 + (states[mixer.active].rate - 1) / (2 * M.tempoRange)));
+    scene.draw({ records, states, active: mixer.active, settings, cross, levels, beat: dance, hype }, reader, now / 1000);
   }
   const loop = () => {
     requestAnimationFrame(loop);
@@ -363,9 +400,14 @@ async function start(root: HTMLElement): Promise<void> {
     app.render();
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+
   resize();
   applySettings();
-  showMenu();
+  menu.replaceChildren(
+    heading('Beat Deck'),
+    line('Put a record on each deck, play them together and mix from one to the other. There is no score and nothing to get wrong.'),
+    ...handsChoice(), button('Start', () => { void begin(); }, true), button('Quit', toGames),
+  );
   loop();
   stage.toggleAttribute('data-drawn', true);
 }
