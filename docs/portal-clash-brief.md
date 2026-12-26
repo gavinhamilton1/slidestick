@@ -78,7 +78,8 @@ Once each in a battle, a side's Dragon and its Knight (or the Drone, Phoenix, Je
 
 - The crystal splits the attack three ways, so it hits all three of the other side's boxes, blocked or not. It always finds their piece and always earns 1 energy.
 - It does half the damage, rounded up, so it takes 2 off for either of them.
-- The piece on the crystal can still be hit. The chance is always 1 in 3, even when a Scout has blocked one of its side's boxes, and a hit does half the damage, rounded up. That means 2 from a Dragon or a Knight and 1 from a Scout or a Guard, and it still earns 1 energy. A shot that misses goes through to an empty box.
+- The piece on the crystal can still be hit, and **a marker shows where**. One of its side's three boxes is picked by luck, and a ghost of the piece stands there with gold corners round it and lights running to the crystal. A shot at that box hits the piece and a shot at any other box misses, so everybody can see which it is. The marker goes up as soon as the piece is held on the crystal, or at the start of the round if the computer is up there, and it never goes in a blocked box.
+- The chance is always 1 in 3, even when a Scout has blocked one of its side's boxes, and a hit does half the damage, rounded up. That means 2 from a Dragon or a Knight and 1 from a Scout or a Guard, and it still earns 1 energy.
 - There is only room for one piece, so whoever starts holding there first has it for that round. The computer makes its mind up before you do, so if it is there first you have to use a box. Two people sharing a mouse choose in turn, so Teal gets the first chance.
 - It rests afterwards like any other turn, and a piece that is knocked out loses its go.
 - A small crystal on a piece's card shows that it still has its go. When a card like that is chosen, a ring turns round the Time Crystal.

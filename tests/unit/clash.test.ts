@@ -160,6 +160,7 @@ describe('Portal Clash rules', () => {
     expect(w.state.pieces.map((_, id) => w.hasCrystal(id))).toEqual([true, true, false, false, true, true, false, false]);
     for (const id of [GUARD, SCOUT]) expect(() => w.play(on(id, RUNNER))).toThrow();
     expect(() => w.play([{ id: DRAGON, box: CRYSTAL }, { id: DRONE, box: CRYSTAL }])).toThrow(); // there's only room for one
+    w.state.marks[0] = 0;
     const r = w.play(on(DRAGON, RUNNER), [0, 1]); // wherever it was aimed
     expect(r.hits).toEqual([true, false]);
     expect(r.to).toEqual([2, 1]);
@@ -168,7 +169,8 @@ describe('Portal Clash rules', () => {
     expect(w.hasCrystal(DRAGON)).toBe(false);
     expect(w.hasCrystal(DRONE)).toBe(true);
     expect(w.power(KNIGHT, CRYSTAL)).toBe(2); // half of 3, rounded up
-    w.play(on(KNIGHT, DRONE), [0, CRYSTAL]);
+    const mark = w.state.marks[0], hit = w.play(on(KNIGHT, DRONE), [0, mark]);
+    expect([hit.marks, hit.hits]).toEqual([[mark, null], [true, true]]);
     expect(w.state.pieces[KNIGHT]!.defence).toBe(CARDS.knight.defence - 2); // and it can be hit there, for half of the Drone's 4
     w.play(picks(SCOUT, ROVER), aim(false, false));
     expect(() => w.play(on(DRAGON, BLOCKER))).toThrow();
@@ -180,16 +182,32 @@ describe('Portal Clash rules', () => {
       for (let seed = 1; seed <= 3000; seed++) {
         const w = world(seed);
         w.state.blocked[0] = blocked;
-        if (w.play([{ id: DRAGON, box: CRYSTAL }, { id: RUNNER, box: 0 }]).hits[1]) hits++;
+        const mark = w.state.marks[0] = blocked === null ? seed % 3 : (seed % 2) * 2;
+        const { to, hits: [, hit] } = w.play([{ id: DRAGON, box: CRYSTAL }, { id: RUNNER, box: 0 }]);
+        // Everyone can see the marker, so a shot there has to be a hit and anywhere else a miss.
+        expect(hit).toBe(to[1] === mark);
+        expect(to[1]).not.toBe(blocked);
+        if (hit) hits++;
       }
       expect(hits / 3000).toBeGreaterThan(0.3);
       expect(hits / 3000).toBeLessThan(0.37);
     }
   });
 
+  it('never marks a box that is blocked, and marks them all about as often', () => {
+    const seen = [0, 0, 0];
+    for (let seed = 1; seed <= 900; seed++) {
+      const w = world(seed);
+      w.play(picks(SCOUT, RUNNER), aim(false, false));
+      expect(w.state.marks[1]).not.toBe(w.state.blocked[1]);
+      seen[w.state.marks[1]]!++;
+    }
+    for (const n of seen) expect(n / 900).toBeGreaterThan(0.28);
+  });
+
   it('takes half the damage on the crystal, rounded up, and still gives away an energy', () => {
     for (const [them, takes] of [[DRONE, 2], [RUNNER, 2], [ROVER, 1], [BLOCKER, 1]] as const) {
-      const w = world(), r = w.play([{ id: DRAGON, box: CRYSTAL }, { id: them, box: 0 }], [0, CRYSTAL]);
+      const w = world(), r = w.play([{ id: DRAGON, box: CRYSTAL }, { id: them, box: 0 }], [0, w.state.marks[0]]);
       expect(r.before[0] - r.after[0]).toBe(takes);
       expect(r.gained[1]).toBe(true);
     }

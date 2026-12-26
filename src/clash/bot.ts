@@ -35,9 +35,10 @@ export function weigh(world: ClashWorld, side: Side, id: number, crystal = false
     const p = odds(0, a) * odds(1, b);
     if (p === 0) continue;
     const look = world.clone();
-    const at = [open[0][0]!, open[1][0]!];
-    if (crystal) at[side] = CRYSTAL;
-    look.play([{ id: side === 0 ? id : them, box: at[0]! }, { id: side === 0 ? them : id, box: at[1]! }], [a ? at[1]! : open[1][1]!, b ? at[0]! : open[0][1]!]);
+    const at = [open[0][0]!, open[1][0]!], spot = [...at]; // where a shot has to go to hit each side
+    if (crystal) { at[side] = CRYSTAL; spot[side] = world.state.marks[side]; }
+    const aim = (s: Side, hit: boolean) => (hit ? spot[s]! : open[s].find((b) => b !== spot[s])!);
+    look.play([{ id: side === 0 ? id : them, box: at[0]! }, { id: side === 0 ? them : id, box: at[1]! }], [aim(1, a), aim(0, b)]);
     total += p * score(look, side);
   }
   return total / theirs.length;

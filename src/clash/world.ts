@@ -8,7 +8,8 @@ import { other, ROSTER, seeded, teamOf, type Kind, type Pick, type Side } from '
  * team's vault, and the first side with a full vault takes the Time Crystal. If
  * both fill in the same round, the next side to hit without being hit wins.
  * Once each in a battle, a Dragon and a Knight can go on the crystal instead, and
- * fire at all three boxes with half the power. A hit on them up there does half as well.
+ * fire at all three boxes with half the power. One of their side's boxes is marked as theirs, and
+ * a shot at that one hits them, for half as well.
  * Nothing here knows about the screen.
  */
 
@@ -22,7 +23,8 @@ export interface Over { winner: Side | null; why: 'crystal' | 'out' }
 /** What happened in a round, so the screen can show it. */
 export interface Round {
   picks: [Pick, Pick];
-  to: [number, number]; // the box each side fired at, or the crystal. From the crystal it's the one with somebody in
+  to: [number, number]; // the box each side fired at. From the crystal it's the one with somebody in
+  marks: [number | null, number | null]; // the box that each side's champion counts as being in, if it is on the crystal
   hits: [boolean, boolean];
   blocked: [number | null, number | null]; // the box each side couldn't use in this round
   before: [number, number]; // each champion's defence, before and after
@@ -40,6 +42,8 @@ export interface State {
   rest: number[];
   /** The box each side can't use this round, because the other side's Scout got back and blocked it. */
   blocked: [number | null, number | null];
+  /** The box that would be marked for each side this round, if it went on the crystal. */
+  marks: [number, number];
   /** Which pieces have had their go on the crystal. */
   used: boolean[];
   over: Over | null;
@@ -55,8 +59,9 @@ export class ClashWorld {
         const { attack, defence } = C.cards[kind];
         return { kind, side, attack, defence, max: defence };
       }),
-      round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), blocked: [null, null], used: ROSTER.map(() => false), over: null,
+      round: 1, energy: [0, 0], rest: ROSTER.map(() => 0), blocked: [null, null], marks: [0, 0], used: ROSTER.map(() => false), over: null,
     };
+    this.mark();
   }
 
   static seeded(seed: number): ClashWorld { return new ClashWorld(seeded(seed)); }
@@ -64,7 +69,7 @@ export class ClashWorld {
   /** A copy to try things out on. */
   clone(): ClashWorld {
     const copy = new ClashWorld(this.random), s = this.state;
-    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], rest: [...s.rest], blocked: [...s.blocked], used: [...s.used] };
+    copy.state = { ...s, pieces: s.pieces.map((p) => ({ ...p })), energy: [...s.energy], rest: [...s.rest], blocked: [...s.blocked], marks: [...s.marks], used: [...s.used] };
     return copy;
   }
 
@@ -103,11 +108,14 @@ export class ClashWorld {
   /** The boxes a side can use this round. */
   boxes(side: Side): number[] { return BOXES.filter((b) => b !== this.state.blocked[side]); }
 
-  /** Where each champion fires: any box the other side could be in. */
+  private mark(): void { this.state.marks = [this.any(this.boxes(0)), this.any(this.boxes(1))]; }
+
+  /** Where each champion fires: any box the other side could be in. The marked one always has the same chance, even with a box blocked. */
   aim(picks?: [Pick, Pick]): [number, number] {
     const at = (them: Side) => {
-      const to = this.any(this.boxes(them));
-      return picks?.[them].box === CRYSTAL && this.random() < C.crystal.hit ? CRYSTAL : to;
+      const boxes = this.boxes(them), mark = this.state.marks[them];
+      if (picks?.[them].box !== CRYSTAL) return this.any(boxes);
+      return this.random() < C.crystal.hit ? mark : this.any(boxes.filter((b) => b !== mark));
     };
     return [at(1), at(0)];
   }
@@ -125,10 +133,11 @@ export class ClashWorld {
     // From the crystal it goes to every box, so it always finds them.
     to = [picks[0].box === CRYSTAL ? picks[1].box : to[0], picks[1].box === CRYSTAL ? picks[0].box : to[1]];
     const men = [s.pieces[picks[0].id]!, s.pieces[picks[1].id]!] as const;
-    const hits: [boolean, boolean] = [to[0] === picks[1].box, to[1] === picks[0].box];
+    const mark = (side: Side) => (picks[side].box === CRYSTAL ? s.marks[side] : null), marks: Round['marks'] = [mark(0), mark(1)];
+    const hits: [boolean, boolean] = [to[0] === (marks[1] ?? picks[1].box), to[1] === (marks[0] ?? picks[0].box)];
     const before: [number, number] = [men[0].defence, men[1].defence];
     const round: Round = {
-      picks, to, hits, blocked: [...s.blocked], before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
+      picks, to, marks, hits, blocked: [...s.blocked], before, after: [0, 0], filled: [0, 0], gained: [false, false], tied: false, over: null,
     };
     // Both fire at once, so a piece that is knocked out still does its damage.
     for (const side of SIDES) if (hits[side]) men[other(side)].defence = Math.max(0, before[other(side)] - this.power(picks[side].id, picks[side].box, picks[other(side)].box));
@@ -141,6 +150,7 @@ export class ClashWorld {
       // A Scout has to make it back to block a box.
       s.blocked[other(side)] = men[side].kind === 'scout' && men[side].defence > 0 ? this.any(BOXES) : null;
     }
+    this.mark();
     round.after = [men[0].defence, men[1].defence];
     round.filled = [...s.energy];
     s.round++;

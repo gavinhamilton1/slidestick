@@ -42,7 +42,7 @@ const steps = (look: Look, hands: Hands, img = picture(look), key = look.ink(0).
   },
   {
     title: 'Crystal shot!',
-    text: 'A piece with a crystal on its card can go on the crystal once a battle. It fires at all three boxes with half the power, so it always hits! Up there, a hit on it only does half the damage.',
+    text: 'A piece with a crystal on its card can go on the crystal once a battle. It fires at all three boxes with half the power, so it always hits! Its marker shows which box it’s playing from. A shot there hits it, for half the damage.',
     art: `${img('portal', 'left:6%;top:-14%;height:128%;opacity:.8')}${img('crystal', 'left:18%;top:4%;height:84%')}${who(ours.dragon, 0, 'left:10%;bottom:0;height:66%')}<svg viewBox="0 0 170 100" style="left:0;top:0;width:100%">${[14, 50, 86].map((y) => `<path d="M62 46L134 ${y}" stroke="${ink}" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M62 46L134 ${y}" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`).join('')}</svg>${[1, 2, 3].map((n) => img(`slab-${look.ink(1).key}-${n}`, `right:2%;top:${(n - 1) * 33}%;height:34%`)).join('')}`,
   },
   {

@@ -133,7 +133,7 @@ test('the Dragon and the Knight can each fire from the crystal once', async ({ p
   await press(page, 1, CRYSTAL);
   await expect(says(page)).toHaveText('Teal is on the crystal!');
   await page.mouse.up();
-  await page.evaluate(() => { window.clash.world().aim = () => [0, 3]; }); // the Drone hits it there
+  await page.evaluate(() => { const w = window.clash.world(); w.state.marks[0] = 2; w.aim = () => [0, 2]; }); // the Drone hits its marker
   await press(page, 1, 1);
   await expect(stage(page)).toHaveAttribute('data-phase', 'clash');
   await page.mouse.up();
