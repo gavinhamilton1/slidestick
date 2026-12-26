@@ -90,11 +90,14 @@ test.describe('on a tablet', () => {
     const touches = points.map(([x, y], identifier) => new Touch({ identifier, target, clientX: innerWidth / 2 + x * s, clientY: innerHeight - (44 - y) * s }));
     target.dispatchEvent(new TouchEvent(points.length ? 'touchmove' : 'touchend', { cancelable: true, bubbles: true, touches, targetTouches: touches, changedTouches: touches }));
   }, points);
-  const level = (x = 0): [number, number][] => [[x - 11, -11], [x + 11, -11], [x - 11, 11], [x + 11, 11]];
-  const forward = (x = 0): [number, number][] => [[x - 11.65, -17.6], [x + 11.65, -17.6], [x, -30]];
-  const back = (x = 0): [number, number][] => [[x - 11.65, 17.6], [x + 11.65, 17.6], [x, 30]];
-  const right = (x = 0): [number, number][] => [[x + 17.6, -11.65], [x + 17.6, 11.65], [x + 30, 0]];
-  const left = (x = 0): [number, number][] => [[x - 17.6, -11.65], [x - 17.6, 11.65], [x - 30, 0]];
+  /** The rocker is one touch, which rolls from one place to another and then stays there. */
+  let was: [number, number] = [0, 0];
+  const roll = async (page: Page, x: number, y: number, still = 0) => {
+    const [ox, oy] = was;
+    for (let i = 1; i <= 6; i++) await touch(page, [[ox + ((x - ox) * i) / 6, oy + ((y - oy) * i) / 6]]);
+    was = [x, y];
+    if (still) await page.waitForTimeout(still);
+  };
 
   test('the rocker slides or tilts to change lane, and tilts to jump and duck', async ({ page }) => {
     await open(page, 0);
@@ -104,26 +107,28 @@ test.describe('on a tablet', () => {
     await expect(page.getByRole('status')).toHaveText('Put the rocker down');
     expect(await page.evaluate(() => window.camp.world.z)).toBe(0); // it waits
     await empty(page);
-    await touch(page, level());
+    was = [0, 0];
+    await roll(page, 0, 0, 300);
     await page.waitForFunction(() => window.camp.world.z > 1);
-    await touch(page, right());
+    await roll(page, 16, 0);
     await lane(page, 2);
-    await touch(page, level());
-    await touch(page, left());
+    await roll(page, 0, 0);
+    await roll(page, -16, 0);
     await lane(page, 1);
-    await touch(page, level());
-    await touch(page, level(34));
+    await roll(page, 0, 0);
+    await roll(page, 34, 0, 300);
     await lane(page, 2);
-    await touch(page, forward(34));
+    await roll(page, 34, -16);
     await page.waitForFunction(() => window.camp.world.y > 1);
     await shot(page, 'printed-jump');
-    await touch(page, level(34));
+    await roll(page, 34, 0);
     await page.waitForFunction(() => window.camp.world.y === 0);
-    await touch(page, back(34));
-    await page.waitForTimeout(700);
+    await roll(page, 34, 16, 700);
     expect(await page.evaluate(() => window.camp.world.ducking)).toBe(true);
     await shot(page, 'printed-duck');
-    await touch(page, level(-34));
+    await roll(page, 34, 0);
+    await page.waitForFunction(() => !window.camp.world.ducking);
+    await roll(page, -34, 0);
     await lane(page, 0);
     await touch(page, []);
     await expect(page.getByRole('status')).toHaveText('Put the rocker down');

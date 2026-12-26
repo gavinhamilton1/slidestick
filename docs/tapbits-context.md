@@ -178,7 +178,7 @@ A driving game that is still a first version, at `/play/drive/`. You drive round
 
 ### Boot Camp
 
-A running game that has only just been started, at `/play/camp/`. A recruit runs down a military assault course with three lanes. It has a printed piece of its own, the rocker, which is a joystick that tilts left or right to change lane, forward to jump and back to duck. You can also slide it from lane to lane. It needs 4 touches and hasn't been printed yet. Everything about it is in [boot-camp-brief.md](boot-camp-brief.md).
+A running game that has only just been started, at `/play/camp/`. A recruit runs down a military assault course with three lanes. It has a printed piece of its own, the rocker, which is a joystick that tilts left or right to change lane, forward to jump and back to duck. You can also slide it from lane to lane. It rolls on a dome, so the screen sees it as one sliding touch, and it hasn't been printed yet. Everything about it is in [boot-camp-brief.md](boot-camp-brief.md).
 
 ### The games page and the test tools
 

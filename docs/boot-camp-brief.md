@@ -41,32 +41,33 @@ All of the surfaces, such as the mud, timber, canvas and chipped paint, are work
 
 The source is [Rocker.scad](../models/camp/Rocker.scad), and the file to print is [Rocker.stl](../models/camp/Rocker.stl). **I haven't printed it yet**, so whether it tilts nicely is the first thing to find out.
 
-It is a joystick with a ball on top, 71 mm across and 76 mm tall, and it is one piece with nothing to put together. Print it in conductive PLA upside down, standing on the ball, which is the way that it loads, with a brim and no supports. Then lay fine sandpaper on something flat and rub the pads on it, once level and once tilted each way, and wipe off the dust. It can scratch your screen, so please read the [safety notes](https://tapbits.fun/safety/) and fit a screen protector first.
+It is a joystick with a ball on top, 42 mm across and 59 mm tall, and it is one piece with nothing to put together. The bottom is a shallow dome. When you tilt the rocker the dome rolls, so the spot where it meets the glass moves the way that you tilted it, and the screen sees one finger sliding.
 
-The screen can't see a piece tilt, only which pads are touching it, so the tilt has to change the pads:
+- **Tilted**, the touch moves about 17 mm. It stops at 16 degrees, where a short slope on the rim lies flat on the glass.
+- **Level**, it stands itself up again when you let go, because the weight is low down. The ball is also lower than the middle of the dome's curve, so pressing on it helps to stand it up.
+- **It only needs one touch**, and it doesn't matter which way round you hold it.
 
-- **Level**, it stands on four, which make a square of 22 mm.
-- **Tilted**, it tips 17 degrees over one side of the square. The two pads on that side stay down, and a single pad lands 12 mm beyond them, which makes a triangle that points the way it was tilted.
+Print it in conductive PLA upside down, standing on the ball, which is the way that it loads, with a brim and no supports. Use thin layers for the dome if you can, 0.1 mm or so, because the layers leave rings on a shallow curve. Then put fine sandpaper on something with a bit of give, such as a mouse mat, roll the dome round on it until you can't feel the rings, and wipe off the dust. It can scratch your screen, so please read the [safety notes](https://tapbits.fun/safety/) and fit a screen protector first.
 
-So there are always at least two pads down, and it needs four touches at the most. It can be up to about 20 degrees crooked, and any one pad can be missed when it is level. The weight is low down, so it should stand itself up again when you let go.
+**Print the test first.** [RockerTest.stl](../models/camp/RockerTest.stl) is the same dome on a short stick, with a bit over half the plastic, and it is enough to find out whether your screen can see it.
 
-Tilting left or right goes one lane over, and the rocker can stay where it is, so you have to let it come back before you tilt it again. Sliding goes to whichever lane it is standing in. If you use both, the lane that you slide to is the one that counts, so tilting it by accident as you slide doesn't take you two lanes over.
+Tilting left or right goes one lane over, and the rocker can stay where it is, so you have to let it come back before you tilt it that way again. Sliding goes to whichever lane it is standing in. A slide looks the same as a tilt until it has gone further than a tilt can, and both go to the same lane, so it makes no difference which one it was. The game keeps track of where the rocker stands, so that it knows when it has come back to level.
 
 The three lanes are 34 mm apart, so the screen needs to be about 104 mm wide, and it works on a tablet or an unfolded phone.
 
 ## What to test first
 
-1. Whether it tips when you push the ball, and slides when you hold it lower down by the base. `tall` makes the ball higher, which helps it to tip.
-2. Whether 17 degrees is enough to feel. `tilt` changes it.
-3. Whether it tips over one side cleanly, or wobbles onto a corner when you push it between two directions.
-4. Whether all four pads show when it is level. The Touch Lab at [tapbits.fun/play/#lab](https://tapbits.fun/play/#lab) shows every touch.
+1. Whether the screen keeps hold of the touch. Open the Touch Lab at [tapbits.fun/play/#lab](https://tapbits.fun/play/#lab) and roll the test round. You should see one dot that follows it and never goes out, level or tilted all the way. If it goes out, a bigger `curve` puts more of the dome near the glass.
+2. Whether it rolls when you push the ball, or slides instead.
+3. Whether it feels smooth once it has been sanded, and stops where you expect it to. `tilt` changes how far it goes.
+4. Whether it stands itself up quickly enough when you let go.
 5. Whether children would rather tilt or slide to change lane, and whether forward for a jump and back for a duck feels the right way round to them.
 
 ## The code
 
 | File in `src/camp/` | What is in it |
 |---|---|
-| `config.ts` | Every number for this game, including where the pads are on the rocker |
+| `config.ts` | Every number for this game, including how far the rocker rolls |
 | `reader.ts` | Turns touches into a lane, a jump and a duck |
 | `course.ts` | Makes the course up |
 | `world.ts` | The recruit, and what happens when they run into things |

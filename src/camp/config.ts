@@ -1,17 +1,19 @@
 /** Every number for Boot Camp. Distances on the piece are in mm, and on the course they are in metres. */
-const DEG = Math.PI / 180;
 
-/** The rocker, models/camp/Rocker.scad. It stands on four pads in a square, and on three when it is tilted. */
+/** The rocker, models/camp/Rocker.scad. It rolls on a dome, so it is one touch that moves the way it is tilted. */
 const piece = {
-  pairMm: 22, // between two pads next to each other, when it stands level
-  tiltPairMm: 23.3, tiltMm: 12.4, // tilted, between the two that stay down, and from them to the single one
-  pivotMm: 17.6, // from the middle of the piece to those two
-  cornerMm: 35, // from the middle to each corner of the base
-  screenMm: 104, // the narrowest screen that has room for the pads in all three lanes
-  pairSlack: 6, slack: 5, // how far out a touch can be. The screen's size is often a guess
-  mostTurn: 20 * DEG, // how crooked it can be held
+  rollMm: 17, // how far the touch moves when it is tilted all the way
+  wideMm: 42, // across the base
+  startMm: 7, endMm: 4, // from where it stands to a tilt, and back to level
+  turn: 1.3, // how much further one way than the other, to go straight from one tilt to another
+  leashMm: 18, // any further from where it stood towards or away from the player, and the whole piece has slid
+  restMm: 2, restMs: 200, // when it stays this still for this long, that is where it stands
+  offMm: 4, // how far from the middle of a lane it can stand
+  nearMm: 10, // and how near the middle a slide has to end before left and right count again
+  skewMm: 11, // a tilt forward or back while it is sliding, as nobody slides it quite straight
+  screenMm: 104, // the narrowest screen that has room for all three lanes
   laneMm: 34, // between the middles of the lanes on the screen
-  stickMm: 4, // past halfway before it changes lane, which stops it flickering
+  stickMm: 8, // past halfway before it changes lane. A full tilt from the edge of where it can stand has to be less
   stripMm: 88, // of screen at the bottom that is kept for it
   edgeMm: 44, // from the bottom of the screen to where it stands
   gapMs: 300, // off the screen for this long is a pause

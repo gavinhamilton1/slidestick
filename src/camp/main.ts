@@ -73,7 +73,7 @@ async function start(root: HTMLElement): Promise<void> {
       const mm = w / s, y = tall / s - P.edgeMm, mid = mm / 2;
       strip.setAttribute('viewBox', `0 0 ${mm} ${tall / s}`);
       strip.innerHTML = [0, 1, 2].map((l) => `<rect data-lane="${l}" x="${mid + (l - 1.5) * P.laneMm + 1}" y="2" width="${P.laneMm - 2}" height="${tall / s - 4}" rx="4"/>`).join('')
-        + `<path class="piece" d="M${mid - P.cornerMm} ${y}l${P.cornerMm} ${-P.cornerMm} ${P.cornerMm} ${P.cornerMm} ${-P.cornerMm} ${P.cornerMm}z"/>`
+        + `<circle class="piece" cx="${mid}" cy="${y}" r="${P.wideMm / 2}"/>`
         + `<text x="${mid - P.laneMm * 1.5 - 4}" y="${y}" transform="rotate(-90 ${mid - P.laneMm * 1.5 - 4} ${y})">Tilt or slide</text>`;
     }
     if (debug) Object.assign(window, { camp: { get world() { return world; }, get reader() { return reader; }, scene, step: (t: number) => tick(t), pxPerMm: s } });
